@@ -1,0 +1,36 @@
+# Plume Siege level 1: Bastion Gate
+slingshot 220 518
+birds swift swift hammer swift hammer
+ground_y 580
+
+# Левая башня (центр x=930)
+block stone 870 520 26 120 0
+block stone 990 520 26 120 0
+block wood 930 449 156 22 0
+block ice 885 385 22 106 0
+block ice 975 385 22 106 0
+block wood 930 322 124 20 0
+
+# Правая башня (центр x=1130)
+block wood 1070 520 26 120 0
+block wood 1190 520 26 120 0
+block stone 1130 449 156 22 0
+block stone 1085 385 24 106 0
+block stone 1175 385 24 106 0
+block wood 1130 322 124 20 0
+
+# Центральный взрывной ящик и мост между башнями
+block crate 1030 558 44 44 0
+block wood 1030 302 220 20 0
+
+# Верхняя рубка на мосту
+block wood 985 248 20 88 0
+block wood 1075 248 20 88 0
+block stone 1030 194 126 20 0
+block crate 1030 164 40 40 0
+
+target 930 558 22
+target 1130 558 22
+target 930 416 22
+target 1130 416 22
+target 1030 270 22

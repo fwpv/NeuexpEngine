@@ -287,6 +287,10 @@ void testDefaultsAndArguments()
     require(object->id() == 0, "Object must not have an identifier before adding.");
     require(object->name().empty() && object->group().empty(), "Name and group must start empty.");
     require(object->isVisible(), "Object must start visible.");
+    require(object->drawLayer() == 0 && object->drawOrder() == 0, "Draw layer/order must start at zero.");
+    object->setDrawLayer(3);
+    object->setDrawOrder(12.5F);
+    require(object->drawLayer() == 3 && object->drawOrder() == 12.5F, "Draw layer/order must be updatable.");
     require(object->transform().position == Vector2{} && object->transform().rotation == 0
         && object->transform().scale == Vector2{1, 1}, "Transform must start at identity.");
     require(!object->visual().texture.isValid(), "Visual must start without a texture.");

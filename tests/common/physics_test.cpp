@@ -223,6 +223,11 @@ void testProperties()
     require(world.body(kinematicId).body().force == Vector2{}
             && world.body(kinematicId).body().velocity == Vector2{},
         "Kinematic body must ignore forces and impulses.");
+
+    world.step();
+    require(closeTo(world.body(scaledId).body().mass, 1600, 1e-2F), "Cached step mass mismatch.");
+    require(world.body(fixedId).body().mass == 0 && world.body(kinematicId).body().mass == 0,
+        "Non-dynamic cached mass must be zero.");
 }
 
 void testIntegration()

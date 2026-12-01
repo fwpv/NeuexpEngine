@@ -38,6 +38,12 @@ public:
     bool isVisible() const { return visible; }
     void setVisible(bool value) { visible = value; }
 
+    // Слой и порядок отрисовки, используемые базовым draw().
+    int drawLayer() const { return layer; }
+    void setDrawLayer(int value) { layer = value; }
+    float drawOrder() const { return order; }
+    void setDrawOrder(float value) { order = value; }
+
     // Преобразование локальных координат объекта в координаты мира.
     const Transform2& transform() const { return placement; }
     Transform2& transform() { return placement; }
@@ -94,6 +100,8 @@ private:
     Sprite appearance;
     Collider collision;
     PhysicsBody physicsBody;
+    int layer = 0;
+    float order = 0;
     bool visible = true;
     // Удалён из сцены; память освобождается в конце update() или в clear().
     bool removalPending = false;

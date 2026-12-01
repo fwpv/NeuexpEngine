@@ -1,0 +1,3 @@
+bot_idle 0 0 64 64
+bot_blink 64 0 64 64
+bot_hurt 128 0 64 64

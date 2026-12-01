@@ -32,6 +32,8 @@ struct Placement
     // Размер по центру по горизонтали;
     // вертикаль задаёт раскладка или offset.
     static Placement horizontalCenter(Size2 size);
+    static Placement sized(Size2 size, Vector2 offset = {}, Align horizontal = Align::Start,
+        Align vertical = Align::Start, ScaleMode scaleMode = ScaleMode::Inherit);
 };
 
 struct Layout

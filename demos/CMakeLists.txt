@@ -129,3 +129,21 @@ add_dependencies(nehopio demo_assets)
 if(MSVC)
     target_compile_options(nehopio PRIVATE /utf-8)
 endif()
+
+add_executable(plume_siege
+    plume_siege/main.cpp
+    plume_siege/assets.cpp
+    plume_siege/audio.cpp
+    plume_siege/entities.cpp
+    plume_siege/world.cpp
+)
+if(WIN32)
+    set_target_properties(plume_siege PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+target_include_directories(plume_siege SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/miniaudio")
+target_link_libraries(plume_siege PRIVATE neuexpengine_entry_point neuexpengine miniaudio project_warnings)
+set_target_properties(plume_siege PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
+add_dependencies(plume_siege demo_assets)
+if(MSVC)
+    target_compile_options(plume_siege PRIVATE /utf-8)
+endif()

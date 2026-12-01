@@ -1,0 +1,38 @@
+# Plume Siege level 2: Frost Pyramid
+slingshot 210 518
+birds swift hammer swift hammer hammer
+ground_y 580
+
+# Передний ледяной щит (x=835)
+block ice 835 530 26 100 0
+block ice 835 468 48 24 0
+
+# Широкая трёхпролётная платформа (y=525, низ=580, верх=470; балки 890..1030 и 1110..1250 без пересечения)
+block wood 905 525 26 110 0
+block stone 1015 525 28 110 0
+block stone 1125 525 28 110 0
+block wood 1235 525 26 110 0
+block wood 960 459 144 22 0
+block stone 1180 459 144 22 0
+block crate 1070 558 44 44 0
+
+# Второй ярус (опоры на 348..448 -> h=100, y=398; перекрытия y=338 -> 328..348)
+block wood 920 398 24 100 0
+block wood 1000 398 24 100 0
+block wood 960 338 116 20 0
+
+block wood 1140 398 24 100 0
+block wood 1220 398 24 100 0
+block stone 1180 338 116 20 0
+
+# Верхний перекидной свод (опирается на оба перекрытия: 955..1185, низ=328 -> y=318, h=20)
+block wood 1070 318 230 20 0
+block ice 1015 268 20 80 0
+block ice 1125 268 20 80 0
+block wood 1070 218 140 20 0
+
+target 960 558 22
+target 1180 558 22
+target 960 426 22
+target 1180 426 22
+target 1070 286 22

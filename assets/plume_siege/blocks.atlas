@@ -1,0 +1,8 @@
+wood_intact 0 0 64 64
+wood_cracked 64 0 64 64
+ice_intact 128 0 64 64
+ice_cracked 192 0 64 64
+stone_intact 256 0 64 64
+stone_cracked 320 0 64 64
+crate_intact 384 0 64 64
+crate_cracked 448 0 64 64
