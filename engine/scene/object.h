@@ -6,12 +6,9 @@
 #include "collision/collider.h"
 #include "object_id.h"
 #include "physics/body.h"
-#include "script.h"
 
-#include <memory>
 #include <string>
 #include <utility>
-#include <vector>
 
 namespace NeuexpEngine
 {
@@ -93,10 +90,6 @@ public:
     virtual void update(float deltaTime);
     virtual void draw(Renderer2D& renderer) const;
 
-    // Прикрепляет поведение; сцена запускает его с ближайшей фазы. Скрипт живёт
-    // не дольше объекта и останавливается до его разрушения.
-    Script& attachScript(std::unique_ptr<Script> script);
-
 private:
     friend class Scene;
 
@@ -107,7 +100,6 @@ private:
     Sprite appearance;
     Collider collision;
     PhysicsBody physicsBody;
-    std::vector<std::unique_ptr<Script>> scripts;
     int layer = 0;
     float order = 0;
     bool visible = true;

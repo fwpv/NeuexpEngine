@@ -12,7 +12,6 @@
 namespace NeuexpEngine
 {
 class Renderer2D;
-class InputState;
 
 // Владелец игровых объектов и единого порядка их жизни: объекты обновляются
 // и рисуются в порядке добавления. Камера сцены рассчитывает вид её отрисовки.
@@ -47,13 +46,7 @@ public:
     // Число живых объектов; ожидающие освобождения не учитываются.
     std::size_t count() const;
 
-    // Прикрепляет сценарный скрипт без владельца-объекта. Запускается со следующей фазы.
-    Script& attachScript(std::unique_ptr<Script> script);
-    // Рассылает события ввода запущенным скриптам. Вызывается приложением один раз
-    // за кадр; снимок ввода сцена не сохраняет.
-    void handleInput(const InputState& input);
-
-    // Обновляет живые объекты в порядке добавления, затем шаги физику сцены
+    // Обновляет живые объекты в порядке добавления, затем шагает физику сцены
     // и освобождает удалённые. Физика читает трансформации объектов после их
     // обновления и записывает обратно позы тел, поэтому к отрисовке геометрия актуальна.
     // Объекты и физика всегда получают один и тот же dT: фиксированный шаг даёт
@@ -80,21 +73,11 @@ public:
 
 private:
     void releaseRemoved();
-    void startPendingScripts();
-    void updateObjectScripts(GameObject& object, float deltaTime);
-    void updateSceneScripts(float deltaTime);
-    void dispatchInput(const Event& event);
-    void dispatchContact(const PhysicsContactEvent& event);
-    void dispatchSceneEvent(const SceneEvent& event);
-    void stopObjectScripts(GameObject& object);
-    void stopSceneScripts();
 
     std::vector<std::unique_ptr<GameObject>> objects;
-    std::vector<std::unique_ptr<Script>> sceneScripts;
     ObjectId nextObjectId = 1;
     Camera2 viewCamera;
     PhysicsWorld physicsWorld;
     bool updating = false;
-    bool clearPending = false;
 };
 }

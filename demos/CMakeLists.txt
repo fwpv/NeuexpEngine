@@ -109,13 +109,6 @@ endif()
 target_link_libraries(physics_demo PRIVATE neuexpengine_entry_point neuexpengine project_warnings)
 set_target_properties(physics_demo PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
 
-add_executable(scripts_demo scripts/main.cpp scripts/world.cpp)
-if(WIN32)
-    set_target_properties(scripts_demo PROPERTIES WIN32_EXECUTABLE TRUE)
-endif()
-target_link_libraries(scripts_demo PRIVATE neuexpengine_entry_point neuexpengine project_warnings)
-set_target_properties(scripts_demo PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
-
 add_executable(nehopio
     nehopio/main.cpp
     nehopio/game.cpp
