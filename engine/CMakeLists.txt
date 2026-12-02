@@ -25,6 +25,7 @@ add_library(neuexpengine STATIC
     graphics/atlas.cpp
     graphics/animation.cpp
     scene/object.cpp
+    scene/script.cpp
     scene/scene.cpp
     collision/shape.cpp
     collision/query.cpp

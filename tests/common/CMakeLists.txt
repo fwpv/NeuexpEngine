@@ -56,6 +56,10 @@ add_executable(scene_test scene_test.cpp)
 target_link_libraries(scene_test PRIVATE neuexpengine project_warnings)
 add_test(NAME scene COMMAND scene_test)
 
+add_executable(script_test script_test.cpp)
+target_link_libraries(script_test PRIVATE neuexpengine project_warnings)
+add_test(NAME script COMMAND script_test)
+
 add_executable(scene_render_test scene_render_test.cpp)
 target_link_libraries(scene_render_test PRIVATE neuexpengine project_warnings)
 if(WIN32)

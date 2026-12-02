@@ -1,6 +1,8 @@
 #include "object.h"
 #include "graphics/renderer.h"
 
+#include <stdexcept>
+
 namespace NeuexpEngine
 {
 void GameObject::enablePhysics(const PhysicsBody& settings)
@@ -96,5 +98,14 @@ void GameObject::draw(Renderer2D& renderer) const
     options.layer = layer;
     options.order = order;
     renderer.drawSprite(appearance, options);
+}
+
+Script& GameObject::attachScript(std::unique_ptr<Script> script)
+{
+    if (!script) {
+        throw std::invalid_argument("GameObject::attachScript needs a script.");
+    }
+    scripts.push_back(std::move(script));
+    return *scripts.back();
 }
 }
