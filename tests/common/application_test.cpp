@@ -308,7 +308,7 @@ void testFixedStep()
     auto config = options();
     config.targetFramesPerSecond = 0;
     config.fixedStepTime = 0.02F;
-    config.maxCatchUpSteps = 3;
+    config.maxFixedSteps = 3;
     Platform::Error failure;
     require(application.run(config, failure), "Fixed step scenario failed.");
     require(!application.updates.empty(), "Fixed step produced no updates.");
@@ -316,7 +316,7 @@ void testFixedStep()
     for (std::size_t index = 0; index < application.updates.size(); ++index) {
         const FrameInfo& frame = application.updates[index].info;
         requireNear(frame.deltaTime, config.fixedStepTime);
-        require(frame.updates >= 1 && frame.updates <= config.maxCatchUpSteps,
+        require(frame.updates >= 1 && frame.updates <= config.maxFixedSteps,
             "Frame updates exceeded the catch-up limit.");
         if (index > 0) {
             requireNear(frame.elapsedTime - application.updates[index - 1].info.elapsedTime,
@@ -330,7 +330,7 @@ void testFixedStep()
     // Пауза не обновляет симуляцию, а продолжение после задержки выполняет не больше
     // предела догоняющих шагов; следующий кадр остаток не догоняет.
     require(countAt(2) == 0 && countAt(3) == 0, "Paused frame ran a fixed step.");
-    require(countAt(4) == config.maxCatchUpSteps, "Long delay was not limited by the catch-up cap.");
+    require(countAt(4) == config.maxFixedSteps, "Long delay was not limited by the catch-up cap.");
     require(countAt(5) == 1 && countAt(6) == 1, "Dropped catch-up time was simulated later.");
     requireNear(application.updates.back().info.elapsedTime,
         static_cast<double>(config.fixedStepTime) * static_cast<double>(application.updates.size()));
@@ -421,7 +421,7 @@ void testFailures()
     ApplicationTest::reset();
     ProbeApplication invalidLimit;
     auto invalidConfig = options();
-    invalidConfig.maxCatchUpSteps = 0;
+    invalidConfig.maxFixedSteps = 0;
     require(!invalidLimit.run(invalidConfig, error) && runtime.calls.empty(),
         "Zero catch-up limit touched the platform.");
 }

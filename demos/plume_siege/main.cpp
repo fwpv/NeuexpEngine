@@ -28,7 +28,7 @@ constexpr char WindowTitle[] = "Amber Siege";
 constexpr int WindowWidth = 1280;
 constexpr int WindowHeight = 720;
 constexpr float FixedStep = 1.0F / 60.0F;
-constexpr int MaxCatchUpSteps = 5;
+constexpr int MaxFixedSteps = 5;
 constexpr std::size_t LevelCount = 3;
 
 const NE::Color ClearColor{0.16F, 0.42F, 0.78F, 1.0F};
@@ -610,8 +610,9 @@ int NeuexpEngine::applicationMain()
     options.window.resizable = true;
     options.window.title = WindowTitle;
     options.fixedStepTime = FixedStep;
-    options.maxCatchUpSteps = MaxCatchUpSteps;
-    options.maxDeltaTime = 0.08F;
+    options.maxFixedSteps = MaxFixedSteps;
+    // Верхняя граница кадра согласована с числом шагов: долг сверх неё отбрасывается.
+    options.maxDeltaTime = FixedStep * static_cast<float>(MaxFixedSteps);
 
     Platform::Error error;
     if (!application.run(options, error)) {

@@ -134,7 +134,7 @@ int NeuexpEngine::applicationMain()
     // Игровой шаг задаёт приложение: тот же накопитель и предел догоняющих шагов,
     // что и у физического мира.
     options.fixedStepTime = 1.0F / 120.0F;
-    options.maxCatchUpSteps = 12;
+    options.maxFixedSteps = 12;
     Platform::Error error;
     if (!application.run(options, error)) {
         Platform::reportError(error);

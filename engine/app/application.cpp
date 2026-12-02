@@ -1,4 +1,5 @@
 #include "application.h"
+#include "fixed_step_clock.h"
 #include "frame_clock.h"
 #include "detail/cleanup_error.h"
 #include "core/math2d.h"
@@ -35,7 +36,7 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
     if (!std::isfinite(options.maxDeltaTime) || options.maxDeltaTime <= 0 ||
         !std::isfinite(options.targetFramesPerSecond) || options.targetFramesPerSecond < 0 ||
         !std::isfinite(options.fixedStepTime) || options.fixedStepTime < 0 ||
-        options.maxCatchUpSteps < 1) {
+        options.maxFixedSteps < 1) {
         error = Platform::Error{"Application::run", "Invalid frame timing options.", std::nullopt};
         return false;
     }
@@ -89,10 +90,11 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
 bool Application::runFrames(const ApplicationOptions& options, Platform::Error& error)
 {
     const auto start = Clock::now();
-    const bool fixedStep = options.fixedStepTime > 0;
+    std::optional<FixedStepClock> fixedClock;
+    if (options.fixedStepTime > 0) {
+        fixedClock.emplace(options.fixedStepTime, options.maxFixedSteps);
+    }
     FrameClock frameClock(options.maxDeltaTime, start);
-    // Время кадра, не поместившееся в целое число шагов постоянной длительности.
-    double fixedAccumulator = 0;
     auto fpsStart = start;
     double presentedFrames = 0;
     FrameInfo frame;
@@ -119,31 +121,27 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
         timings.events = secondsBetween(frameStart, stageEnd);
 
         frame.paused = paused || frame.window.minimized;
-        // Первый кадр после продолжения имеет dT=0; после паузы и сворачивания накопитель
-        // постоянного шага тоже сбрасывается, поэтому симуляция не прыгает вперёд.
+        // Первый кадр после продолжения имеет dT=0; накопленный остаток шага
+        // тоже сбрасывается, поэтому симуляция не прыгает вперёд.
         if (frame.paused || wasPaused) {
             frameClock.reset(frameStart);
             frame.deltaTime = 0;
-            fixedAccumulator = 0;
+            if (fixedClock) {
+                fixedClock->reset();
+            }
         } else {
             frame.deltaTime = frameClock.tick(frameStart);
         }
         wasPaused = frame.paused;
-        // Переменный dT даёт одно обновление за кадр, постоянный шаг — столько, сколько
-        // шагов накопилось, но не больше предела догоняющих шагов.
+        // Переменный dT даёт одно обновление за кадр. Фиксированный шаг превращает
+        // накопленное время в 0..maxFixedSteps шагов; долг сверх предела отбрасывается.
         int updateCount = 0;
         if (!frame.paused) {
-            updateCount = 1;
-            if (fixedStep) {
-                fixedAccumulator += frame.deltaTime;
-                updateCount = static_cast<int>(fixedAccumulator / options.fixedStepTime);
-                if (updateCount > options.maxCatchUpSteps) {
-                    updateCount = options.maxCatchUpSteps;
-                    fixedAccumulator = 0;
-                } else {
-                    fixedAccumulator -= static_cast<double>(updateCount) * options.fixedStepTime;
-                }
+            if (fixedClock) {
+                updateCount = fixedClock->advance(frame.deltaTime);
                 frame.deltaTime = options.fixedStepTime;
+            } else {
+                updateCount = 1;
             }
         }
         frame.updates = updateCount;
