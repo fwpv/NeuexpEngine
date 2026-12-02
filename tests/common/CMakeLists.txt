@@ -157,6 +157,10 @@ add_executable(frame_clock_test frame_clock_test.cpp)
 target_link_libraries(frame_clock_test PRIVATE neuexpengine project_warnings)
 add_test(NAME frame_clock COMMAND frame_clock_test)
 
+add_executable(fixed_step_clock_test fixed_step_clock_test.cpp)
+target_link_libraries(fixed_step_clock_test PRIVATE neuexpengine project_warnings)
+add_test(NAME fixed_step_clock COMMAND fixed_step_clock_test)
+
 # Тестовая копия исходника заменяет только часы и ожидание, без привязки к ABI стандартной библиотеки.
 set(APPLICATION_SOURCE "${PROJECT_SOURCE_DIR}/engine/app/application.cpp")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${APPLICATION_SOURCE}")
@@ -182,7 +186,7 @@ target_include_directories(application_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}
     "${PROJECT_SOURCE_DIR}/engine/app")
 target_link_libraries(application_test PRIVATE neuexpengine project_warnings)
 
-foreach(group lifecycle pause failures vsync limiter statistics fixed_step)
+foreach(group lifecycle pause failures vsync limiter statistics fixed_step fixed_step_change)
     add_test(NAME application_${group} COMMAND application_test ${group})
     set_tests_properties(application_${group} PROPERTIES TIMEOUT 15)
 endforeach()

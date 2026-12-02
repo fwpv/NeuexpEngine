@@ -182,10 +182,17 @@ void PhysicsWorld::collectBodies(const std::vector<GameObject*>& objects)
         entry.previousAngularVelocity = object->body().angularVelocity;
         const BodyMass mass = bodyMassData(entry.shape, object->transform().position,
             object->body().density);
-        entry.inverseMass = object->body().type == BodyType::Dynamic && mass.mass > 0
-            ? 1 / mass.mass : 0;
-        entry.inverseInertia = object->body().type == BodyType::Dynamic && mass.inertia > 0
-            ? 1 / mass.inertia : 0;
+        if (object->body().type == BodyType::Dynamic && mass.mass > 0) {
+            object->body().mass = mass.mass;
+            object->body().inertia = mass.inertia;
+            entry.inverseMass = 1 / mass.mass;
+            entry.inverseInertia = mass.inertia > 0 ? 1 / mass.inertia : 0;
+        } else {
+            object->body().mass = 0;
+            object->body().inertia = 0;
+            entry.inverseMass = 0;
+            entry.inverseInertia = 0;
+        }
         bodies.push_back(entry);
     }
     for (auto pose = previousPoses.begin(); pose != previousPoses.end();) {

@@ -93,6 +93,8 @@ void GameObject::draw(Renderer2D& renderer) const
     }
     DrawOptions options;
     options.transform = placement.toAffine();
+    options.layer = layer;
+    options.order = order;
     renderer.drawSprite(appearance, options);
 }
 }

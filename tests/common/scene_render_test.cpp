@@ -103,6 +103,13 @@ void run()
     auto hiddenObject = makeSprite(texture, Placement{Vector2{64, 0}, Red, Block});
     GameObject* hidden = hiddenObject.get();
     scene.add(std::move(hiddenObject));
+
+    auto frontLayer = makeSprite(texture, Placement{Vector2{108, 96}, Red, Block});
+    frontLayer->setDrawLayer(1);
+    scene.add(std::move(frontLayer));
+    auto backLayer = makeSprite(texture, Placement{Vector2{112, 96}, Green, Block});
+    backLayer->setDrawLayer(-1);
+    scene.add(std::move(backLayer));
     auto removedObject = makeSprite(texture, Placement{Vector2{96, 0}, Red, Block});
     const ObjectId removedId = scene.add(std::move(removedObject));
     auto plainObject = std::make_unique<GameObject>();
@@ -118,6 +125,7 @@ void run()
     require(pixel(80, 16) == std::array<unsigned char, 3>{255, 0, 0}, "Second sprite missing");
     require(pixel(104, 8) == std::array<unsigned char, 3>{255, 0, 0}, "Third sprite missing");
     require(pixel(100, 68) == std::array<unsigned char, 3>{255, 255, 255}, "Custom draw override missing");
+    require(pixel(116, 104) == std::array<unsigned char, 3>{255, 0, 0}, "Higher drawLayer must draw in front");
     require(pixel(48, 48) == std::array<unsigned char, 3>{0, 0, 0}, "Background must stay between objects");
 
     hidden->setVisible(false);

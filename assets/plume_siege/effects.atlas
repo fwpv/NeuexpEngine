@@ -1,0 +1,4 @@
+smoke 0 0 32 32
+shard 32 0 32 32
+spark 64 0 32 32
+ring 96 0 32 32

@@ -17,6 +17,18 @@ Placement Placement::horizontalCenter(Size2 size)
     return result;
 }
 
+Placement Placement::sized(Size2 size, Vector2 offset, Align horizontal,
+    Align vertical, ScaleMode scaleMode)
+{
+    Placement result;
+    result.size = size;
+    result.offset = offset;
+    result.horizontal = horizontal;
+    result.vertical = vertical;
+    result.scaleMode = scaleMode;
+    return result;
+}
+
 void Element::setPlacement(const Placement& value)
 {
     location = value;
@@ -111,12 +123,15 @@ bool Element::drawText(Renderer2D& renderer, const std::string& text, const Rect
         renderer.drawText(textLayout, Vector2{bounds.position.x + padding,
             bounds.position.y + (bounds.size.height - textLayout.size().height) / 2}, options, appearance.textFilter);
     } else {
-        const float pixel = scale * appearance.textScale * appearance.debugPixel;
+        // Пиксель отладочного шрифта выравнивается по целому размеру экранного пикселя
+        // (минимум 1), чтобы глифы 5x7 оставались чёткими при любом масштабе интерфейса.
+        const float rawPixel = scale * appearance.textScale * appearance.debugPixel;
+        const float pixel = std::max(1.0F, std::round(rawPixel));
         const auto size = Renderer2D::measureDebugText(text, pixel);
         const float offset = appearance.textAlignment == TextAlignment::Center ? (width - size.width) / 2
             : appearance.textAlignment == TextAlignment::Right ? width - size.width : 0;
-        renderer.drawDebugText(text, Vector2{bounds.position.x + padding + offset,
-            bounds.position.y + (bounds.size.height - size.height) / 2}, options, pixel);
+        renderer.drawDebugText(text, Vector2{std::round(bounds.position.x + padding + offset),
+            std::round(bounds.position.y + (bounds.size.height - size.height) / 2)}, options, pixel);
     }
     return true;
 }

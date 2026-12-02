@@ -11,6 +11,7 @@ add_library(neuexpengine STATIC
     core/texture.cpp
     app/events.cpp
     app/frame_clock.cpp
+    app/fixed_step_clock.cpp
     app/input.cpp
     app/application.cpp
     app/entry_point.cpp

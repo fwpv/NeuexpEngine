@@ -1,0 +1,8 @@
+swift_idle 0 0 64 64
+swift_blink 64 0 64 64
+swift_fly 128 0 64 64
+swift_ability 192 0 64 64
+hammer_idle 256 0 64 64
+hammer_blink 320 0 64 64
+hammer_fly 384 0 64 64
+hammer_ability 448 0 64 64

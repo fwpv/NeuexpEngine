@@ -7,11 +7,18 @@
 #include "app/platform.h"
 #include "core/resources.h"
 
+#include <array>
+#include <cmath>
+#include <cstddef>
 #include <optional>
+#include <string>
 
 namespace
 {
 constexpr char WindowTitle[] = "Nehopio";
+// Физический шаг в секундах и его частота для заголовка. Ноль — переменный шаг.
+constexpr std::array<float, 4> PhysicsSteps{1.0F / 30.0F, 1.0F / 60.0F, 1.0F / 90.0F, 0};
+constexpr std::array<int, 4> PhysicsRates{30, 60, 90, 0};
 
 class NehopioApplication final : public NeuexpEngine::Application
 {
@@ -49,6 +56,12 @@ private:
         }
         if (input.key(NeuexpEngine::Key::P).pressed) {
             setPaused(!isPaused());
+        }
+        if (input.key(NeuexpEngine::Key::V).pressed) {
+            toggleVSync();
+        }
+        if (input.key(NeuexpEngine::Key::B).pressed) {
+            cyclePhysicsStep();
         }
         // Прыжок запоминается до первого шага: при коротком кадре шагов может не быть,
         // и нажатие не должно пропасть.
@@ -88,6 +101,9 @@ private:
         if (frame.window.minimized) {
             return true;
         }
+        if (!refreshTitle(frame, error)) {
+            return false;
+        }
         NeuexpEngine::CameraError cameraError;
         if (!game.prepareView(frame.window.width, frame.window.height, cameraError)) {
             error = Platform::Error{WindowTitle, "Cannot calculate the camera view.", std::optional<int>{}};
@@ -107,6 +123,49 @@ private:
         return endFrame(error);
     }
 
+    void toggleVSync()
+    {
+        Platform::Error syncError;
+        if (!setVSync(!vsyncMode, syncError)) {
+            Platform::reportError(syncError, false);
+            return;
+        }
+        vsyncMode = !vsyncMode;
+        titleDirty = true;
+    }
+
+    void cyclePhysicsStep()
+    {
+        const std::size_t next = (physicsStepIndex + 1) % PhysicsSteps.size();
+        Platform::Error stepError;
+        if (!setFixedStepTime(PhysicsSteps[next], stepError)) {
+            Platform::reportError(stepError, false);
+            return;
+        }
+        physicsStepIndex = next;
+        titleDirty = true;
+    }
+
+    bool refreshTitle(const NeuexpEngine::FrameInfo& frame, Platform::Error& error)
+    {
+        if (frame.fpsUpdated && frame.framesPerSecond > 0) {
+            displayedFps = static_cast<int>(std::round(frame.framesPerSecond));
+            titleDirty = true;
+        }
+        if (!titleDirty) {
+            return true;
+        }
+        const int rate = PhysicsRates[physicsStepIndex];
+        const std::string physics = rate == 0 ? "VAR" : std::to_string(rate);
+        const std::string title = std::string(WindowTitle) + " | " + std::to_string(displayedFps)
+            + " FPS | " + (vsyncMode ? "VSYNC" : "LIMIT") + " | PHYS " + physics;
+        if (!Platform::setWindowTitle(title, error)) {
+            return false;
+        }
+        titleDirty = false;
+        return true;
+    }
+
     bool onStop(Platform::Error&) override
     {
         audio.shutdown();
@@ -117,6 +176,10 @@ private:
     Nehopio::Game game;
     Nehopio::Audio audio;
     bool jumpRequested = false;
+    bool vsyncMode = false;
+    bool titleDirty = true;
+    int displayedFps = 0;
+    std::size_t physicsStepIndex = 1;
 };
 }
 
@@ -130,11 +193,10 @@ int NeuexpEngine::applicationMain()
     options.window.minimumHeight = 540;
     options.window.title = WindowTitle;
     options.maxDeltaTime = 0.1F;
-    options.targetFramesPerSecond = 120;
-    // Игровой шаг задаёт приложение: тот же накопитель и предел догоняющих шагов,
-    // что и у физического мира.
-    options.fixedStepTime = 1.0F / 120.0F;
-    options.maxCatchUpSteps = 12;
+    options.targetFramesPerSecond = 100;
+    // Фиксированный шаг по умолчанию — 60; клавиша B переключает 30/60/90/переменный.
+    options.fixedStepTime = PhysicsSteps[1];
+    options.maxFixedSteps = 6;
     Platform::Error error;
     if (!application.run(options, error)) {
         Platform::reportError(error);

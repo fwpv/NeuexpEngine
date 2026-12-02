@@ -1,0 +1,9 @@
+btn_normal 0 0 112 30
+chk_off_normal 120 0 26 26
+chk_on_normal 152 0 26 26
+btn_hover 0 36 112 30
+chk_off_hover 120 36 26 26
+chk_on_hover 152 36 26 26
+btn_pressed 0 72 112 30
+chk_off_pressed 120 72 26 26
+chk_on_pressed 152 72 26 26

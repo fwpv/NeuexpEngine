@@ -265,6 +265,14 @@ void construction()
     require(near(label->placement().size.height, 24), "Label construction lost height");
     require(label->placement().horizontal == UI::Align::Center, "Label construction lost alignment");
 
+    const UI::Placement sized = UI::Placement::sized(Size2{90, 30}, Vector2{5, 6},
+        UI::Align::End, UI::Align::Center, UI::ScaleMode::Pixels);
+    require(near(sized.size.width, 90) && near(sized.size.height, 30)
+            && near(sized.offset.x, 5) && near(sized.offset.y, 6)
+            && sized.horizontal == UI::Align::End && sized.vertical == UI::Align::Center
+            && sized.scaleMode == UI::ScaleMode::Pixels,
+        "Placement::sized failed to preserve fields");
+
     UI::Placement indicatorPlacement;
     indicatorPlacement.size = Size2{80, 20};
     auto indicator = screen->addNumericIndicator(indicatorPlacement);

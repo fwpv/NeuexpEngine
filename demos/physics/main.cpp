@@ -19,7 +19,7 @@ constexpr char WindowTitle[] = "Physics checks";
 constexpr int WindowWidth = 1100;
 constexpr int WindowHeight = 700;
 constexpr float FixedStep = 1.0F / 60;
-constexpr int MaximumCatchUpSteps = 5;
+constexpr int MaximumFixedSteps = 5;
 
 const NE::Color Background{0.03F, 0.04F, 0.07F, 1};
 const NE::Color TitleColor{0.55F, 0.85F, 0.95F, 1};
@@ -106,7 +106,7 @@ private:
         const std::string page = "PAGE " + std::to_string(board.pageIndex() + 1) + " OF "
             + std::to_string(board.pageCount()) + ": " + board.pageName()
             + "   STEP " + formatNumber(FixedStep, 4) + " S   UPDATES "
-            + std::to_string(frame.updates) + " OF " + std::to_string(MaximumCatchUpSteps)
+            + std::to_string(frame.updates) + " OF " + std::to_string(MaximumFixedSteps)
             + "   FPS " + formatNumber(static_cast<float>(frame.framesPerSecond), 0)
             + (isPaused() ? "   PAUSED" : "");
         drawing.drawDebugText(page, NE::Vector2{18, 40}, TextColor, 1);
@@ -129,7 +129,9 @@ int NeuexpEngine::applicationMain()
     options.window.resizable = true;
     options.window.title = WindowTitle;
     options.fixedStepTime = FixedStep;
-    options.maxCatchUpSteps = MaximumCatchUpSteps;
+    options.maxFixedSteps = MaximumFixedSteps;
+    // Верхняя граница кадра согласована с числом шагов: долг сверх неё отбрасывается.
+    options.maxDeltaTime = FixedStep * static_cast<float>(MaximumFixedSteps);
     PhysicsApplication application;
     Platform::Error failure;
     const bool success = application.run(options, failure);
