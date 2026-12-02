@@ -328,6 +328,10 @@ World::World()
     arena.camera().mode = ViewportMode::Fit;
     arena.physics().gravity = Vector2{0, 0};
     arena.attachScript(std::make_unique<QuestScript>(status));
+
+    resultScene.camera().referenceSize = Size2{800, 600};
+    resultScene.camera().position = Vector2{400, 300};
+    resultScene.camera().mode = ViewportMode::Fit;
     reset();
 }
 
@@ -335,17 +339,24 @@ void World::reset()
 {
     status = State{};
     result = Outcome::Playing;
+    active = &arena;
+    resultScene.clear();
     arena.clear();
     build();
 }
 
 void World::update(float deltaTime)
 {
+    if (active == &resultScene) {
+        return;
+    }
     arena.update(deltaTime);
     if (status.completed) {
         result = Outcome::Won;
+        active = &resultScene;
     } else if (status.failed) {
         result = Outcome::Lost;
+        active = &resultScene;
     }
 }
 

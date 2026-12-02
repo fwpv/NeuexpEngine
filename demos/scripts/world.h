@@ -35,8 +35,8 @@ public:
     void reset();
     void update(float deltaTime);
 
-    NeuexpEngine::Scene& scene() { return arena; }
-    const NeuexpEngine::Scene& scene() const { return arena; }
+    NeuexpEngine::Scene& scene() { return *active; }
+    const NeuexpEngine::Scene& scene() const { return *active; }
     const State& state() const { return status; }
     Outcome outcome() const { return result; }
 
@@ -44,6 +44,9 @@ private:
     void build();
 
     NeuexpEngine::Scene arena;
+    // Вторая сцена показывает завершение: набор сцен принадлежит приложению.
+    NeuexpEngine::Scene resultScene;
+    NeuexpEngine::Scene* active = &arena;
     State status;
     Outcome result = Outcome::Playing;
 };
