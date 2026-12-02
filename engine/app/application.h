@@ -73,6 +73,9 @@ public:
     bool isPaused() const;
     // Применяет VSync к текущему окну и согласует его с программным ограничителем.
     bool setVSync(bool enabled, Platform::Error& error);
+    // Меняет фиксированный шаг во время run(); ноль включает переменный dT.
+    // Вызов из onInput применяется к текущему кадру, из onUpdate — к следующему.
+    bool setFixedStepTime(float seconds, Platform::Error& error);
     // Завершение после текущего обработчика, без следующих стадий кадра.
     void requestExit();
 
@@ -85,6 +88,9 @@ private:
     bool exitRequested = false;
     bool started = false;
     bool verticalSyncEnabled = false;
+    float fixedStepTime = 0;
+    int maxFixedSteps = 5;
+    bool fixedStepDirty = false;
 
 protected:
     // Рендерер принадлежит приложению. initialize() вызывается из onStart(); после

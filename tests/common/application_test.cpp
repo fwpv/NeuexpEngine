@@ -337,6 +337,42 @@ void testFixedStep()
     require(application.updates.back().info.updates == 1, "Frame did not report its update count.");
 }
 
+void testFixedStepChange()
+{
+    ApplicationTest::reset();
+    ProbeApplication application;
+    bool changed = false;
+    application.inputAction = [&changed](auto& current, const auto&) {
+        if (runtime.polls == 2) {
+            Platform::Error error;
+            require(current.setFixedStepTime(0.01F, error), "Runtime fixed step change failed.");
+            changed = true;
+        }
+        if (runtime.polls == 5) {
+            Platform::Error error;
+            require(current.setFixedStepTime(0, error), "Switching to variable step failed.");
+        }
+        if (runtime.polls == 7) {
+            current.requestExit();
+        }
+    };
+    auto config = options();
+    config.targetFramesPerSecond = 0;
+    config.fixedStepTime = 0.02F;
+    config.maxFixedSteps = 3;
+    Platform::Error failure;
+    require(application.run(config, failure), "Fixed step change scenario failed.");
+    require(changed, "Runtime step change was not requested.");
+    bool checked = false;
+    for (const CapturedFrame& frame : application.updates) {
+        if (frame.number >= 2 && frame.number < 5) {
+            requireNear(frame.info.deltaTime, 0.01F);
+            checked = true;
+        }
+    }
+    require(checked, "Changed fixed step produced no updates.");
+}
+
 void testFailures()
 {
     Platform::Error error;
@@ -600,6 +636,8 @@ int main(int argumentCount, char** arguments)
             testStatistics();
         } else if (group == "fixed_step") {
             testFixedStep();
+        } else if (group == "fixed_step_change") {
+            testFixedStepChange();
         } else {
             throw std::runtime_error("Unknown application test group.");
         }

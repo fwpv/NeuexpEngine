@@ -90,10 +90,18 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
 bool Application::runFrames(const ApplicationOptions& options, Platform::Error& error)
 {
     const auto start = Clock::now();
+    fixedStepTime = options.fixedStepTime;
+    maxFixedSteps = options.maxFixedSteps;
+    fixedStepDirty = false;
     std::optional<FixedStepClock> fixedClock;
-    if (options.fixedStepTime > 0) {
-        fixedClock.emplace(options.fixedStepTime, options.maxFixedSteps);
-    }
+    const auto resetFixedClock = [&] {
+        if (fixedStepTime > 0) {
+            fixedClock.emplace(fixedStepTime, maxFixedSteps);
+        } else {
+            fixedClock.reset();
+        }
+    };
+    resetFixedClock();
     FrameClock frameClock(options.maxDeltaTime, start);
     auto fpsStart = start;
     double presentedFrames = 0;
@@ -120,6 +128,12 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
         auto stageEnd = Clock::now();
         timings.events = secondsBetween(frameStart, stageEnd);
 
+        // Смена шага из onInput вступает в силу до расчёта обновлений текущего кадра.
+        if (fixedStepDirty) {
+            resetFixedClock();
+            fixedStepDirty = false;
+        }
+
         frame.paused = paused || frame.window.minimized;
         // Первый кадр после продолжения имеет dT=0; накопленный остаток шага
         // тоже сбрасывается, поэтому симуляция не прыгает вперёд.
@@ -139,7 +153,7 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
         if (!frame.paused) {
             if (fixedClock) {
                 updateCount = fixedClock->advance(frame.deltaTime);
-                frame.deltaTime = options.fixedStepTime;
+                frame.deltaTime = fixedStepTime;
             } else {
                 updateCount = 1;
             }
@@ -242,6 +256,21 @@ bool Application::setVSync(bool enabled, Platform::Error& error)
         return false;
     }
     verticalSyncEnabled = enabled;
+    return true;
+}
+
+bool Application::setFixedStepTime(float seconds, Platform::Error& error)
+{
+    if (!std::isfinite(seconds) || seconds < 0) {
+        error = Platform::Error{"Application::setFixedStepTime",
+            "Fixed step must be finite and non-negative.", std::nullopt};
+        return false;
+    }
+    if (seconds == fixedStepTime) {
+        return true;
+    }
+    fixedStepTime = seconds;
+    fixedStepDirty = true;
     return true;
 }
 

@@ -27,8 +27,9 @@ namespace UI = NE::Gui;
 constexpr char WindowTitle[] = "Amber Siege";
 constexpr int WindowWidth = 1280;
 constexpr int WindowHeight = 720;
-constexpr float FixedStep = 1.0F / 60.0F;
 constexpr int MaxFixedSteps = 5;
+constexpr std::array<float, 4> PhysicsSteps{1.0F / 30.0F, 1.0F / 60.0F, 1.0F / 90.0F, 0};
+constexpr std::array<int, 4> PhysicsRates{30, 60, 90, 0};
 constexpr std::size_t LevelCount = 3;
 
 const NE::Color ClearColor{0.16F, 0.42F, 0.78F, 1.0F};
@@ -59,6 +60,9 @@ private:
     bool startLevel(std::size_t index);
     void togglePause();
     void restartMatch();
+    void toggleVSync();
+    void cyclePhysicsStep();
+    bool refreshTitle(const NE::FrameInfo& frame, Platform::Error& error);
     bool onInput(const NE::FrameInfo& frame, Platform::Error&) override;
     bool onUpdate(const NE::FrameInfo& frame, Platform::Error&) override;
     bool onPrepareFrame(const NE::FrameInfo& frame, Platform::Error& error) override;
@@ -94,6 +98,10 @@ private:
     std::array<bool, LevelCount> unlockedLevels{true, false, false};
     std::array<int, LevelCount> bestScores{0, 0, 0};
     bool resultModalShown = false;
+    bool vsyncMode = false;
+    bool titleDirty = true;
+    int displayedFps = 0;
+    std::size_t physicsStepIndex = 1;
 };
 
 bool PlumeSiegeApplication::onStart(Platform::Error& error)
@@ -415,7 +423,7 @@ void PlumeSiegeApplication::togglePause()
     setPaused(!isPaused());
     if (isPaused()) {
         modalTitle->setText(u8"ПАУЗА");
-        modalSubtitle->setText(u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО");
+        modalSubtitle->setText(u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО   V - FPS/VSYNC   B - PHYS");
         modalResume->setVisible(true);
         modalNextLevel->setVisible(false);
         gui.setModal(modalScreen);
@@ -432,6 +440,49 @@ void PlumeSiegeApplication::restartMatch()
     resultModalShown = false;
 }
 
+void PlumeSiegeApplication::toggleVSync()
+{
+    Platform::Error syncError;
+    if (!setVSync(!vsyncMode, syncError)) {
+        Platform::reportError(syncError, false);
+        return;
+    }
+    vsyncMode = !vsyncMode;
+    titleDirty = true;
+}
+
+void PlumeSiegeApplication::cyclePhysicsStep()
+{
+    const std::size_t next = (physicsStepIndex + 1) % PhysicsSteps.size();
+    Platform::Error stepError;
+    if (!setFixedStepTime(PhysicsSteps[next], stepError)) {
+        Platform::reportError(stepError, false);
+        return;
+    }
+    physicsStepIndex = next;
+    titleDirty = true;
+}
+
+bool PlumeSiegeApplication::refreshTitle(const NE::FrameInfo& frame, Platform::Error& error)
+{
+    if (frame.fpsUpdated && frame.framesPerSecond > 0) {
+        displayedFps = static_cast<int>(std::round(frame.framesPerSecond));
+        titleDirty = true;
+    }
+    if (!titleDirty) {
+        return true;
+    }
+    const int rate = PhysicsRates[physicsStepIndex];
+    const std::string physics = rate == 0 ? "VAR" : std::to_string(rate);
+    const std::string title = std::string(WindowTitle) + " | " + std::to_string(displayedFps)
+        + " FPS | " + (vsyncMode ? "VSYNC" : "LIMIT") + " | PHYS " + physics;
+    if (!Platform::setWindowTitle(title, error)) {
+        return false;
+    }
+    titleDirty = false;
+    return true;
+}
+
 bool PlumeSiegeApplication::onInput(const NE::FrameInfo& frame, Platform::Error&)
 {
     if (!frame.window.minimized && frame.window.width > 0 && frame.window.height > 0) {
@@ -443,6 +494,16 @@ bool PlumeSiegeApplication::onInput(const NE::FrameInfo& frame, Platform::Error&
 
     const auto& input = Platform::getInput();
     for (const NE::Event& ev : input.events()) {
+        if (ev.type == NE::EventType::KeyPressed && !ev.repeat) {
+            if (ev.key == NE::Key::V) {
+                toggleVSync();
+                continue;
+            }
+            if (ev.key == NE::Key::B) {
+                cyclePhysicsStep();
+                continue;
+            }
+        }
         dispatcher.dispatch(ev);
         if (gui.handle(ev)) {
             continue;
@@ -538,6 +599,9 @@ bool PlumeSiegeApplication::onPrepareFrame(const NE::FrameInfo& frame, Platform:
     if (frame.window.minimized) {
         return true;
     }
+    if (!refreshTitle(frame, error)) {
+        return false;
+    }
     NE::CameraError camErr;
     if (!world.prepareView(frame.window.width, frame.window.height, camErr)) {
         error = Platform::Error{WindowTitle, "Cannot calculate camera view.", std::nullopt};
@@ -609,10 +673,11 @@ int NeuexpEngine::applicationMain()
     options.window.minimumHeight = 540;
     options.window.resizable = true;
     options.window.title = WindowTitle;
-    options.fixedStepTime = FixedStep;
+    options.targetFramesPerSecond = 100;
+    options.fixedStepTime = PhysicsSteps[1];
     options.maxFixedSteps = MaxFixedSteps;
-    // Верхняя граница кадра согласована с числом шагов: долг сверх неё отбрасывается.
-    options.maxDeltaTime = FixedStep * static_cast<float>(MaxFixedSteps);
+    // Верхняя граница кадра рассчитана на самый крупный шаг (30 Гц): долг отбрасывается.
+    options.maxDeltaTime = PhysicsSteps[0] * static_cast<float>(MaxFixedSteps);
 
     Platform::Error error;
     if (!application.run(options, error)) {
