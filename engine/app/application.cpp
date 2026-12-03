@@ -34,6 +34,7 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
         return false;
     }
     if (!std::isfinite(options.maxDeltaTime) || options.maxDeltaTime <= 0 ||
+        !std::isfinite(options.variableStepMaxDeltaTime) || options.variableStepMaxDeltaTime < 0 ||
         !std::isfinite(options.targetFramesPerSecond) || options.targetFramesPerSecond < 0 ||
         !std::isfinite(options.fixedStepTime) || options.fixedStepTime < 0 ||
         options.maxFixedSteps < 1) {
@@ -102,6 +103,7 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
         }
     };
     resetFixedClock();
+    const float variableStepMaxDeltaTime = options.variableStepMaxDeltaTime;
     FrameClock frameClock(options.maxDeltaTime, start);
     auto fpsStart = start;
     double presentedFrames = 0;
@@ -145,6 +147,12 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
             }
         } else {
             frame.deltaTime = frameClock.tick(frameStart);
+            // Переменный шаг ограничивается отдельной настройкой: при нехватке FPS
+            // симуляция замедляется, а шаг остаётся мелким.
+            if (!fixedClock && variableStepMaxDeltaTime > 0
+                && frame.deltaTime > variableStepMaxDeltaTime) {
+                frame.deltaTime = variableStepMaxDeltaTime;
+            }
         }
         wasPaused = frame.paused;
         // Переменный dT даёт одно обновление за кадр. Фиксированный шаг превращает

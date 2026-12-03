@@ -373,6 +373,64 @@ void testFixedStepChange()
     require(checked, "Changed fixed step produced no updates.");
 }
 
+void testVariableStep()
+{
+    const auto longFrame = [](ProbeApplication& application) {
+        application.inputAction = [](auto& current, const auto&) {
+            if (runtime.polls == 2) {
+                advance(milliseconds(40));
+            }
+            if (runtime.polls == 5) {
+                current.requestExit();
+            }
+        };
+    };
+
+    ApplicationTest::reset();
+    ProbeApplication limited;
+    longFrame(limited);
+    auto config = options();
+    config.maxDeltaTime = 0.1F;
+    config.variableStepMaxDeltaTime = 0.03F;
+    Platform::Error failure;
+    require(limited.run(config, failure), "Variable step limit scenario failed.");
+    require(!limited.updates.empty(), "Variable step produced no updates.");
+    bool cut = false;
+    bool ordinary = false;
+    for (const CapturedFrame& frame : limited.updates) {
+        require(frame.info.deltaTime <= config.variableStepMaxDeltaTime,
+            "Variable step exceeded its limit.");
+        cut = cut || std::fabs(frame.info.deltaTime - config.variableStepMaxDeltaTime) < 0.000001F;
+        ordinary = ordinary || frame.info.deltaTime < config.variableStepMaxDeltaTime;
+    }
+    require(cut && ordinary, "Variable step limit did not separate long and normal frames.");
+
+    // Ноль оставляет только общую границу кадра.
+    ApplicationTest::reset();
+    ProbeApplication unlimited;
+    longFrame(unlimited);
+    config.variableStepMaxDeltaTime = 0;
+    require(unlimited.run(config, failure), "Unlimited variable step scenario failed.");
+    float longest = 0;
+    for (const CapturedFrame& frame : unlimited.updates) {
+        longest = std::max(longest, frame.info.deltaTime);
+    }
+    require(longest > 0.03F, "Zero variable limit changed the frame delay.");
+
+    // Фиксированный шаг не смотрит на границу переменного шага.
+    ApplicationTest::reset();
+    ProbeApplication fixed;
+    longFrame(fixed);
+    config.fixedStepTime = 0.02F;
+    config.maxFixedSteps = 3;
+    config.variableStepMaxDeltaTime = 0.005F;
+    require(fixed.run(config, failure), "Fixed step with variable limit scenario failed.");
+    require(!fixed.updates.empty(), "Fixed step produced no updates.");
+    for (const CapturedFrame& frame : fixed.updates) {
+        requireNear(frame.info.deltaTime, config.fixedStepTime);
+    }
+}
+
 void testFailures()
 {
     Platform::Error error;
@@ -446,6 +504,14 @@ void testFailures()
         auto config = options();
         config.maxDeltaTime = maximum;
         require(!invalid.run(config, error) && runtime.calls.empty(), "Invalid dT touched the platform.");
+    }
+    for (float maximum : {-1.0F, std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN()}) {
+        ApplicationTest::reset();
+        ProbeApplication invalid;
+        auto config = options();
+        config.variableStepMaxDeltaTime = maximum;
+        require(!invalid.run(config, error) && runtime.calls.empty(),
+            "Invalid variable step dT touched the platform.");
     }
     for (float step : {-1.0F, std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN()}) {
         ApplicationTest::reset();
@@ -638,6 +704,8 @@ int main(int argumentCount, char** arguments)
             testFixedStep();
         } else if (group == "fixed_step_change") {
             testFixedStepChange();
+        } else if (group == "variable_step") {
+            testVariableStep();
         } else {
             throw std::runtime_error("Unknown application test group.");
         }

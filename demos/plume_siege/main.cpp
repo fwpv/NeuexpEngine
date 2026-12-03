@@ -28,8 +28,11 @@ constexpr char WindowTitle[] = "Amber Siege";
 constexpr int WindowWidth = 1280;
 constexpr int WindowHeight = 720;
 constexpr int MaxFixedSteps = 5;
-constexpr std::array<float, 4> PhysicsSteps{1.0F / 30.0F, 1.0F / 60.0F, 1.0F / 90.0F, 0};
-constexpr std::array<int, 4> PhysicsRates{30, 60, 90, 0};
+// Шаг физики в секундах и его частота для заголовка: 60, 90, 120 или ноль —
+// переменный шаг с ограничением dT в 1/60 секунды.
+constexpr std::array<float, 4> PhysicsSteps{1.0F / 60.0F, 1.0F / 90.0F, 1.0F / 120.0F, 0};
+constexpr std::array<int, 4> PhysicsRates{60, 90, 120, 0};
+constexpr std::size_t DefaultPhysicsStep = 1;
 constexpr std::size_t LevelCount = 3;
 
 const NE::Color ClearColor{0.16F, 0.42F, 0.78F, 1.0F};
@@ -101,7 +104,7 @@ private:
     bool vsyncMode = false;
     bool titleDirty = true;
     int displayedFps = 0;
-    std::size_t physicsStepIndex = 1;
+    std::size_t physicsStepIndex = DefaultPhysicsStep;
 };
 
 bool PlumeSiegeApplication::onStart(Platform::Error& error)
@@ -674,10 +677,12 @@ int NeuexpEngine::applicationMain()
     options.window.resizable = true;
     options.window.title = WindowTitle;
     options.targetFramesPerSecond = 100;
-    options.fixedStepTime = PhysicsSteps[1];
+    options.fixedStepTime = PhysicsSteps[DefaultPhysicsStep];
     options.maxFixedSteps = MaxFixedSteps;
-    // Верхняя граница кадра рассчитана на самый крупный шаг (30 Гц): долг отбрасывается.
+    // Фиксированный шаг ограничен временем самого крупного шага (60 Гц): долг сверх
+    // MaxFixedSteps отбрасывается. Переменный шаг дополнительно ограничен 1/60.
     options.maxDeltaTime = PhysicsSteps[0] * static_cast<float>(MaxFixedSteps);
+    options.variableStepMaxDeltaTime = 1.0F / 60.0F;
 
     Platform::Error error;
     if (!application.run(options, error)) {

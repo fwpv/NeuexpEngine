@@ -16,9 +16,11 @@
 namespace
 {
 constexpr char WindowTitle[] = "Nehopio";
-// Физический шаг в секундах и его частота для заголовка. Ноль — переменный шаг.
-constexpr std::array<float, 4> PhysicsSteps{1.0F / 30.0F, 1.0F / 60.0F, 1.0F / 90.0F, 0};
-constexpr std::array<int, 4> PhysicsRates{30, 60, 90, 0};
+// Шаг физики в секундах и его частота для заголовка: 60, 90, 120 или ноль —
+// переменный шаг с ограничением dT в 1/60 секунды.
+constexpr std::array<float, 4> PhysicsSteps{1.0F / 60.0F, 1.0F / 90.0F, 1.0F / 120.0F, 0};
+constexpr std::array<int, 4> PhysicsRates{60, 90, 120, 0};
+constexpr std::size_t VariableStep = 3;
 
 class NehopioApplication final : public NeuexpEngine::Application
 {
@@ -179,7 +181,7 @@ private:
     bool vsyncMode = false;
     bool titleDirty = true;
     int displayedFps = 0;
-    std::size_t physicsStepIndex = 1;
+    std::size_t physicsStepIndex = VariableStep;
 };
 }
 
@@ -194,8 +196,10 @@ int NeuexpEngine::applicationMain()
     options.window.title = WindowTitle;
     options.maxDeltaTime = 0.1F;
     options.targetFramesPerSecond = 100;
-    // Фиксированный шаг по умолчанию — 60; клавиша B переключает 30/60/90/переменный.
-    options.fixedStepTime = PhysicsSteps[1];
+    // По умолчанию переменный шаг: при нехватке FPS симуляция замедляется вместе
+    // с отрисовкой, а dT не превышает 1/60. Клавиша B переключает фиксированные 60/90/120.
+    options.fixedStepTime = PhysicsSteps[VariableStep];
+    options.variableStepMaxDeltaTime = 1.0F / 60.0F;
     options.maxFixedSteps = 6;
     Platform::Error error;
     if (!application.run(options, error)) {
