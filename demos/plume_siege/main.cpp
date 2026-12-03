@@ -104,6 +104,9 @@ private:
     std::shared_ptr<UI::Label> birdKindLabel;
     std::shared_ptr<UI::Label> modalTitle;
     std::shared_ptr<UI::Label> modalSubtitle;
+    std::shared_ptr<UI::Container> modalPauseHint;
+    std::shared_ptr<UI::Label> modalPauseHintFirst;
+    std::shared_ptr<UI::Label> modalPauseHintSecond;
     std::shared_ptr<UI::Button> modalResume;
     std::shared_ptr<UI::Button> modalNextLevel;
     std::array<std::shared_ptr<UI::Button>, LevelCount> levelButtons;
@@ -290,6 +293,18 @@ void PlumeSiegeApplication::buildGui()
         u8"НАЖМИТЕ ПРОДОЛЖИТЬ ИЛИ R");
     modalSubtitle->style().debugPixel = 2;
 
+    // Две строки подсказки паузы с отдельным шагом: у отладочного шрифта
+    // межстрочный интервал фиксированный и слишком тесный для двух строк.
+    modalPauseHint = modalPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{400, 40}));
+    modalPauseHint->layout() = UI::Layout{UI::Flow::Column, 0, 3, UI::Align::Center};
+    modalPauseHintFirst = modalPauseHint->addLabel(
+        UI::Placement::horizontalCenter(NE::Size2{400, 16}), u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО");
+    modalPauseHintSecond = modalPauseHint->addLabel(
+        UI::Placement::horizontalCenter(NE::Size2{400, 16}), u8"V - FPS   B - PHYS");
+    modalPauseHintFirst->style().debugPixel = 2;
+    modalPauseHintSecond->style().debugPixel = 2;
+    modalPauseHint->setVisible(false);
+
     modalNextLevel = modalPanel->addButton(UI::Placement::horizontalCenter(NE::Size2{260, 36}),
         u8"СЛЕДУЮЩИЙ УРОВЕНЬ");
     modalNextLevel->style().images = assets.buttonImages;
@@ -351,7 +366,7 @@ void PlumeSiegeApplication::buildGui()
         auto row = selectPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{540, 38}));
         row->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
 
-        auto btn = row->addButton(UI::Placement::sized(NE::Size2{320, 34}), Levels[index].title);
+        auto btn = row->addButton(UI::Placement::sized(NE::Size2{326, 34}), Levels[index].title);
         btn->style().images = assets.buttonImages;
         btn->style().debugPixel = 2;
         levelButtons[index] = btn;
@@ -439,7 +454,8 @@ void PlumeSiegeApplication::togglePause()
     setPaused(!isPaused());
     if (isPaused()) {
         modalTitle->setText(u8"ПАУЗА");
-        modalSubtitle->setText(u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО   V - FPS   B - PHYS");
+        modalSubtitle->setVisible(false);
+        modalPauseHint->setVisible(true);
         modalResume->setVisible(true);
         modalNextLevel->setVisible(false);
         gui.setModal(modalScreen);
@@ -513,7 +529,9 @@ bool PlumeSiegeApplication::refreshTitle(const NE::FrameInfo& frame, Platform::E
 bool PlumeSiegeApplication::onInput(const NE::FrameInfo& frame, Platform::Error&)
 {
     if (!frame.window.minimized && frame.window.width > 0 && frame.window.height > 0) {
-        const float uiScale = std::max(1.0F, std::round(std::clamp(frame.window.systemScale, 1.0F, 2.0F)));
+        // Компоновка HUD рассчитана на 1280x720: при масштабе больше 1 панели
+        // перекрывают друг друга и перехватывают клики, поэтому UI остаётся пиксельным.
+        const float uiScale = 1.0F;
         gui.setViewport(NE::Viewport{0, 0, frame.window.width, frame.window.height}, uiScale);
         NE::CameraError camErr;
         world.prepareView(frame.window.width, frame.window.height, camErr);
@@ -616,6 +634,8 @@ bool PlumeSiegeApplication::onUpdate(const NE::FrameInfo& frame, Platform::Error
         refreshLevelMenu();
         modalSubtitle->setText(u8"СЧЁТ: " + std::to_string(world.score())
             + u8"   РЕКОРД: " + std::to_string(bestScores[currentLevel]));
+        modalSubtitle->setVisible(true);
+        modalPauseHint->setVisible(false);
         gui.setModal(modalScreen);
     }
     return true;

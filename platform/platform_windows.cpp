@@ -60,10 +60,12 @@ LONG minimumTrackWidth = 0;
 LONG minimumTrackHeight = 0;
 std::optional<Error> pendingInputError;
 using SetDpiContext = HANDLE (WINAPI*)(HANDLE);
+using SetProcessDpiContext = BOOL (WINAPI*)(HANDLE);
 using GetWindowDpi = UINT (WINAPI*)(HWND);
 using AdjustDpiFrame = BOOL (WINAPI*)(LPRECT, DWORD, BOOL, DWORD, UINT);
 using EnableDpiFrame = BOOL (WINAPI*)(HWND);
 SetDpiContext setDpiContext = nullptr;
+SetProcessDpiContext setProcessDpiContext = nullptr;
 GetWindowDpi getWindowDpi = nullptr;
 AdjustDpiFrame adjustDpiFrame = nullptr;
 EnableDpiFrame enableDpiFrame = nullptr;
@@ -118,11 +120,19 @@ bool enableDpiAwareness(Error& error)
 {
     enableDpiFrame = nullptr;
     setDpiContext = loadUserFunction<SetDpiContext>("SetThreadDpiAwarenessContext");
+    setProcessDpiContext = loadUserFunction<SetProcessDpiContext>("SetProcessDpiAwarenessContext");
     getWindowDpi = loadUserFunction<GetWindowDpi>("GetDpiForWindow");
     adjustDpiFrame = loadUserFunction<AdjustDpiFrame>("AdjustWindowRectExForDpi");
     if (!setDpiContext || !getWindowDpi || !adjustDpiFrame) {
         error = windowsError("DPI awareness", "Per-monitor DPI support requires Windows 10 version 1607 or later.");
         return false;
+    }
+    // Драйверы OpenGL могут создавать вспомогательные потоки и игнорировать
+    // DPI-контекст только основного потока, поэтому осведомлённость задаётся процессу.
+    // Процессную осведомлённость нельзя снять, поэтому поток не восстанавливается.
+    if (setProcessDpiContext
+        && setProcessDpiContext(reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(-4)))) {
+        return true;
     }
     // PMv2 доступен с Windows 10 1703, PMv1 — с 1607. Контекст потока восстанавливается в shutdown().
     previousDpiContext = setDpiContext(reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(-4)));
