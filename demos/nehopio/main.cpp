@@ -16,9 +16,25 @@
 namespace
 {
 constexpr char WindowTitle[] = "Nehopio";
-// Физический шаг в секундах и его частота для заголовка. Ноль — переменный шаг.
-constexpr std::array<float, 4> PhysicsSteps{1.0F / 30.0F, 1.0F / 60.0F, 1.0F / 90.0F, 0};
-constexpr std::array<int, 4> PhysicsRates{30, 60, 90, 0};
+// Шаг физики в секундах и его частота для заголовка: 60, 90, 120 или ноль —
+// переменный шаг с ограничением dT в 1/60 секунды.
+constexpr std::array<float, 4> PhysicsSteps{1.0F / 60.0F, 1.0F / 90.0F, 1.0F / 120.0F, 0};
+constexpr std::array<int, 4> PhysicsRates{60, 90, 120, 0};
+constexpr std::size_t VariableStep = 3;
+constexpr double SoftwareFrameLimit = 100.0;
+
+const char* frameRateModeName(NeuexpEngine::FrameRateMode mode)
+{
+    switch (mode) {
+    case NeuexpEngine::FrameRateMode::VSync:
+        return "VSYNC";
+    case NeuexpEngine::FrameRateMode::Limit:
+        return "LIMIT";
+    case NeuexpEngine::FrameRateMode::Unlimited:
+        return "UNLIM";
+    }
+    return "LIMIT";
+}
 
 class NehopioApplication final : public NeuexpEngine::Application
 {
@@ -58,7 +74,7 @@ private:
             setPaused(!isPaused());
         }
         if (input.key(NeuexpEngine::Key::V).pressed) {
-            toggleVSync();
+            cycleFrameRateMode();
         }
         if (input.key(NeuexpEngine::Key::B).pressed) {
             cyclePhysicsStep();
@@ -123,14 +139,25 @@ private:
         return endFrame(error);
     }
 
-    void toggleVSync()
+    void cycleFrameRateMode()
     {
-        Platform::Error syncError;
-        if (!setVSync(!vsyncMode, syncError)) {
-            Platform::reportError(syncError, false);
+        NeuexpEngine::FrameRateMode next = NeuexpEngine::FrameRateMode::VSync;
+        switch (frameRateMode()) {
+        case NeuexpEngine::FrameRateMode::VSync:
+            next = NeuexpEngine::FrameRateMode::Limit;
+            break;
+        case NeuexpEngine::FrameRateMode::Limit:
+            next = NeuexpEngine::FrameRateMode::Unlimited;
+            break;
+        case NeuexpEngine::FrameRateMode::Unlimited:
+            next = NeuexpEngine::FrameRateMode::VSync;
+            break;
+        }
+        Platform::Error rateError;
+        if (!setFrameRateMode(next, rateError)) {
+            Platform::reportError(rateError, false);
             return;
         }
-        vsyncMode = !vsyncMode;
         titleDirty = true;
     }
 
@@ -158,7 +185,7 @@ private:
         const int rate = PhysicsRates[physicsStepIndex];
         const std::string physics = rate == 0 ? "VAR" : std::to_string(rate);
         const std::string title = std::string(WindowTitle) + " | " + std::to_string(displayedFps)
-            + " FPS | " + (vsyncMode ? "VSYNC" : "LIMIT") + " | PHYS " + physics;
+            + " FPS | " + frameRateModeName(frameRateMode()) + " | PHYS " + physics;
         if (!Platform::setWindowTitle(title, error)) {
             return false;
         }
@@ -176,10 +203,9 @@ private:
     Nehopio::Game game;
     Nehopio::Audio audio;
     bool jumpRequested = false;
-    bool vsyncMode = false;
     bool titleDirty = true;
     int displayedFps = 0;
-    std::size_t physicsStepIndex = 1;
+    std::size_t physicsStepIndex = VariableStep;
 };
 }
 
@@ -193,9 +219,12 @@ int NeuexpEngine::applicationMain()
     options.window.minimumHeight = 540;
     options.window.title = WindowTitle;
     options.maxDeltaTime = 0.1F;
-    options.targetFramesPerSecond = 100;
-    // Фиксированный шаг по умолчанию — 60; клавиша B переключает 30/60/90/переменный.
-    options.fixedStepTime = PhysicsSteps[1];
+    options.frameRateMode = NeuexpEngine::FrameRateMode::VSync;
+    options.targetFramesPerSecond = SoftwareFrameLimit;
+    // По умолчанию переменный шаг: при нехватке FPS симуляция замедляется вместе
+    // с отрисовкой, а dT не превышает 1/60. Клавиша B переключает фиксированные 60/90/120.
+    options.fixedStepTime = PhysicsSteps[VariableStep];
+    options.variableStepMaxDeltaTime = 1.0F / 60.0F;
     options.maxFixedSteps = 6;
     Platform::Error error;
     if (!application.run(options, error)) {

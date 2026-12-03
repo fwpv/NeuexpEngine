@@ -9,7 +9,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(BUILD_DEMOS "Build demonstration applications" ON)
+option(NEUEXP_PREFER_HIGH_PERFORMANCE_GPU
+    "Request the high-performance GPU on Windows hybrid systems (NVIDIA Optimus / AMD PowerXpress)" OFF)
 include(CTest)
+
+# Символы должны попасть в exe, поэтому макрос задаётся всем целям: platform_windows.cpp
+# компилируется и в движок, и напрямую в часть платформенных тестов.
+if(NEUEXP_PREFER_HIGH_PERFORMANCE_GPU AND NOT WIN32)
+    message(STATUS "NEUEXP_PREFER_HIGH_PERFORMANCE_GPU is applied only on Windows.")
+endif()
+if(WIN32 AND NEUEXP_PREFER_HIGH_PERFORMANCE_GPU)
+    add_compile_definitions(NEUEXP_PREFER_HIGH_PERFORMANCE_GPU=1)
+endif()
 
 add_library(stb_image STATIC EXCLUDE_FROM_ALL third_party/stb/stb_image_impl.cpp third_party/stb/decode_memory.cpp)
 add_library(miniaudio STATIC EXCLUDE_FROM_ALL third_party/miniaudio/miniaudio_impl.cpp)

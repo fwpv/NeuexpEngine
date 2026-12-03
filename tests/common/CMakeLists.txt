@@ -186,7 +186,7 @@ target_include_directories(application_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}
     "${PROJECT_SOURCE_DIR}/engine/app")
 target_link_libraries(application_test PRIVATE neuexpengine project_warnings)
 
-foreach(group lifecycle pause failures vsync limiter statistics fixed_step fixed_step_change)
+foreach(group lifecycle pause failures frame_rate_mode limiter statistics fixed_step fixed_step_change variable_step frame_rate)
     add_test(NAME application_${group} COMMAND application_test ${group})
     set_tests_properties(application_${group} PROPERTIES TIMEOUT 15)
 endforeach()

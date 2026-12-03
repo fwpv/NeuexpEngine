@@ -47,13 +47,13 @@ private:
             titleDirty = true;
         }
         if (Platform::isKeyPressed(Platform::Key::V)) {
-            const bool enabled = !verticalSync.value_or(false);
+            const NeuexpEngine::FrameRateMode next =
+                frameRateMode() == NeuexpEngine::FrameRateMode::VSync
+                ? NeuexpEngine::FrameRateMode::Limit
+                : NeuexpEngine::FrameRateMode::VSync;
             Platform::Error error;
-            verticalSyncFailed = !setVSync(enabled, error);
-            if (verticalSyncFailed) {
+            if (!setFrameRateMode(next, error)) {
                 Platform::reportError(error, false);
-            } else {
-                verticalSync = enabled;
             }
             titleDirty = true;
         }
@@ -70,8 +70,9 @@ private:
     {
         if (frame.fpsUpdated || titleDirty) {
             const int fps = static_cast<int>(std::round(frame.framesPerSecond));
-            const std::string syncStatus = verticalSyncFailed ? "error" :
-                (verticalSync.has_value() ? (*verticalSync ? "on" : "off") : "driver");
+            const std::string syncStatus =
+                frameRateMode() == NeuexpEngine::FrameRateMode::VSync ? "on"
+                : frameRateMode() == NeuexpEngine::FrameRateMode::Limit ? "off" : "unlimited";
             const std::string title = WindowTitle + " | FPS: " + std::to_string(fps) +
                 (frame.paused ? " | PAUSED" : "") + " | VSync: " + syncStatus + " | P: pause | V: VSync";
             Platform::Error error;
@@ -118,8 +119,6 @@ private:
 
     Game::Scene scene;
     bool titleDirty = true;
-    std::optional<bool> verticalSync;
-    bool verticalSyncFailed = false;
 };
 }
 

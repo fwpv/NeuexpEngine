@@ -23,6 +23,16 @@
 #define WM_DPICHANGED 0x02E0
 #endif
 
+#if defined(NEUEXP_PREFER_HIGH_PERFORMANCE_GPU)
+// Драйверы NVIDIA Optimus и AMD PowerXpress ищут эти символы в таблице экспорта exe.
+// Объект платформы подключается приложениями, поэтому просьба попадает в их exe.
+extern "C"
+{
+__declspec(dllexport) DWORD NvOptimusEnablement = 0x00000001;
+__declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
+}
+#endif
+
 namespace Platform
 {
 namespace

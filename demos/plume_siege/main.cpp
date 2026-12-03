@@ -28,8 +28,25 @@ constexpr char WindowTitle[] = "Amber Siege";
 constexpr int WindowWidth = 1280;
 constexpr int WindowHeight = 720;
 constexpr int MaxFixedSteps = 5;
-constexpr std::array<float, 4> PhysicsSteps{1.0F / 30.0F, 1.0F / 60.0F, 1.0F / 90.0F, 0};
-constexpr std::array<int, 4> PhysicsRates{30, 60, 90, 0};
+// Шаг физики в секундах и его частота для заголовка: 60, 90, 120 или ноль —
+// переменный шаг с ограничением dT в 1/60 секунды.
+constexpr std::array<float, 4> PhysicsSteps{1.0F / 60.0F, 1.0F / 90.0F, 1.0F / 120.0F, 0};
+constexpr std::array<int, 4> PhysicsRates{60, 90, 120, 0};
+constexpr std::size_t DefaultPhysicsStep = 1;
+constexpr double SoftwareFrameLimit = 100.0;
+
+const char* frameRateModeName(NE::FrameRateMode mode)
+{
+    switch (mode) {
+    case NE::FrameRateMode::VSync:
+        return "VSYNC";
+    case NE::FrameRateMode::Limit:
+        return "LIMIT";
+    case NE::FrameRateMode::Unlimited:
+        return "UNLIM";
+    }
+    return "LIMIT";
+}
 constexpr std::size_t LevelCount = 3;
 
 const NE::Color ClearColor{0.16F, 0.42F, 0.78F, 1.0F};
@@ -60,7 +77,7 @@ private:
     bool startLevel(std::size_t index);
     void togglePause();
     void restartMatch();
-    void toggleVSync();
+    void cycleFrameRateMode();
     void cyclePhysicsStep();
     bool refreshTitle(const NE::FrameInfo& frame, Platform::Error& error);
     bool onInput(const NE::FrameInfo& frame, Platform::Error&) override;
@@ -98,10 +115,9 @@ private:
     std::array<bool, LevelCount> unlockedLevels{true, false, false};
     std::array<int, LevelCount> bestScores{0, 0, 0};
     bool resultModalShown = false;
-    bool vsyncMode = false;
     bool titleDirty = true;
     int displayedFps = 0;
-    std::size_t physicsStepIndex = 1;
+    std::size_t physicsStepIndex = DefaultPhysicsStep;
 };
 
 bool PlumeSiegeApplication::onStart(Platform::Error& error)
@@ -423,7 +439,7 @@ void PlumeSiegeApplication::togglePause()
     setPaused(!isPaused());
     if (isPaused()) {
         modalTitle->setText(u8"ПАУЗА");
-        modalSubtitle->setText(u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО   V - FPS/VSYNC   B - PHYS");
+        modalSubtitle->setText(u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО   V - FPS   B - PHYS");
         modalResume->setVisible(true);
         modalNextLevel->setVisible(false);
         gui.setModal(modalScreen);
@@ -440,14 +456,25 @@ void PlumeSiegeApplication::restartMatch()
     resultModalShown = false;
 }
 
-void PlumeSiegeApplication::toggleVSync()
+void PlumeSiegeApplication::cycleFrameRateMode()
 {
-    Platform::Error syncError;
-    if (!setVSync(!vsyncMode, syncError)) {
-        Platform::reportError(syncError, false);
+    NE::FrameRateMode next = NE::FrameRateMode::VSync;
+    switch (frameRateMode()) {
+    case NE::FrameRateMode::VSync:
+        next = NE::FrameRateMode::Limit;
+        break;
+    case NE::FrameRateMode::Limit:
+        next = NE::FrameRateMode::Unlimited;
+        break;
+    case NE::FrameRateMode::Unlimited:
+        next = NE::FrameRateMode::VSync;
+        break;
+    }
+    Platform::Error rateError;
+    if (!setFrameRateMode(next, rateError)) {
+        Platform::reportError(rateError, false);
         return;
     }
-    vsyncMode = !vsyncMode;
     titleDirty = true;
 }
 
@@ -475,7 +502,7 @@ bool PlumeSiegeApplication::refreshTitle(const NE::FrameInfo& frame, Platform::E
     const int rate = PhysicsRates[physicsStepIndex];
     const std::string physics = rate == 0 ? "VAR" : std::to_string(rate);
     const std::string title = std::string(WindowTitle) + " | " + std::to_string(displayedFps)
-        + " FPS | " + (vsyncMode ? "VSYNC" : "LIMIT") + " | PHYS " + physics;
+        + " FPS | " + frameRateModeName(frameRateMode()) + " | PHYS " + physics;
     if (!Platform::setWindowTitle(title, error)) {
         return false;
     }
@@ -496,7 +523,7 @@ bool PlumeSiegeApplication::onInput(const NE::FrameInfo& frame, Platform::Error&
     for (const NE::Event& ev : input.events()) {
         if (ev.type == NE::EventType::KeyPressed && !ev.repeat) {
             if (ev.key == NE::Key::V) {
-                toggleVSync();
+                cycleFrameRateMode();
                 continue;
             }
             if (ev.key == NE::Key::B) {
@@ -673,11 +700,14 @@ int NeuexpEngine::applicationMain()
     options.window.minimumHeight = 540;
     options.window.resizable = true;
     options.window.title = WindowTitle;
-    options.targetFramesPerSecond = 100;
-    options.fixedStepTime = PhysicsSteps[1];
+    options.targetFramesPerSecond = SoftwareFrameLimit;
+    options.frameRateMode = NE::FrameRateMode::VSync;
+    options.fixedStepTime = PhysicsSteps[DefaultPhysicsStep];
     options.maxFixedSteps = MaxFixedSteps;
-    // Верхняя граница кадра рассчитана на самый крупный шаг (30 Гц): долг отбрасывается.
+    // Фиксированный шаг ограничен временем самого крупного шага (60 Гц): долг сверх
+    // MaxFixedSteps отбрасывается. Переменный шаг дополнительно ограничен 1/60.
     options.maxDeltaTime = PhysicsSteps[0] * static_cast<float>(MaxFixedSteps);
+    options.variableStepMaxDeltaTime = 1.0F / 60.0F;
 
     Platform::Error error;
     if (!application.run(options, error)) {

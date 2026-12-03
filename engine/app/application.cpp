@@ -34,6 +34,7 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
         return false;
     }
     if (!std::isfinite(options.maxDeltaTime) || options.maxDeltaTime <= 0 ||
+        !std::isfinite(options.variableStepMaxDeltaTime) || options.variableStepMaxDeltaTime < 0 ||
         !std::isfinite(options.targetFramesPerSecond) || options.targetFramesPerSecond < 0 ||
         !std::isfinite(options.fixedStepTime) || options.fixedStepTime < 0 ||
         options.maxFixedSteps < 1) {
@@ -47,7 +48,7 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
         if (!Platform::initialize(options.window, error)) {
             return false;
         }
-        success = !options.verticalSync || setVSync(*options.verticalSync, error);
+        success = applyFrameRateMode(options.frameRateMode, true, error);
         if (success) {
             startAttempted = true;
             success = onStart(error);
@@ -90,6 +91,7 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
 bool Application::runFrames(const ApplicationOptions& options, Platform::Error& error)
 {
     const auto start = Clock::now();
+    targetFramesPerSecond = options.targetFramesPerSecond;
     fixedStepTime = options.fixedStepTime;
     maxFixedSteps = options.maxFixedSteps;
     fixedStepDirty = false;
@@ -102,6 +104,7 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
         }
     };
     resetFixedClock();
+    const float variableStepMaxDeltaTime = options.variableStepMaxDeltaTime;
     FrameClock frameClock(options.maxDeltaTime, start);
     auto fpsStart = start;
     double presentedFrames = 0;
@@ -145,6 +148,12 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
             }
         } else {
             frame.deltaTime = frameClock.tick(frameStart);
+            // Переменный шаг ограничивается отдельной настройкой: при нехватке FPS
+            // симуляция замедляется, а шаг остаётся мелким.
+            if (!fixedClock && variableStepMaxDeltaTime > 0
+                && frame.deltaTime > variableStepMaxDeltaTime) {
+                frame.deltaTime = variableStepMaxDeltaTime;
+            }
         }
         wasPaused = frame.paused;
         // Переменный dT даёт одно обновление за кадр. Фиксированный шаг превращает
@@ -224,8 +233,8 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
         }
 
         // Ожидание учитывает все стадии кадра, включая present().
-        const double targetFps = frame.window.minimized ?
-            MinimizedFramesPerSecond : (verticalSyncEnabled ? 0.0 : options.targetFramesPerSecond);
+        const double targetFps = frame.window.minimized ? MinimizedFramesPerSecond
+            : (frameRateModeValue == FrameRateMode::Limit ? targetFramesPerSecond : 0.0);
         const auto waitStart = Clock::now();
         if (targetFps > 0) {
             const auto targetDuration = std::chrono::duration_cast<Clock::duration>(
@@ -256,6 +265,52 @@ bool Application::setVSync(bool enabled, Platform::Error& error)
         return false;
     }
     verticalSyncEnabled = enabled;
+    return true;
+}
+
+bool Application::setFrameRateMode(FrameRateMode mode, Platform::Error& error)
+{
+    return applyFrameRateMode(mode, false, error);
+}
+
+FrameRateMode Application::frameRateMode() const
+{
+    return frameRateModeValue;
+}
+
+bool Application::applyFrameRateMode(FrameRateMode mode, bool forceDisable, Platform::Error& error)
+{
+    if (mode == FrameRateMode::VSync) {
+        if (setVSync(true, error)) {
+            frameRateModeValue = FrameRateMode::VSync;
+            return true;
+        }
+        // VSync недоступен: работаем программным пределом.
+        error = {};
+        frameRateModeValue = FrameRateMode::Limit;
+        return true;
+    }
+    if (forceDisable || verticalSyncEnabled) {
+        Platform::Error disableError;
+        const bool disabled = setVSync(false, disableError);
+        // Предел работает и с включённым VSync: он лишь дополнительно ограничивает кадр.
+        if (!disabled && mode == FrameRateMode::Unlimited) {
+            error = disableError;
+            return false;
+        }
+    }
+    frameRateModeValue = mode;
+    return true;
+}
+
+bool Application::setTargetFramesPerSecond(double framesPerSecond, Platform::Error& error)
+{
+    if (!std::isfinite(framesPerSecond) || framesPerSecond < 0) {
+        error = Platform::Error{"Application::setTargetFramesPerSecond",
+            "Frame rate must be finite and non-negative.", std::nullopt};
+        return false;
+    }
+    targetFramesPerSecond = framesPerSecond;
     return true;
 }
 
