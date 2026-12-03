@@ -366,7 +366,7 @@ void PlumeSiegeApplication::buildGui()
         auto row = selectPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{540, 38}));
         row->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
 
-        auto btn = row->addButton(UI::Placement::sized(NE::Size2{320, 34}), Levels[index].title);
+        auto btn = row->addButton(UI::Placement::sized(NE::Size2{326, 34}), Levels[index].title);
         btn->style().images = assets.buttonImages;
         btn->style().debugPixel = 2;
         levelButtons[index] = btn;
