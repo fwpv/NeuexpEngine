@@ -439,7 +439,7 @@ void PlumeSiegeApplication::togglePause()
     setPaused(!isPaused());
     if (isPaused()) {
         modalTitle->setText(u8"ПАУЗА");
-        modalSubtitle->setText(u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО   V - FPS   B - PHYS");
+        modalSubtitle->setText(u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО\nV - FPS   B - PHYS");
         modalResume->setVisible(true);
         modalNextLevel->setVisible(false);
         gui.setModal(modalScreen);
