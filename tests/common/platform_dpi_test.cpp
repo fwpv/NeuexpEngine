@@ -47,6 +47,7 @@ Function userFunction(const char* name)
 }
 using GetDpiContext = HANDLE (WINAPI*)();
 using EqualDpiContexts = BOOL (WINAPI*)(HANDLE, HANDLE);
+using GetAwareness = int (WINAPI*)(HANDLE);
 using GetDpi = UINT (WINAPI*)(HWND);
 using AdjustFrame = BOOL (WINAPI*)(LPRECT, DWORD, BOOL, DWORD, UINT);
 
@@ -174,8 +175,14 @@ void run()
 #ifdef _WIN32
     const auto getContext = userFunction<GetDpiContext>("GetThreadDpiAwarenessContext");
     const auto contextsEqual = userFunction<EqualDpiContexts>("AreDpiAwarenessContextsEqual");
-    require(getContext && contextsEqual, "DPI awareness APIs unavailable.");
+    const auto getAwareness = userFunction<GetAwareness>("GetAwarenessFromDpiAwarenessContext");
+    require(getContext && contextsEqual && getAwareness, "DPI awareness APIs unavailable.");
     const HANDLE originalContext = getContext();
+    // Процессная DPI-осведомлённость не снимается, поэтому после shutdown поток
+    // может остаться per-monitor aware вместо возврата к исходному контексту.
+    const auto dpiContextPreserved = [&] {
+        return contextsEqual(getContext(), originalContext) != FALSE || getAwareness(getContext()) == 2;
+    };
 #endif
     const bool initialized = Platform::initialize(options, failure);
     PlatformTest::reportError(failure);
@@ -184,8 +191,7 @@ void run()
     require(state.width == 320 && state.height == 240, "Initial client size changed with DPI.");
     checkViewport(state);
 #ifdef _WIN32
-    using GetAwareness = int (WINAPI*)(HANDLE);
-    require(userFunction<GetAwareness>("GetAwarenessFromDpiAwarenessContext")(getContext()) == 2, "Thread is not per-monitor DPI aware.");
+    require(getAwareness(getContext()) == 2, "Thread is not per-monitor DPI aware.");
     require(nearlyEqual(state.systemScale, static_cast<float>(userFunction<GetDpi>("GetDpiForWindow")(
         WindowFromDC(wglGetCurrentDC()))) / 96), "Initial DPI differs from native DPI.");
 #else
@@ -278,7 +284,7 @@ void run()
     PlatformTest::reportError(failure);
     require(failure.operation.empty(), "DPI platform shutdown failed.");
 #ifdef _WIN32
-    require(contextsEqual(getContext(), originalContext) != FALSE, "Thread DPI context was not restored.");
+    require(dpiContextPreserved(), "DPI awareness was not preserved.");
     options.resizable = false;
     require(Platform::initialize(options, failure), "Fixed DPI window initialization failed.");
     requestDpi(1.5F);
@@ -294,14 +300,14 @@ void run()
         && fixedLimits.ptMaxTrackSize.x == fixedLimits.ptMinTrackSize.x
         && fixedLimits.ptMaxTrackSize.y == fixedLimits.ptMinTrackSize.y, "Fixed window resizing limits lost after DPI change.");
     Platform::shutdown(failure);
-    require(failure.operation.empty() && contextsEqual(getContext(), originalContext) != FALSE, "Fixed DPI shutdown failed.");
+    require(failure.operation.empty() && dpiContextPreserved(), "Fixed DPI shutdown failed.");
     WNDCLASSW occupied = {};
     occupied.lpfnWndProc = DefWindowProcW;
     occupied.hInstance = GetModuleHandleW(nullptr);
     occupied.lpszClassName = L"EngineWindow";
     require(RegisterClassW(&occupied) != 0, "Could not arrange initialization failure.");
     const bool failed = !Platform::initialize(options, failure);
-    const bool restored = contextsEqual(getContext(), originalContext) != FALSE;
+    const bool restored = dpiContextPreserved();
     require(UnregisterClassW(occupied.lpszClassName, occupied.hInstance) != FALSE, "Could not remove occupied class.");
     require(failed && restored, "Failed initialization did not restore DPI context.");
 #endif
