@@ -30,6 +30,7 @@ NeuexpEngine::ApplicationOptions applicationOptions()
     options.window.title = WindowTitle;
     options.maxDeltaTime = 0.2F;
     options.targetFramesPerSecond = 100;
+    options.frameRateMode = NeuexpEngine::FrameRateMode::VSync;
     return options;
 }
 
@@ -47,7 +48,6 @@ private:
     NeuexpEngine::BitmapFont distanceFont;
     NeuexpEngine::TextLayout distanceText;
     long long displayedDistance = -1;
-    bool verticalSync = false;
     int displayedFps = -1;
 };
 
@@ -55,13 +55,6 @@ bool CatApplication::onStart(Host::Error& error)
 {
     if (!initializeRenderer(error)) {
         return false;
-    }
-    {
-        Host::Error syncError;
-        verticalSync = setVSync(true, syncError);
-        if (!verticalSync) {
-            Host::reportError(syncError, false);
-        }
     }
     NeuexpEngine::ResourceError resourceError;
     if (!images.load(getRenderer(), resourceError)) {
@@ -84,10 +77,11 @@ bool CatApplication::onInput(const NeuexpEngine::FrameInfo&, Host::Error&)
         requestExit();
     }
     if (Host::isKeyPressed(NeuexpEngine::Key::V)) {
+        const NeuexpEngine::FrameRateMode next = frameRateMode() == NeuexpEngine::FrameRateMode::VSync
+            ? NeuexpEngine::FrameRateMode::Limit
+            : NeuexpEngine::FrameRateMode::VSync;
         Host::Error syncError;
-        if (setVSync(!verticalSync, syncError)) {
-            verticalSync = !verticalSync;
-        } else {
+        if (!setFrameRateMode(next, syncError)) {
             Host::reportError(syncError, false);
         }
     }

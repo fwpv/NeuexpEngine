@@ -216,13 +216,31 @@ private:
     std::string applySavedVSync(bool& available)
     {
         Platform::Error failure;
-        if (setVSync(settings_.vsync, failure)) {
-            available = true;
+        const NE::FrameRateMode wanted = settings_.vsync
+            ? NE::FrameRateMode::VSync : NE::FrameRateMode::Limit;
+        if (!setFrameRateMode(wanted, failure)) {
+            available = false;
+            settings_.vsync = false;
+            return failure.message;
+        }
+        if (settings_.vsync) {
+            available = frameRateMode() == NE::FrameRateMode::VSync;
+            if (!available) {
+                settings_.vsync = false;
+                return "VSync is unavailable.";
+            }
             return {};
         }
-        available = false;
-        settings_.vsync = false;
-        return failure.message;
+        // Проверяем поддержку, чтобы чекбокс оставался доступным для включения.
+        Platform::Error probeError;
+        const bool supported = setFrameRateMode(NE::FrameRateMode::VSync, probeError)
+            && frameRateMode() == NE::FrameRateMode::VSync;
+        if (supported) {
+            Platform::Error restoreError;
+            setFrameRateMode(NE::FrameRateMode::Limit, restoreError);
+        }
+        available = supported;
+        return {};
     }
 
     GuiDemo::MenuCallbacks makeMenuCallbacks()
@@ -235,8 +253,14 @@ private:
         callbacks.settingsApplied = [this] { scene_->applyStyle(settings_); };
         callbacks.setVSync = [this](bool enabled, std::string& error) {
             Platform::Error failure;
-            if (!setVSync(enabled, failure)) {
+            const NE::FrameRateMode mode = enabled
+                ? NE::FrameRateMode::VSync : NE::FrameRateMode::Limit;
+            if (!setFrameRateMode(mode, failure)) {
                 error = failure.message;
+                return false;
+            }
+            if (enabled && frameRateMode() != NE::FrameRateMode::VSync) {
+                error = "VSync is unavailable.";
                 return false;
             }
             return true;

@@ -23,12 +23,18 @@ constexpr std::array<int, 4> PhysicsRates{60, 90, 120, 0};
 constexpr std::size_t VariableStep = 3;
 constexpr double SoftwareFrameLimit = 100.0;
 
-enum class FpsMode
+const char* frameRateModeName(NeuexpEngine::FrameRateMode mode)
 {
-    VSync,
-    Limit,
-    Unlimited
-};
+    switch (mode) {
+    case NeuexpEngine::FrameRateMode::VSync:
+        return "VSYNC";
+    case NeuexpEngine::FrameRateMode::Limit:
+        return "LIMIT";
+    case NeuexpEngine::FrameRateMode::Unlimited:
+        return "UNLIM";
+    }
+    return "LIMIT";
+}
 
 class NehopioApplication final : public NeuexpEngine::Application
 {
@@ -37,11 +43,6 @@ private:
     {
         if (!initializeRenderer(error)) {
             return false;
-        }
-        // VSync включается, если платформа его поддерживает; иначе остаётся LIMIT.
-        Platform::Error syncError;
-        if (setVSync(true, syncError)) {
-            fpsMode = FpsMode::VSync;
         }
         NeuexpEngine::ResourceFiles files;
         NeuexpEngine::ResourceError failure;
@@ -73,7 +74,7 @@ private:
             setPaused(!isPaused());
         }
         if (input.key(NeuexpEngine::Key::V).pressed) {
-            cycleFpsMode();
+            cycleFrameRateMode();
         }
         if (input.key(NeuexpEngine::Key::B).pressed) {
             cyclePhysicsStep();
@@ -138,47 +139,26 @@ private:
         return endFrame(error);
     }
 
-    void cycleFpsMode()
+    void cycleFrameRateMode()
     {
-        const FpsMode next = fpsMode == FpsMode::VSync ? FpsMode::Limit
-            : fpsMode == FpsMode::Limit ? FpsMode::Unlimited : FpsMode::VSync;
-        applyFpsMode(next);
-    }
-
-    void applyFpsMode(FpsMode mode)
-    {
+        NeuexpEngine::FrameRateMode next = NeuexpEngine::FrameRateMode::VSync;
+        switch (frameRateMode()) {
+        case NeuexpEngine::FrameRateMode::VSync:
+            next = NeuexpEngine::FrameRateMode::Limit;
+            break;
+        case NeuexpEngine::FrameRateMode::Limit:
+            next = NeuexpEngine::FrameRateMode::Unlimited;
+            break;
+        case NeuexpEngine::FrameRateMode::Unlimited:
+            next = NeuexpEngine::FrameRateMode::VSync;
+            break;
+        }
         Platform::Error rateError;
-        if (mode == FpsMode::VSync) {
-            if (!setVSync(true, rateError)) {
-                Platform::reportError(rateError, false);
-                return;
-            }
-        } else {
-            const double limit = mode == FpsMode::Limit ? SoftwareFrameLimit : 0.0;
-            if (!setTargetFramesPerSecond(limit, rateError)) {
-                Platform::reportError(rateError, false);
-                return;
-            }
-            if (fpsMode == FpsMode::VSync && !setVSync(false, rateError)) {
-                Platform::reportError(rateError, false);
-                return;
-            }
+        if (!setFrameRateMode(next, rateError)) {
+            Platform::reportError(rateError, false);
+            return;
         }
-        fpsMode = mode;
         titleDirty = true;
-    }
-
-    const char* fpsModeName() const
-    {
-        switch (fpsMode) {
-        case FpsMode::VSync:
-            return "VSYNC";
-        case FpsMode::Limit:
-            return "LIMIT";
-        case FpsMode::Unlimited:
-            return "UNLIM";
-        }
-        return "LIMIT";
     }
 
     void cyclePhysicsStep()
@@ -205,7 +185,7 @@ private:
         const int rate = PhysicsRates[physicsStepIndex];
         const std::string physics = rate == 0 ? "VAR" : std::to_string(rate);
         const std::string title = std::string(WindowTitle) + " | " + std::to_string(displayedFps)
-            + " FPS | " + fpsModeName() + " | PHYS " + physics;
+            + " FPS | " + frameRateModeName(frameRateMode()) + " | PHYS " + physics;
         if (!Platform::setWindowTitle(title, error)) {
             return false;
         }
@@ -223,7 +203,6 @@ private:
     Nehopio::Game game;
     Nehopio::Audio audio;
     bool jumpRequested = false;
-    FpsMode fpsMode = FpsMode::Limit;
     bool titleDirty = true;
     int displayedFps = 0;
     std::size_t physicsStepIndex = VariableStep;
@@ -240,6 +219,7 @@ int NeuexpEngine::applicationMain()
     options.window.minimumHeight = 540;
     options.window.title = WindowTitle;
     options.maxDeltaTime = 0.1F;
+    options.frameRateMode = NeuexpEngine::FrameRateMode::VSync;
     options.targetFramesPerSecond = SoftwareFrameLimit;
     // По умолчанию переменный шаг: при нехватке FPS симуляция замедляется вместе
     // с отрисовкой, а dT не превышает 1/60. Клавиша B переключает фиксированные 60/90/120.

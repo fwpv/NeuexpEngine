@@ -19,6 +19,7 @@ using ApplicationTest::require;
 using ApplicationTest::requireNear;
 using ApplicationTest::runtime;
 using NeuexpEngine::FrameInfo;
+using NeuexpEngine::FrameRateMode;
 using std::chrono::milliseconds;
 
 struct CapturedFrame
@@ -159,7 +160,7 @@ void testLifecycle()
     Platform::Error failure{"old", "Old error.", {}};
     require(application.run(options(), failure), "Normal application failed.");
     require(failure.operation.empty(), "Successful run retained old errors.");
-    requireCalls({ "initialize", "start", "processEvents", "getWindowState", "input",
+    requireCalls({ "initialize", "vsyncOff", "start", "processEvents", "getWindowState", "input",
         "update", "prepare", "render", "present", "processEvents", "getWindowState", "input", "stop", "shutdown" });
     const auto calls = runtime.calls;
     require(!application.run(options(), failure), "Repeated run was accepted.");
@@ -170,7 +171,7 @@ void testLifecycle()
         ProbeApplication exiting;
         exiting.exitStage = exitStage;
         require(exiting.run(options(), failure), "requestExit failed.");
-        std::vector<std::string> expected{ "initialize", "start" };
+        std::vector<std::string> expected{ "initialize", "vsyncOff", "start" };
         if (exitStage != "start") {
             expected.insert(expected.end(), { "processEvents", "getWindowState" });
             for (const std::string name : { "input", "update", "prepare", "render" }) {
@@ -557,63 +558,85 @@ void testFailures()
         "Zero catch-up limit touched the platform.");
 }
 
-void testVSync()
+void testFrameRateModes()
 {
     Platform::Error failure;
-    for (bool enabled : { false, true }) {
+    for (bool supported : {true, false}) {
         ApplicationTest::reset();
+        runtime.vsyncSupported = supported;
         ProbeApplication application;
         finishOnSecondInput(application);
         auto config = options();
-        config.verticalSync = enabled;
-        require(application.run(config, failure) && runtime.vsync == enabled, "Initial VSync mode was not applied.");
-        require(runtime.calls[1] == (enabled ? "vsyncOn" : "vsyncOff") && runtime.calls[2] == "start",
-            "VSync was not configured before application startup.");
+        config.frameRateMode = FrameRateMode::VSync;
+        require(application.run(config, failure), "VSync startup scenario failed.");
+        require(runtime.vsync == supported, "Initial VSync state was not applied.");
+        require(application.frameRateMode() == (supported ? FrameRateMode::VSync : FrameRateMode::Limit),
+            "VSync mode produced the wrong effective policy.");
+        require(runtime.calls[1] == "vsyncOn" && runtime.calls[2] == "start",
+            "Frame rate mode was not configured before application startup.");
     }
-    for (bool unsupported : { false, true }) {
-        ApplicationTest::reset();
-        runtime.vsyncSupported = !unsupported;
-        runtime.vsyncFails = !unsupported;
-        runtime.shutdownFails = true;
-        ProbeApplication application;
-        auto config = options();
-        config.verticalSync = true;
-        require(!application.run(config, failure), "Initial VSync failure was ignored.");
-        requireCalls({ "initialize", "vsyncOn", "shutdown" });
-        require(failure.operation == "setVSync",
-            "VSync startup error was replaced by its cleanup failure.");
-    }
+
     ApplicationTest::reset();
-    runtime.vsyncSupported = false;
-    ProbeApplication defaults;
-    defaults.exitStage = "input";
-    require(defaults.run(options(), failure), "Default settings required VSync support.");
-    require(std::find(runtime.calls.begin(), runtime.calls.end(), "vsyncOn") == runtime.calls.end()
-        && std::find(runtime.calls.begin(), runtime.calls.end(), "vsyncOff") == runtime.calls.end(),
-        "Default settings changed the driver's mode.");
+    ProbeApplication limited;
+    finishOnSecondInput(limited);
+    auto config = options();
+    config.frameRateMode = FrameRateMode::Limit;
+    require(limited.run(config, failure), "Limit startup scenario failed.");
+    require(!runtime.vsync && limited.frameRateMode() == FrameRateMode::Limit,
+        "Limit did not disable VSync.");
+    require(runtime.calls[1] == "vsyncOff" && runtime.calls[2] == "start",
+        "Limit was not configured before application startup.");
+
+    ApplicationTest::reset();
+    ProbeApplication unlimited;
+    finishOnSecondInput(unlimited);
+    config.frameRateMode = FrameRateMode::Unlimited;
+    config.targetFramesPerSecond = 20;
+    require(unlimited.run(config, failure) && !runtime.vsync
+        && unlimited.frameRateMode() == FrameRateMode::Unlimited && runtime.waits == 0,
+        "Unlimited mode waited or kept VSync.");
+
+    // Предел работает и без возможности выключить VSync: программное ожидание остаётся.
+    ApplicationTest::reset();
+    runtime.vsync = true;
+    runtime.vsyncDisableSupported = false;
+    ProbeApplication softwareLimit;
+    finishOnSecondInput(softwareLimit);
+    config.frameRateMode = FrameRateMode::Limit;
+    config.targetFramesPerSecond = 20;
+    require(softwareLimit.run(config, failure) && softwareLimit.frameRateMode() == FrameRateMode::Limit,
+        "Limit required the platform to disable VSync.");
+    require(runtime.vsync && runtime.waits == 1, "Software limit did not survive enabled VSync.");
+
+    ApplicationTest::reset();
+    runtime.vsync = true;
+    runtime.vsyncDisableSupported = false;
+    ProbeApplication noUnlimited;
+    config.frameRateMode = FrameRateMode::Unlimited;
+    require(!noUnlimited.run(config, failure) && failure.operation == "setVSync",
+        "Unlimited accepted a platform that cannot disable VSync.");
 }
 
 void testLimiter()
 {
     ApplicationTest::reset();
     ProbeApplication application;
-    application.inputAction = [](auto& current, const auto&) {
+    bool sawVsync = false;
+    bool sawUnlimited = false;
+    bool sawLimit = false;
+    application.inputAction = [&](auto& current, const auto&) {
         Platform::Error error;
         if (runtime.polls == 2) {
-            require(current.setVSync(true, error), "Runtime VSync enable failed.");
+            require(current.setFrameRateMode(FrameRateMode::VSync, error), "Runtime VSync mode failed.");
+            sawVsync = current.frameRateMode() == FrameRateMode::VSync;
         }
         if (runtime.polls == 3) {
-            runtime.vsyncFails = true;
-            require(!current.setVSync(false, error) && runtime.vsync, "Failed mode change lost VSync state.");
-            runtime.vsyncFails = false;
+            require(current.setFrameRateMode(FrameRateMode::Unlimited, error), "Runtime unlimited mode failed.");
+            sawUnlimited = current.frameRateMode() == FrameRateMode::Unlimited;
         }
         if (runtime.polls == 4) {
-            runtime.vsyncDisableSupported = false;
-            require(!current.setVSync(false, error) && runtime.vsync, "Unsupported disable lost VSync state.");
-            runtime.vsyncDisableSupported = true;
-        }
-        if (runtime.polls == 5) {
-            require(current.setVSync(false, error), "Runtime VSync disable failed.");
+            require(current.setFrameRateMode(FrameRateMode::Limit, error), "Runtime limit mode failed.");
+            sawLimit = current.frameRateMode() == FrameRateMode::Limit;
         }
         if (runtime.polls == 6) {
             current.requestExit();
@@ -621,29 +644,31 @@ void testLimiter()
     };
     auto config = options();
     config.targetFramesPerSecond = 20;
-    config.verticalSync = false;
+    config.frameRateMode = FrameRateMode::Limit;
     Platform::Error failure;
     require(application.run(config, failure), "Limiter scenario failed.");
-    require(runtime.waits == 2, "VSync and software limiter ran together or limiter did not resume.");
+    require(sawVsync && sawUnlimited && sawLimit, "Runtime frame rate modes were not applied.");
+    require(runtime.waits == 3, "VSync or unlimited mode still waited, or the limit did not resume.");
     requireNear(captured(application.inputs, 2).timings.waiting, 0.029);
-    for (int number : { 3, 4, 5 }) {
-        requireNear(captured(application.inputs, number).timings.waiting, 0);
-    }
+    requireNear(captured(application.inputs, 3).timings.waiting, 0);
+    requireNear(captured(application.inputs, 4).timings.waiting, 0);
+    requireNear(captured(application.inputs, 5).timings.waiting, 0.029);
     requireNear(captured(application.inputs, 6).timings.waiting, 0.029);
 
     for (double limit : { 0.0, 100.0 }) {
         ApplicationTest::reset();
-        ProbeApplication unlimited;
-        finishOnSecondInput(unlimited);
+        ProbeApplication unlimitedFrameRate;
+        finishOnSecondInput(unlimitedFrameRate);
         auto settings = options();
+        settings.frameRateMode = FrameRateMode::Limit;
         settings.targetFramesPerSecond = limit;
-        require(unlimited.run(settings, failure) && runtime.waits == 0,
+        require(unlimitedFrameRate.run(settings, failure) && runtime.waits == 0,
             "Disabled or expired frame limiter requested a wait.");
     }
     ApplicationTest::reset();
     ProbeApplication initiallySynchronized;
     finishOnSecondInput(initiallySynchronized);
-    config.verticalSync = true;
+    config.frameRateMode = FrameRateMode::VSync;
     require(initiallySynchronized.run(config, failure) && runtime.waits == 0,
         "Initial VSync did not suppress the software limiter.");
 
@@ -657,7 +682,7 @@ void testLimiter()
             }
         };
         auto settings = options();
-        settings.verticalSync = synchronized;
+        settings.frameRateMode = synchronized ? FrameRateMode::VSync : FrameRateMode::Limit;
         require(minimized.run(settings, failure), "Minimized limiter failed.");
         require(runtime.waits == 1 && runtime.presents == 2, "Minimized polling depended on VSync or drew a frame.");
         require(captured(minimized.inputs, 3).timings.waiting > 0, "Minimized loop performed busy waiting.");
@@ -723,8 +748,8 @@ int main(int argumentCount, char** arguments)
             testPause();
         } else if (group == "failures") {
             testFailures();
-        } else if (group == "vsync") {
-            testVSync();
+        } else if (group == "frame_rate_mode") {
+            testFrameRateModes();
         } else if (group == "limiter") {
             testLimiter();
         } else if (group == "statistics") {

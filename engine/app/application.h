@@ -4,10 +4,20 @@
 #include "graphics/renderer.h"
 #include "core/math2d.h"
 
-#include <optional>
-
 namespace NeuexpEngine
 {
+// Политика частоты кадров: ждать VSync, ждать программный предел или не ждать вовсе.
+enum class FrameRateMode
+{
+    // Ждать вертикальную синхронизацию; если платформа её не поддерживает, режим
+    // переходит в Limit с текущим программным пределом.
+    VSync,
+    // VSync выключен, кадр ждёт targetFramesPerSecond.
+    Limit,
+    // VSync выключен, программного ожидания нет.
+    Unlimited
+};
+
 struct ApplicationOptions
 {
     Platform::WindowOptions window;
@@ -17,10 +27,10 @@ struct ApplicationOptions
     // получает не больше этого времени, поэтому при нехватке FPS симуляция замедляется
     // вместе с отрисовкой. Ноль использует только maxDeltaTime.
     float variableStepMaxDeltaTime = 0;
-    // Ноль отключает программное ограничение FPS.
+    // Политика частоты кадров; VSync при недоступности откатывается в Limit.
+    FrameRateMode frameRateMode = FrameRateMode::Limit;
+    // Программный предел FPS для режимов Limit; ноль отключает ограничение.
     double targetFramesPerSecond = 120.0;
-    // nullopt сохраняет режим драйвера. Явное включение VSync отключает программное ожидание.
-    std::optional<bool> verticalSync;
     // Ноль оставляет переменный dT: одно обновление на кадр. Положительное значение
     // задаёт общий фиксированный шаг обновления и физики; за кадр выполняется
     // от нуля до maxFixedSteps таких шагов.
@@ -75,9 +85,12 @@ public:
     // Изменения из onInput() применяются к обновлению текущего кадра.
     void setPaused(bool paused);
     bool isPaused() const;
-    // Применяет VSync к текущему окну и согласует его с программным ограничителем.
-    bool setVSync(bool enabled, Platform::Error& error);
-    // Меняет программный предел FPS во время run(); ноль отключает ограничение.
+    // Переключает политику частоты кадров: VSync, программный предел или без ожидания.
+    // Если VSync недоступен, режим становится Limit; фактическое значение возвращает
+    // frameRateMode(). Вызов из onInput() применяется к текущему кадру.
+    bool setFrameRateMode(FrameRateMode mode, Platform::Error& error);
+    FrameRateMode frameRateMode() const;
+    // Меняет программный предел FPS для режима Limit; ноль отключает ограничение.
     bool setTargetFramesPerSecond(double framesPerSecond, Platform::Error& error);
     // Меняет фиксированный шаг во время run(); ноль включает переменный dT.
     // Вызов из onInput применяется к текущему кадру, из onUpdate — к следующему.
@@ -87,6 +100,8 @@ public:
 
 private:
     bool runFrames(const ApplicationOptions& options, Platform::Error& error);
+    bool applyFrameRateMode(FrameRateMode mode, bool forceDisable, Platform::Error& error);
+    bool setVSync(bool enabled, Platform::Error& error);
     bool rendererResult(const char* operation, bool success, RenderError error, Platform::Error& result) const;
 
     Renderer2D graphics;
@@ -98,6 +113,7 @@ private:
     float fixedStepTime = 0;
     int maxFixedSteps = 5;
     bool fixedStepDirty = false;
+    FrameRateMode frameRateModeValue = FrameRateMode::VSync;
 
 protected:
     // Рендерер принадлежит приложению. initialize() вызывается из onStart(); после
