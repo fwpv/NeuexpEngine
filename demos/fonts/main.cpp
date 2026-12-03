@@ -16,7 +16,7 @@ namespace
 {
 using namespace NeuexpEngine;
 
-constexpr std::array<const char*, 3> FontFiles{"cat/font.fnt", "font/fnt14.fnt", "font/fnt20.fnt"};
+constexpr std::array<const char*, 3> FontFiles{"font/fnt18.fnt", "font/fnt14.fnt", "font/fnt20.fnt"};
 constexpr std::array<const char*, 3> AlignmentNames{"Left", "Center", "Right"};
 constexpr std::array<TextAlignment, 3> Alignments{
     TextAlignment::Left, TextAlignment::Center, TextAlignment::Right};

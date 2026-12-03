@@ -56,7 +56,6 @@ if(CMAKE_CONFIGURATION_TYPES)
 endif()
 add_custom_target(demo_assets ALL
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/assets" "${DEMO_ASSET_DIRECTORY}")
-add_subdirectory(cat)
 
 add_executable(sprites_demo sprites/main.cpp)
 if(WIN32)
