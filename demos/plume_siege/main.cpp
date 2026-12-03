@@ -513,7 +513,9 @@ bool PlumeSiegeApplication::refreshTitle(const NE::FrameInfo& frame, Platform::E
 bool PlumeSiegeApplication::onInput(const NE::FrameInfo& frame, Platform::Error&)
 {
     if (!frame.window.minimized && frame.window.width > 0 && frame.window.height > 0) {
-        const float uiScale = std::max(1.0F, std::round(std::clamp(frame.window.systemScale, 1.0F, 2.0F)));
+        // Компоновка HUD рассчитана на 1280x720: при масштабе больше 1 панели
+        // перекрывают друг друга и перехватывают клики, поэтому UI остаётся пиксельным.
+        const float uiScale = 1.0F;
         gui.setViewport(NE::Viewport{0, 0, frame.window.width, frame.window.height}, uiScale);
         NE::CameraError camErr;
         world.prepareView(frame.window.width, frame.window.height, camErr);
