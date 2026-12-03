@@ -104,6 +104,9 @@ private:
     std::shared_ptr<UI::Label> birdKindLabel;
     std::shared_ptr<UI::Label> modalTitle;
     std::shared_ptr<UI::Label> modalSubtitle;
+    std::shared_ptr<UI::Container> modalPauseHint;
+    std::shared_ptr<UI::Label> modalPauseHintFirst;
+    std::shared_ptr<UI::Label> modalPauseHintSecond;
     std::shared_ptr<UI::Button> modalResume;
     std::shared_ptr<UI::Button> modalNextLevel;
     std::array<std::shared_ptr<UI::Button>, LevelCount> levelButtons;
@@ -290,6 +293,18 @@ void PlumeSiegeApplication::buildGui()
         u8"НАЖМИТЕ ПРОДОЛЖИТЬ ИЛИ R");
     modalSubtitle->style().debugPixel = 2;
 
+    // Две строки подсказки паузы с отдельным шагом: у отладочного шрифта
+    // межстрочный интервал фиксированный и слишком тесный для двух строк.
+    modalPauseHint = modalPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{400, 40}));
+    modalPauseHint->layout() = UI::Layout{UI::Flow::Column, 0, 3, UI::Align::Center};
+    modalPauseHintFirst = modalPauseHint->addLabel(
+        UI::Placement::horizontalCenter(NE::Size2{400, 16}), u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО");
+    modalPauseHintSecond = modalPauseHint->addLabel(
+        UI::Placement::horizontalCenter(NE::Size2{400, 16}), u8"V - FPS   B - PHYS");
+    modalPauseHintFirst->style().debugPixel = 2;
+    modalPauseHintSecond->style().debugPixel = 2;
+    modalPauseHint->setVisible(false);
+
     modalNextLevel = modalPanel->addButton(UI::Placement::horizontalCenter(NE::Size2{260, 36}),
         u8"СЛЕДУЮЩИЙ УРОВЕНЬ");
     modalNextLevel->style().images = assets.buttonImages;
@@ -439,7 +454,8 @@ void PlumeSiegeApplication::togglePause()
     setPaused(!isPaused());
     if (isPaused()) {
         modalTitle->setText(u8"ПАУЗА");
-        modalSubtitle->setText(u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО\nV - FPS   B - PHYS");
+        modalSubtitle->setVisible(false);
+        modalPauseHint->setVisible(true);
         modalResume->setVisible(true);
         modalNextLevel->setVisible(false);
         gui.setModal(modalScreen);
@@ -618,6 +634,8 @@ bool PlumeSiegeApplication::onUpdate(const NE::FrameInfo& frame, Platform::Error
         refreshLevelMenu();
         modalSubtitle->setText(u8"СЧЁТ: " + std::to_string(world.score())
             + u8"   РЕКОРД: " + std::to_string(bestScores[currentLevel]));
+        modalSubtitle->setVisible(true);
+        modalPauseHint->setVisible(false);
         gui.setModal(modalScreen);
     }
     return true;
