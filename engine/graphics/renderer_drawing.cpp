@@ -210,6 +210,9 @@ void Renderer2D::drawDebugText(std::string_view message, Vector2 position, const
         return;
     }
     const float lineHeight = LineHeight * pixel;
+    // Пиксели глифов собираются в одну команду: иначе HUD из тысяч мелких
+    // прямоугольников тратит время на команды и переключения состояния.
+    std::vector<Vector2> quads;
     std::size_t lineIndex = 0;
     for (std::size_t begin = 0; begin <= message.size();) {
         const std::size_t found = message.find('\n', begin);
@@ -235,11 +238,9 @@ void Renderer2D::drawDebugText(std::string_view message, Vector2 position, const
                         const auto bit = static_cast<unsigned int>((glyph.height - 1 - row) * glyph.width
                             + glyph.width - 1 - column);
                         if ((glyph.bits & (std::uint64_t{1} << bit)) != 0) {
-                            drawRectangle(Rect{cursor + static_cast<float>(column) * pixel,
-                                startY + static_cast<float>(row) * pixel, pixel, pixel}, options);
-                            if (firstError != RenderError::None) {
-                                return;
-                            }
+                            const Quad corners = Rect{cursor + static_cast<float>(column) * pixel,
+                                startY + static_cast<float>(row) * pixel, pixel, pixel}.corners();
+                            quads.insert(quads.end(), corners.begin(), corners.end());
                         }
                     }
                 }
@@ -251,6 +252,9 @@ void Renderer2D::drawDebugText(std::string_view message, Vector2 position, const
             break;
         }
         begin = found + 1;
+    }
+    if (!quads.empty()) {
+        submit(Primitive::Quads, quads.data(), quads.size(), options);
     }
 }
 
