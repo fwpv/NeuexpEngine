@@ -33,6 +33,14 @@ constexpr int MaxFixedSteps = 5;
 constexpr std::array<float, 4> PhysicsSteps{1.0F / 60.0F, 1.0F / 90.0F, 1.0F / 120.0F, 0};
 constexpr std::array<int, 4> PhysicsRates{60, 90, 120, 0};
 constexpr std::size_t DefaultPhysicsStep = 1;
+constexpr double SoftwareFrameLimit = 100.0;
+
+enum class FpsMode
+{
+    VSync,
+    Limit,
+    Unlimited
+};
 constexpr std::size_t LevelCount = 3;
 
 const NE::Color ClearColor{0.16F, 0.42F, 0.78F, 1.0F};
@@ -63,7 +71,9 @@ private:
     bool startLevel(std::size_t index);
     void togglePause();
     void restartMatch();
-    void toggleVSync();
+    void cycleFpsMode();
+    void applyFpsMode(FpsMode mode);
+    const char* fpsModeName() const;
     void cyclePhysicsStep();
     bool refreshTitle(const NE::FrameInfo& frame, Platform::Error& error);
     bool onInput(const NE::FrameInfo& frame, Platform::Error&) override;
@@ -101,7 +111,7 @@ private:
     std::array<bool, LevelCount> unlockedLevels{true, false, false};
     std::array<int, LevelCount> bestScores{0, 0, 0};
     bool resultModalShown = false;
-    bool vsyncMode = false;
+    FpsMode fpsMode = FpsMode::Limit;
     bool titleDirty = true;
     int displayedFps = 0;
     std::size_t physicsStepIndex = DefaultPhysicsStep;
@@ -111,6 +121,11 @@ bool PlumeSiegeApplication::onStart(Platform::Error& error)
 {
     if (!initializeRenderer(error)) {
         return false;
+    }
+    // VSync включается, если платформа его поддерживает; иначе остаётся LIMIT.
+    Platform::Error syncError;
+    if (setVSync(true, syncError)) {
+        fpsMode = FpsMode::VSync;
     }
     NE::ResourceError resourceError;
     if (!files.initialize(resourceError)
@@ -426,7 +441,7 @@ void PlumeSiegeApplication::togglePause()
     setPaused(!isPaused());
     if (isPaused()) {
         modalTitle->setText(u8"ПАУЗА");
-        modalSubtitle->setText(u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО   V - FPS/VSYNC   B - PHYS");
+        modalSubtitle->setText(u8"P - ПРОДОЛЖИТЬ   R - ЗАНОВО   V - FPS   B - PHYS");
         modalResume->setVisible(true);
         modalNextLevel->setVisible(false);
         gui.setModal(modalScreen);
@@ -443,15 +458,47 @@ void PlumeSiegeApplication::restartMatch()
     resultModalShown = false;
 }
 
-void PlumeSiegeApplication::toggleVSync()
+void PlumeSiegeApplication::cycleFpsMode()
 {
-    Platform::Error syncError;
-    if (!setVSync(!vsyncMode, syncError)) {
-        Platform::reportError(syncError, false);
-        return;
+    const FpsMode next = fpsMode == FpsMode::VSync ? FpsMode::Limit
+        : fpsMode == FpsMode::Limit ? FpsMode::Unlimited : FpsMode::VSync;
+    applyFpsMode(next);
+}
+
+void PlumeSiegeApplication::applyFpsMode(FpsMode mode)
+{
+    Platform::Error rateError;
+    if (mode == FpsMode::VSync) {
+        if (!setVSync(true, rateError)) {
+            Platform::reportError(rateError, false);
+            return;
+        }
+    } else {
+        const double limit = mode == FpsMode::Limit ? SoftwareFrameLimit : 0.0;
+        if (!setTargetFramesPerSecond(limit, rateError)) {
+            Platform::reportError(rateError, false);
+            return;
+        }
+        if (fpsMode == FpsMode::VSync && !setVSync(false, rateError)) {
+            Platform::reportError(rateError, false);
+            return;
+        }
     }
-    vsyncMode = !vsyncMode;
+    fpsMode = mode;
     titleDirty = true;
+}
+
+const char* PlumeSiegeApplication::fpsModeName() const
+{
+    switch (fpsMode) {
+    case FpsMode::VSync:
+        return "VSYNC";
+    case FpsMode::Limit:
+        return "LIMIT";
+    case FpsMode::Unlimited:
+        return "UNLIM";
+    }
+    return "LIMIT";
 }
 
 void PlumeSiegeApplication::cyclePhysicsStep()
@@ -478,7 +525,7 @@ bool PlumeSiegeApplication::refreshTitle(const NE::FrameInfo& frame, Platform::E
     const int rate = PhysicsRates[physicsStepIndex];
     const std::string physics = rate == 0 ? "VAR" : std::to_string(rate);
     const std::string title = std::string(WindowTitle) + " | " + std::to_string(displayedFps)
-        + " FPS | " + (vsyncMode ? "VSYNC" : "LIMIT") + " | PHYS " + physics;
+        + " FPS | " + fpsModeName() + " | PHYS " + physics;
     if (!Platform::setWindowTitle(title, error)) {
         return false;
     }
@@ -499,7 +546,7 @@ bool PlumeSiegeApplication::onInput(const NE::FrameInfo& frame, Platform::Error&
     for (const NE::Event& ev : input.events()) {
         if (ev.type == NE::EventType::KeyPressed && !ev.repeat) {
             if (ev.key == NE::Key::V) {
-                toggleVSync();
+                cycleFpsMode();
                 continue;
             }
             if (ev.key == NE::Key::B) {
@@ -676,7 +723,7 @@ int NeuexpEngine::applicationMain()
     options.window.minimumHeight = 540;
     options.window.resizable = true;
     options.window.title = WindowTitle;
-    options.targetFramesPerSecond = 100;
+    options.targetFramesPerSecond = SoftwareFrameLimit;
     options.fixedStepTime = PhysicsSteps[DefaultPhysicsStep];
     options.maxFixedSteps = MaxFixedSteps;
     // Фиксированный шаг ограничен временем самого крупного шага (60 Гц): долг сверх

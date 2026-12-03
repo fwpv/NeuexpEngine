@@ -91,6 +91,7 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
 bool Application::runFrames(const ApplicationOptions& options, Platform::Error& error)
 {
     const auto start = Clock::now();
+    targetFramesPerSecond = options.targetFramesPerSecond;
     fixedStepTime = options.fixedStepTime;
     maxFixedSteps = options.maxFixedSteps;
     fixedStepDirty = false;
@@ -233,7 +234,7 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
 
         // Ожидание учитывает все стадии кадра, включая present().
         const double targetFps = frame.window.minimized ?
-            MinimizedFramesPerSecond : (verticalSyncEnabled ? 0.0 : options.targetFramesPerSecond);
+            MinimizedFramesPerSecond : (verticalSyncEnabled ? 0.0 : targetFramesPerSecond);
         const auto waitStart = Clock::now();
         if (targetFps > 0) {
             const auto targetDuration = std::chrono::duration_cast<Clock::duration>(
@@ -264,6 +265,17 @@ bool Application::setVSync(bool enabled, Platform::Error& error)
         return false;
     }
     verticalSyncEnabled = enabled;
+    return true;
+}
+
+bool Application::setTargetFramesPerSecond(double framesPerSecond, Platform::Error& error)
+{
+    if (!std::isfinite(framesPerSecond) || framesPerSecond < 0) {
+        error = Platform::Error{"Application::setTargetFramesPerSecond",
+            "Frame rate must be finite and non-negative.", std::nullopt};
+        return false;
+    }
+    targetFramesPerSecond = framesPerSecond;
     return true;
 }
 

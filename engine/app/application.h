@@ -77,6 +77,8 @@ public:
     bool isPaused() const;
     // Применяет VSync к текущему окну и согласует его с программным ограничителем.
     bool setVSync(bool enabled, Platform::Error& error);
+    // Меняет программный предел FPS во время run(); ноль отключает ограничение.
+    bool setTargetFramesPerSecond(double framesPerSecond, Platform::Error& error);
     // Меняет фиксированный шаг во время run(); ноль включает переменный dT.
     // Вызов из onInput применяется к текущему кадру, из onUpdate — к следующему.
     bool setFixedStepTime(float seconds, Platform::Error& error);
@@ -92,6 +94,7 @@ private:
     bool exitRequested = false;
     bool started = false;
     bool verticalSyncEnabled = false;
+    double targetFramesPerSecond = 120.0;
     float fixedStepTime = 0;
     int maxFixedSteps = 5;
     bool fixedStepDirty = false;

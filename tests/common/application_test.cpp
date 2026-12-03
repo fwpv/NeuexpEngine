@@ -431,6 +431,35 @@ void testVariableStep()
     }
 }
 
+void testFrameRate()
+{
+    ApplicationTest::reset();
+    ProbeApplication application;
+    bool rejected = false;
+    application.inputAction = [&rejected](auto& current, const auto&) {
+        Platform::Error error;
+        if (runtime.polls == 2) {
+            require(!current.setTargetFramesPerSecond(-1.0, error), "Negative frame rate was accepted.");
+            require(!current.setTargetFramesPerSecond(std::numeric_limits<double>::quiet_NaN(), error),
+                "NaN frame rate was accepted.");
+            rejected = true;
+            require(current.setTargetFramesPerSecond(20.0, error), "Frame rate change failed.");
+        }
+        if (runtime.polls == 3) {
+            require(current.setTargetFramesPerSecond(0.0, error), "Disabling the limiter failed.");
+        }
+        if (runtime.polls == 5) {
+            current.requestExit();
+        }
+    };
+    auto config = options();
+    config.targetFramesPerSecond = 0;
+    Platform::Error failure;
+    require(application.run(config, failure), "Frame rate scenario failed.");
+    require(rejected, "Frame rate validation was not exercised.");
+    require(runtime.waits == 1, "Runtime frame limiter did not start or stop at the expected frame.");
+}
+
 void testFailures()
 {
     Platform::Error error;
@@ -706,6 +735,8 @@ int main(int argumentCount, char** arguments)
             testFixedStepChange();
         } else if (group == "variable_step") {
             testVariableStep();
+        } else if (group == "frame_rate") {
+            testFrameRate();
         } else {
             throw std::runtime_error("Unknown application test group.");
         }
