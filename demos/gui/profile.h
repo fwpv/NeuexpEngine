@@ -12,7 +12,7 @@ namespace NE = NeuexpEngine;
 constexpr char ProfileFileName[] = "profile.neuexp";
 
 constexpr int DefaultWindowWidth = 900;
-constexpr int DefaultWindowHeight = 700;
+constexpr int DefaultWindowHeight = 800;
 constexpr int MinimumWindowWidth = 480;
 constexpr int MinimumWindowHeight = 360;
 
