@@ -8,10 +8,12 @@
 #include "localization/localization.h"
 #include "profile.h"
 #include "ui_theme.h"
+#include "ui_text.h"
 
 #include <functional>
 #include <memory>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace GuiDemo
@@ -63,22 +65,12 @@ private:
         NE::Size2 designSize;
     };
 
-    struct LabelTarget
+    // Элемент с подписью из таблицы переводов.
+    struct TextTarget
     {
-        std::shared_ptr<UI::Label> element;
-        std::string key;
-    };
-
-    struct ButtonTarget
-    {
-        std::shared_ptr<UI::Button> element;
-        std::string key;
-    };
-
-    struct CheckboxTarget
-    {
-        std::shared_ptr<UI::Checkbox> element;
-        std::string key;
+        std::variant<std::shared_ptr<UI::Label>, std::shared_ptr<UI::Button>,
+            std::shared_ptr<UI::Checkbox>> element;
+        UiText key;
     };
 
     enum class CaptureAction
@@ -126,9 +118,7 @@ private:
     std::shared_ptr<UI::Button> resetBindingButton_;
     std::shared_ptr<UI::Button> orbitBindingButton_;
     UiElements elements_;
-    std::vector<LabelTarget> labelTargets_;
-    std::vector<ButtonTarget> buttonTargets_;
-    std::vector<CheckboxTarget> checkboxTargets_;
+    std::vector<TextTarget> textTargets_;
     std::vector<Panel> panels_;
     std::vector<UI::Subscription> subscriptions_;
 

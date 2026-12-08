@@ -1,4 +1,5 @@
 #include "scene.h"
+#include "ui_text.h"
 
 #include <algorithm>
 #include <cmath>
@@ -106,11 +107,11 @@ void GameScene::build()
 
 void GameScene::retranslate()
 {
-    flightTimeLabel_->setText(localization_.text("game.flightTime"));
-    pauseButton_->setText(localization_.text("game.pause"));
-    recordLabel_->setText(localization_.text("game.record"));
-    resetLabel_->setText(localization_.text("game.reset"));
-    orbitLabel_->setText(localization_.text("game.orbit"));
+    flightTimeLabel_->setText(localization_.text(textKey(UiText::GameFlightTime)));
+    pauseButton_->setText(localization_.text(textKey(UiText::GamePause)));
+    recordLabel_->setText(localization_.text(textKey(UiText::GameRecord)));
+    resetLabel_->setText(localization_.text(textKey(UiText::GameReset)));
+    orbitLabel_->setText(localization_.text(textKey(UiText::GameOrbit)));
 }
 
 void GameScene::reset()
