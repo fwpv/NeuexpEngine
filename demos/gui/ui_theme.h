@@ -16,8 +16,7 @@ namespace GuiDemo
 namespace NE = NeuexpEngine;
 namespace UI = NE::Gui;
 
-// Спрайты скина: широкая и узкая кнопки,
-// выключенный и включённый флажок.
+// Спрайты скина: широкая и узкая кнопки, выключенный и включённый флажок.
 struct Skin
 {
     bool load(const NE::TextureAtlas& atlas);
@@ -28,8 +27,7 @@ struct Skin
     std::array<NE::Sprite, 3> checkOn;
 };
 
-// Общие ресурсы интерфейса:
-// атлас скина, готовые спрайты и растровый шрифт.
+// Общие ресурсы интерфейса: атлас скина, готовые спрайты и растровый шрифт.
 struct UiResources
 {
     NE::TextureAtlas atlas;
@@ -45,15 +43,12 @@ struct UiElements
     std::vector<std::shared_ptr<UI::Checkbox>> checkboxes;
 };
 
-// Размер кнопки по запрошенной ширине
-// и пропорциям выбранного скина.
+// Размер кнопки по запрошенной ширине и пропорциям выбранного скина.
 NE::Size2 buttonSize(const UiResources& resources, float width);
 
-// Базовое оформление элемента;
-// спрайты скина добавляются отдельно.
+// Базовое оформление элемента; спрайты скина добавляются отдельно.
 void resetStyle(UI::Style& style, const Settings& settings, const NE::BitmapFont& font);
 
-// Применяет тему к элементам:
-// базовый стиль, затем скин кнопок и флажков.
+// Применяет тему к элементам: базовый стиль, затем скин кнопок и флажков.
 void applyStyle(const UiResources& resources, const Settings& settings, const UiElements& elements);
 }

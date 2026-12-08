@@ -16,9 +16,8 @@
 
 namespace GuiDemo
 {
-// Игровая сцена: орбита и собственный HUD.
-// Сцена не знает о меню; о паузе она сообщает
-// приложению через callback.
+// Игровая сцена: орбита и собственный HUD. Сцена не знает о меню;
+// о паузе она сообщает приложению через callback.
 class GameScene
 {
 public:
@@ -32,8 +31,8 @@ public:
     void update(float deltaTime);
     bool handle(const NE::Event& event);
     bool setViewport(const NE::Viewport& viewport, float scale);
-    // Скрытый HUD не рисуется и не принимает ввод: так его перекрывает
-    // открытое меню настроек.
+    // HUD скрывается, пока его перекрывает открытое меню настроек: скрытый
+    // экран не рисуется и не принимает ввод.
     void setHudVisible(bool visible);
     bool draw(NE::Renderer2D& renderer, NE::ResourceError& error);
     void applySettings(const Settings& settings, const Controls& controls);

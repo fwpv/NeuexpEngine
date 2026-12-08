@@ -13,8 +13,7 @@ constexpr NE::Color ButtonTextColor{0.07F, 0.12F, 0.2F, 1};
 constexpr float NarrowButtonWidth = 100;
 constexpr float ButtonWidthFactor = 0.89F;
 
-// Копирует три состояния скина в Normal/Hover/Pressed;
-// Disabled остаётся пустым.
+// Копирует три состояния скина в Normal/Hover/Pressed; Disabled остаётся пустым.
 void applyImages(std::array<NE::Sprite, 4>& target, const std::array<NE::Sprite, 3>& source)
 {
     target = {};
@@ -40,8 +39,8 @@ bool Skin::load(const NE::TextureAtlas& atlas)
     return true;
 }
 
-// Порог узкой кнопки применяется к итоговой ширине размещения:
-// то же значение проверяет applyStyle при выборе спрайта.
+// Порог узкой кнопки применяется к итоговой ширине размещения: то же значение
+// проверяет applyStyle при выборе спрайта.
 NE::Size2 buttonSize(const UiResources& resources, float width)
 {
     const float buttonWidth = width * ButtonWidthFactor;

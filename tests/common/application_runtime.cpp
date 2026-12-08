@@ -131,7 +131,7 @@ bool present(Error& error)
     return true;
 }
 
-bool queryVSyncSupport(bool& supported, Platform::Error& error)
+bool queryVSyncSupport(bool& supported, Error& error)
 {
     auto& state = ApplicationTest::runtime;
     state.calls.emplace_back("vsyncSupport");

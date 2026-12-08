@@ -33,7 +33,7 @@ bool readInteger(const NE::DataFile& file, std::string_view section, std::string
         error = "Invalid profile value: " + valueName(section, key) + ".";
         return false;
     }
-    // Границы задают допустимые значения текущей UI, а не формат файла:
+    // Границы — текущие допустимые значения интерфейса, а не формат файла:
     // смена ограничений не должна делать сохранённый профиль негодным.
     value = static_cast<int>(std::clamp(number, static_cast<double>(minimum),
         static_cast<double>(maximum)));

@@ -144,7 +144,7 @@ void Menu::buildMainMenu()
     mainScreen_ = std::make_shared<UI::Screen>();
 
     const NE::Size2 panelSize{340, 340};
-    auto mainPanel = mainScreen_->addContainer(UI::Placement::horizontalCenter(panelSize));
+    const auto mainPanel = mainScreen_->addContainer(UI::Placement::horizontalCenter(panelSize));
     UI::Placement mainPlacement = mainPanel->placement();
     mainPlacement.vertical = UI::Align::Center;
     mainPanel->setPlacement(mainPlacement);
@@ -184,7 +184,7 @@ void Menu::buildSettingsPage()
     settingsScreen_ = std::make_shared<UI::Screen>();
 
     const NE::Size2 panelSize{480, 680};
-    auto settingsPanel = settingsScreen_->addContainer(UI::Placement::horizontalCenter(panelSize));
+    const auto settingsPanel = settingsScreen_->addContainer(UI::Placement::horizontalCenter(panelSize));
     UI::Placement settingsPlacement = settingsPanel->placement();
     settingsPlacement.vertical = UI::Align::Center;
     settingsPanel->setPlacement(settingsPlacement);
@@ -200,7 +200,7 @@ void Menu::buildSettingsPage()
     settingsLanguageLabel_ = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
     elements_.text.push_back(settingsLanguageLabel_);
 
-    auto languageRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 41}));
+    const auto languageRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 41}));
     languageRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
 
     languageRu_ = languageRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 140)));
@@ -220,10 +220,10 @@ void Menu::buildSettingsPage()
     settingsScaleLabel_ = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
     elements_.text.push_back(settingsScaleLabel_);
 
-    auto scaleRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 41}));
+    const auto scaleRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 41}));
     scaleRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
 
-    auto less = scaleRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "-");
+    const auto less = scaleRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "-");
     elements_.buttons.push_back(less);
     elements_.text.push_back(less);
     subscriptions_.push_back(less->subscribe(UI::EventType::Click, [this] {
@@ -233,7 +233,7 @@ void Menu::buildSettingsPage()
     scaleValue_ = scaleRow->addNumericIndicator(UI::Placement::horizontalCenter(NE::Size2{96, 41}));
     elements_.text.push_back(scaleValue_);
 
-    auto more = scaleRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "+");
+    const auto more = scaleRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "+");
     elements_.buttons.push_back(more);
     elements_.text.push_back(more);
     subscriptions_.push_back(more->subscribe(UI::EventType::Click, [this] {
@@ -243,10 +243,10 @@ void Menu::buildSettingsPage()
     settingsSpinSpeedLabel_ = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
     elements_.text.push_back(settingsSpinSpeedLabel_);
 
-    auto spinRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 41}));
+    const auto spinRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 41}));
     spinRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
 
-    auto slower = spinRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "-");
+    const auto slower = spinRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "-");
     elements_.buttons.push_back(slower);
     elements_.text.push_back(slower);
     subscriptions_.push_back(slower->subscribe(UI::EventType::Click, [this] {
@@ -256,7 +256,7 @@ void Menu::buildSettingsPage()
     spinSpeedValue_ = spinRow->addNumericIndicator(UI::Placement::horizontalCenter(NE::Size2{96, 41}));
     elements_.text.push_back(spinSpeedValue_);
 
-    auto faster = spinRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "+");
+    const auto faster = spinRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "+");
     elements_.buttons.push_back(faster);
     elements_.text.push_back(faster);
     subscriptions_.push_back(faster->subscribe(UI::EventType::Click, [this] {
@@ -266,7 +266,7 @@ void Menu::buildSettingsPage()
     settingsControlsLabel_ = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
     elements_.text.push_back(settingsControlsLabel_);
 
-    auto bindingRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{436, 60}));
+    const auto bindingRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{436, 60}));
     bindingRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
 
     resetBindingButton_ = bindingRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
@@ -315,7 +315,7 @@ void Menu::buildSettingsPage()
         applyStyle();
     }));
 
-    auto actionRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{436, 60}));
+    const auto actionRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{436, 60}));
     actionRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
 
     applyButton_ = actionRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
@@ -338,7 +338,7 @@ void Menu::buildPausePage()
     pauseScreen_ = std::make_shared<UI::Screen>();
 
     const NE::Size2 panelSize{340, 320};
-    auto pausePanel = pauseScreen_->addContainer(UI::Placement::horizontalCenter(panelSize));
+    const auto pausePanel = pauseScreen_->addContainer(UI::Placement::horizontalCenter(panelSize));
     UI::Placement pausePlacement = pausePanel->placement();
     pausePlacement.vertical = UI::Align::Center;
     pausePanel->setPlacement(pausePlacement);

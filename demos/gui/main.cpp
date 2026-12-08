@@ -38,9 +38,8 @@ enum class Mode
     Paused
 };
 
-// Приложение связывает окно, меню и игровую сцену:
-// выбирает активный экран, передаёт ему ввод,
-// обновление и отрисовку, а общие ресурсы загружает один раз.
+// Приложение связывает окно, меню и игровую сцену: выбирает активный экран,
+// передаёт ему ввод, обновление и отрисовку, а общие ресурсы загружает один раз.
 // Здесь же хранится профиль: меню и сцена только сообщают о действиях.
 class GuiDemoApplication final : public NE::Application
 {
@@ -135,8 +134,8 @@ private:
             scene_->setHudVisible(mode_ == Mode::Playing || !menu_->settingsOpen());
             drawn = scene_->draw(renderer, failure);
         }
-        // Статусная строка входит в затемнение паузы, поэтому в меню она
-        // рисуется поверх меню, а на паузе — до затемнения.
+        // Статусная строка входит в затемнение паузы, поэтому в меню она рисуется
+        // последней, а на паузе — до затемнения.
         if (drawn && mode_ != Mode::Menu) {
             drawn = statusGui_.draw(renderer, failure);
         }
@@ -382,7 +381,7 @@ private:
         status_->setPlacement(placement);
         applyStatusStyle();
 
-        auto footer = std::make_shared<UI::Screen>();
+        const auto footer = std::make_shared<UI::Screen>();
         footer->add(status_);
         statusGui_.setScreen(footer);
         refreshStatus();
@@ -395,7 +394,7 @@ private:
         GuiDemo::resetStyle(status_->style(), profile_.settings, resources_.font);
     }
 
-    // Строка статуса: сначала недоступность сохранения профиля, затем последнее
+    // Статусная строка: сначала недоступность сохранения профиля, затем последнее
     // сообщение, иначе подсказка. Причина отказа профиля остаётся в журнале:
     // сообщение движка не помещается в одну строку вместе с переводом.
     void refreshStatus()
@@ -451,6 +450,9 @@ private:
         menu_->showMain();
     }
 
+    // Настраивает виды меню, сцены, статусной строки и затемнения под текущее окно
+    // и масштаб. Вызывается из onInput, чтобы попадания мышью в этом же кадре
+    // считались по актуальному размеру окна.
     bool configure(const NE::FrameInfo& frame, Platform::Error& error)
     {
         if (frame.window.minimized) {

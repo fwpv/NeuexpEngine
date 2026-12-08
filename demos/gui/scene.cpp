@@ -1,6 +1,5 @@
 #include "scene.h"
 
-#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -32,7 +31,7 @@ void GameScene::build()
 {
     screen_ = std::make_shared<UI::Screen>();
 
-    auto hud = screen_->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 230}));
+    const auto hud = screen_->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 230}));
     hud->layout() = UI::Layout{UI::Flow::Column, HudPadding, HudSpacing, UI::Align::Start};
     hud->setBackgroundVisible(true);
     hud->setPointerPolicy(UI::PointerPolicy::Block);
@@ -59,7 +58,7 @@ void GameScene::build()
         pauseRequested_();
     }));
 
-    auto controls = screen_->addContainer(UI::Placement::horizontalCenter(NE::Size2{352, 60}));
+    const auto controls = screen_->addContainer(UI::Placement::horizontalCenter(NE::Size2{352, 60}));
     UI::Placement placement = controls->placement();
     placement.vertical = UI::Align::End;
     placement.offset.y = -ControlsBottomOffset;

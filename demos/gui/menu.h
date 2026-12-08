@@ -25,7 +25,7 @@ struct MenuCallbacks
     std::function<void()> goToMainMenu;
     std::function<void()> exitApplication;
     // Применяет настройки и управление: включает VSync, сохраняет профиль
-    // и передаёт значения сцене. При ошибке ничего не меняет.
+    // и передаёт значения сцене. При ошибке профиль не меняется.
     std::function<bool(const Settings&, const Controls&, std::string&)> applyProfile;
     // Показывает язык в интерфейсе и сцене без изменения профиля: выбор виден
     // сразу, а записывается при применении настроек. При ошибке ничего не меняет.
@@ -49,8 +49,7 @@ public:
     bool draw(NE::Renderer2D& renderer, NE::ResourceError& error);
     bool setViewport(const NE::Viewport& viewport, float scale);
     bool settingsOpen() const;
-    // Текущий масштаб интерфейса,
-    // включая ещё не применённый предпросмотр.
+    // Текущий масштаб интерфейса, включая ещё не применённый предпросмотр.
     float scale() const;
     // Подставляет переводы в подписи без пересоздания элементов.
     void retranslate();
