@@ -155,7 +155,7 @@ void Menu::buildSettingsPage()
 {
     settingsScreen_ = std::make_shared<UI::Screen>();
 
-    auto settingsPanel = panel(settingsScreen_, NE::Size2{360, 800});
+    auto settingsPanel = panel(settingsScreen_, NE::Size2{480, 680});
 
     makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 32}),
         "settings.title");
@@ -236,16 +236,20 @@ void Menu::buildSettingsPage()
     makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 24}),
         "settings.controls");
 
-    resetBindingButton_ = settingsPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
+    auto bindingRow = settingsPanel->addContainer(
+        UI::Placement::horizontalCenter(NE::Size2{436, 60}));
+    bindingRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
+
+    resetBindingButton_ = bindingRow->addButton(
+        UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
     elements_.buttons.push_back(resetBindingButton_);
     elements_.text.push_back(resetBindingButton_);
     subscriptions_.push_back(resetBindingButton_->subscribe(UI::EventType::Click, [this] {
         beginCapture(CaptureAction::ResetFlight);
     }));
 
-    orbitBindingButton_ = settingsPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
+    orbitBindingButton_ = bindingRow->addButton(
+        UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
     elements_.buttons.push_back(orbitBindingButton_);
     elements_.text.push_back(orbitBindingButton_);
     subscriptions_.push_back(orbitBindingButton_->subscribe(UI::EventType::Click, [this] {
@@ -283,14 +287,18 @@ void Menu::buildSettingsPage()
             applyStyle();
         }));
 
-    auto apply = makeButton(settingsPanel,
-        UI::Placement::horizontalCenter(buttonSize(resources_, 250)), "settings.apply");
+    auto actionRow = settingsPanel->addContainer(
+        UI::Placement::horizontalCenter(NE::Size2{436, 60}));
+    actionRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
+
+    auto apply = makeButton(actionRow,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 240)), "settings.apply");
     subscriptions_.push_back(apply->subscribe(UI::EventType::Click, [this] {
         applySettings();
     }));
 
-    auto cancel = makeButton(settingsPanel,
-        UI::Placement::horizontalCenter(buttonSize(resources_, 250)), "settings.cancel");
+    auto cancel = makeButton(actionRow,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 240)), "settings.cancel");
     subscriptions_.push_back(cancel->subscribe(UI::EventType::Click, [this] {
         closeSettings();
     }));
