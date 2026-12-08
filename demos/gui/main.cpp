@@ -134,9 +134,10 @@ private:
             scene_->setHudVisible(mode_ == Mode::Playing || !menu_->settingsOpen());
             drawn = scene_->draw(renderer, failure);
         }
-        // Статусная строка входит в затемнение паузы, поэтому в меню она рисуется
-        // последней, а на паузе — до затемнения.
-        if (drawn && mode_ != Mode::Menu) {
+        // Слои снизу вверх: сцена, статусная строка, затемнение паузы, меню.
+        // Статусная строка входит в затемнение паузы, а панель меню до неё не достаёт:
+        // вертикальный отступ панелей оставляет под строку не меньше 42 пикселей.
+        if (drawn) {
             drawn = statusGui_.draw(renderer, failure);
         }
         if (drawn && mode_ == Mode::Paused) {
@@ -144,9 +145,6 @@ private:
         }
         if (drawn && mode_ != Mode::Playing) {
             drawn = menu_->draw(renderer, failure);
-        }
-        if (drawn && mode_ == Mode::Menu) {
-            drawn = statusGui_.draw(renderer, failure);
         }
         const bool finished = endFrame(error);
         if (!drawn) {
