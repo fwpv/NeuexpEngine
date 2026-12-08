@@ -9,7 +9,6 @@ namespace NeuexpEngine
 {
 // Слой столкновений: бит в маске.
 using CollisionLayer = std::uint32_t;
-// Маска со всеми слоями.
 constexpr CollisionLayer AllCollisionLayers = 0xFFFFFFFFu;
 
 // Форма столкновений объекта и правила участия в парах. Форма задана в локальных

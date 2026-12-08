@@ -222,7 +222,6 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
             ++presentedFrames;
         }
 
-        // FPS использует число показанных кадров и реальное время.
         frame.fpsUpdated = false;
         const double fpsElapsed = secondsBetween(fpsStart, stageEnd);
         if (!frame.window.minimized && fpsElapsed >= FpsIntervalSeconds) {
