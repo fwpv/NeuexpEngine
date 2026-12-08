@@ -748,22 +748,45 @@ bool setWindowTitle(const std::string& title, Error& error)
     return true;
 }
 
-bool setVSync(bool enabled, Error& error)
+namespace
 {
-    if (!requireWindow("setVSync", error)) {
-        return false;
-    }
+using SwapInterval = BOOL (WINAPI*)(int);
+
+// Точка входа управления интервалом обмена; nullptr, если расширение недоступно.
+// Поддержка проверяется по расширениям и точке входа, без изменения интервала.
+SwapInterval findSwapInterval()
+{
     using GetExtensionsARB = const char* (WINAPI*)(HDC);
     using GetExtensionsEXT = const char* (WINAPI*)();
-    using SwapInterval = BOOL (WINAPI*)(int);
     const auto getExtensionsARB = loadWglFunction<GetExtensionsARB>("wglGetExtensionsStringARB");
     const char* extensions = getExtensionsARB ? getExtensionsARB(deviceContext) : nullptr;
     if (!extensions) {
         const auto getExtensionsEXT = loadWglFunction<GetExtensionsEXT>("wglGetExtensionsStringEXT");
         extensions = getExtensionsEXT ? getExtensionsEXT() : nullptr;
     }
-    const auto swapInterval = loadWglFunction<SwapInterval>("wglSwapIntervalEXT");
-    if (!Detail::hasExtension(extensions, "WGL_EXT_swap_control") || !swapInterval) {
+    if (!Detail::hasExtension(extensions, "WGL_EXT_swap_control")) {
+        return nullptr;
+    }
+    return loadWglFunction<SwapInterval>("wglSwapIntervalEXT");
+}
+}
+
+bool queryVSyncSupport(bool& supported, Error& error)
+{
+    if (!requireWindow("queryVSyncSupport", error)) {
+        return false;
+    }
+    supported = findSwapInterval() != nullptr;
+    return true;
+}
+
+bool setVSync(bool enabled, Error& error)
+{
+    if (!requireWindow("setVSync", error)) {
+        return false;
+    }
+    const auto swapInterval = findSwapInterval();
+    if (!swapInterval) {
         error = {"setVSync", "VSync control is unavailable: WGL_EXT_swap_control is not supported.", std::nullopt};
         return false;
     }
@@ -786,6 +809,10 @@ bool processEvents(Error& error)
     MSG message;
     while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
         if (message.message == WM_QUIT) {
+            // WM_QUIT от уничтоженного предыдущего окна не должен завершать новое.
+            if (window != nullptr) {
+                continue;
+            }
             if (!closeRequested) {
                 Detail::queueEvent(NeuexpEngine::EventType::CloseRequested);
             }

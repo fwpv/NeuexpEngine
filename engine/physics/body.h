@@ -7,7 +7,6 @@ namespace NeuexpEngine
 {
 class GameObject;
 
-// Вид участия тела в симуляции.
 enum class BodyType
 {
     // Неподвижное тело: положение и угол не меняются, форма служит препятствием.

@@ -18,10 +18,8 @@ namespace NeuexpEngine
 {
 class GameObject;
 
-// Фаза контакта пары.
 enum class ContactPhase
 {
-    // Пара появилась в этом шаге.
     Begin,
     // Пара была в прошлом шаге и остаётся; данные контакта относятся к этому шагу.
     Persist,

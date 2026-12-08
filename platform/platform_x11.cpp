@@ -697,6 +697,36 @@ bool setWindowTitle(const std::string& title, Error& error)
         && applyWindowTitle(title, error);
 }
 
+namespace
+{
+// Включать и выключать интервал обмена умеют GLX_EXT_swap_control и GLX_MESA_swap_control
+// на прямом контексте. GLX_SGI_swap_control умеет только включать, поэтому для
+// переключателя его недостаточно.
+bool hasSwapIntervalControl(const char* extensions)
+{
+    if (Detail::hasExtension(extensions, "GLX_EXT_swap_control")
+        && glXGetProcAddressARB(reinterpret_cast<const GLubyte*>("glXSwapIntervalEXT"))) {
+        return true;
+    }
+    return Detail::hasExtension(extensions, "GLX_MESA_swap_control")
+        && glXGetProcAddressARB(reinterpret_cast<const GLubyte*>("glXSwapIntervalMESA"))
+        && glXIsDirect(display, openGLContext) == True;
+}
+}
+
+bool queryVSyncSupport(bool& supported, Error& error)
+{
+    if (!requireWindow("queryVSyncSupport", error) || !takeError("before queryVSyncSupport", error)) {
+        return false;
+    }
+    const char* extensions = glXQueryExtensionsString(display, DefaultScreen(display));
+    if (!synchronize("glXQueryExtensionsString", error)) {
+        return false;
+    }
+    supported = hasSwapIntervalControl(extensions);
+    return true;
+}
+
 bool setVSync(bool enabled, Error& error)
 {
     if (!requireWindow("setVSync", error) || !takeError("before setVSync", error)) {

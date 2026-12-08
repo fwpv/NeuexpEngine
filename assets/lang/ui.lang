@@ -1,0 +1,124 @@
+neuexp-lang 1
+
+# Главное меню
+[menu]
+title
+    ru = "ОРБИТА / МЕНЮ"
+    en = "ORBITAL / MENU"
+start
+    ru = "Начать"
+    en = "Start"
+settings
+    ru = "Настройки"
+    en = "Settings"
+exit
+    ru = "Выход"
+    en = "Exit"
+
+# Пауза
+[pause]
+title
+    ru = "ПАУЗА"
+    en = "PAUSED"
+resume
+    ru = "Продолжить"
+    en = "Resume"
+settings
+    ru = "Настройки"
+    en = "Settings"
+mainMenu
+    ru = "Главное меню"
+    en = "Main menu"
+
+# Настройки
+[settings]
+title
+    ru = "НАСТРОЙКИ"
+    en = "SETTINGS"
+scale
+    ru = "Масштаб интерфейса"
+    en = "Interface scale"
+vsync
+    ru = "VSync"
+    en = "VSync"
+images
+    ru = "Изображения кнопок"
+    en = "Button images"
+bitmap
+    ru = "Растровый шрифт"
+    en = "Bitmap font"
+filtering
+    ru = "Фильтрация текста"
+    en = "Text filtering"
+language
+    ru = "Язык"
+    en = "Language"
+apply
+    ru = "Применить"
+    en = "Apply"
+cancel
+    ru = "Отмена"
+    en = "Cancel"
+saved
+    ru = "Настройки сохранены"
+    en = "Settings saved"
+spinSpeed
+    ru = "Скорость вращения"
+    en = "Orbit speed"
+controls
+    ru = "Управление"
+    en = "Controls"
+resetFlight
+    ru = "Сброс полёта"
+    en = "Reset flight"
+orbit
+    ru = "Орбита"
+    en = "Orbit"
+captureKey
+    ru = "Нажмите клавишу, Escape — отмена"
+    en = "Press a key, Escape cancels"
+captureCancelled
+    ru = "Назначение отменено"
+    en = "Key assignment cancelled"
+keyConflict
+    ru = "Эта клавиша уже назначена"
+    en = "This key is already assigned"
+keyAssigned
+    ru = "Клавиша назначена"
+    en = "Key assigned"
+
+# Названия языков пишутся на самих языках
+[language]
+ru
+    ru = "Русский"
+    en = "Русский"
+en
+    ru = "English"
+    en = "English"
+
+# Игровой экран
+[game]
+flightTime
+    ru = "ВРЕМЯ ПОЛЁТА"
+    en = "FLIGHT TIME"
+record
+    ru = "РЕКОРД"
+    en = "RECORD"
+pause
+    ru = "Пауза"
+    en = "Pause"
+reset
+    ru = "Сброс"
+    en = "Reset"
+orbit
+    ru = "Орбита"
+    en = "Orbit"
+
+# Статусная строка
+[status]
+hint
+    ru = "Esc: назад / пауза. Колесо: прокрутка"
+    en = "Esc: back / pause. Wheel: scroll"
+profileProblem
+    ru = "Профиль не прочитан. Запись отключена"
+    en = "Profile not read. Saving is disabled"

@@ -61,6 +61,35 @@ void runCommonCases()
     require(!Platform::setVSync(true, error) && driver.calls == 0,
         "Null extension string was treated as support.");
 }
+
+void runSupportCases()
+{
+    using namespace VSyncTest;
+    Platform::Error error;
+    bool supported = false;
+    reset();
+    require(Platform::queryVSyncSupport(supported, error) && supported,
+        "Available VSync control was not reported.");
+    require(Platform::setVSync(true, error) && driver.calls == 1 && driver.interval == 1,
+        "Enabling VSync for the support case failed.");
+    require(Platform::queryVSyncSupport(supported, error) && supported && driver.calls == 1
+        && driver.interval == 1, "The support query changed the interval or lost the active mode.");
+
+    for (Support support : { Support::Unavailable, Support::SimilarName }) {
+        reset();
+        driver.support = support;
+        require(Platform::queryVSyncSupport(supported, error) && !supported && driver.calls == 0,
+            "An unavailable extension was reported as VSync support.");
+    }
+    reset();
+    driver.missingFunction = true;
+    require(Platform::queryVSyncSupport(supported, error) && !supported && driver.calls == 0,
+        "A missing extension entry point was reported as VSync support.");
+    reset();
+    driver.nullStrings = true;
+    require(Platform::queryVSyncSupport(supported, error) && !supported && driver.calls == 0,
+        "A null extension string was reported as VSync support.");
+}
 }
 
 int main()
@@ -71,6 +100,9 @@ int main()
         Platform::Error error;
         VSyncTest::require(!Platform::setVSync(true, error) && VSyncTest::driver.calls == 0,
             "VSync was available before platform initialization.");
+        bool supported = true;
+        VSyncTest::require(!Platform::queryVSyncSupport(supported, error),
+            "VSync support was reported before platform initialization.");
 #ifndef _WIN32
         const char* display = std::getenv("DISPLAY");
         if (!display || !*display) {
@@ -90,6 +122,7 @@ int main()
             throw std::runtime_error("VSync test platform initialization failed.");
         }
         runCommonCases();
+        runSupportCases();
         VSyncTest::runPlatformCases();
         passed = true;
     } catch (const std::exception& error) {
@@ -103,6 +136,11 @@ int main()
     const int calls = VSyncTest::driver.calls;
     if (Platform::setVSync(false, error) || VSyncTest::driver.calls != calls) {
         std::cerr << "VSync remained available after shutdown.\n";
+        passed = false;
+    }
+    bool supported = true;
+    if (Platform::queryVSyncSupport(supported, error)) {
+        std::cerr << "VSync support remained available after shutdown.\n";
         passed = false;
     }
     return passed && failure.operation.empty() ? 0 : 1;

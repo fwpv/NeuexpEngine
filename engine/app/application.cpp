@@ -222,7 +222,6 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
             ++presentedFrames;
         }
 
-        // FPS использует число показанных кадров и реальное время.
         frame.fpsUpdated = false;
         const double fpsElapsed = secondsBetween(fpsStart, stageEnd);
         if (!frame.window.minimized && fpsElapsed >= FpsIntervalSeconds) {
@@ -276,6 +275,11 @@ bool Application::setFrameRateMode(FrameRateMode mode, Platform::Error& error)
 FrameRateMode Application::frameRateMode() const
 {
     return frameRateModeValue;
+}
+
+bool Application::queryVSyncSupport(bool& supported, Platform::Error& error) const
+{
+    return Platform::queryVSyncSupport(supported, error);
 }
 
 bool Application::applyFrameRateMode(FrameRateMode mode, bool forceDisable, Platform::Error& error)

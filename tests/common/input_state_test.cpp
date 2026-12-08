@@ -1,7 +1,9 @@
 #include "app/input.h"
 
 #include <iostream>
+#include <set>
 #include <stdexcept>
+#include <string>
 
 namespace
 {
@@ -232,6 +234,36 @@ void lockStates()
     require(input.events().size() == 1 && input.events().front().type == EventType::LockStateChanged,
         "Lock notification was not preserved.");
 }
+
+void keyNames()
+{
+    std::set<std::string> names;
+    for (int index = 1; index < static_cast<int>(Key::Count); ++index) {
+        const auto key = static_cast<Key>(index);
+        const char* name = keyName(key);
+        require(name != nullptr && *name != '\0', "Key has no name.");
+        require(std::string(name) != "Unknown", "A real key falls back to the Unknown name.");
+        require(names.insert(name).second, "Key name is duplicated.");
+        Key parsed = Key::Unknown;
+        require(keyFromName(name, parsed) && parsed == key, "Key name does not round-trip.");
+    }
+
+    require(std::string(keyName(Key::Unknown)) == "Unknown", "Unknown key name changed.");
+    require(std::string(keyName(Key::Count)) == "Unknown", "Count key name changed.");
+    require(std::string(keyName(static_cast<Key>(-1))) == "Unknown",
+        "An invalid key name changed.");
+
+    Key parsed = Key::Enter;
+    require(!keyFromName("Unknown", parsed) && parsed == Key::Enter,
+        "The Unknown name was accepted.");
+    require(!keyFromName("", parsed) && parsed == Key::Enter, "An empty name was accepted.");
+    require(!keyFromName("escape", parsed) && parsed == Key::Enter,
+        "Key names must be case-sensitive.");
+    require(keyFromName("Escape", parsed) && parsed == Key::Escape, "Escape name failed.");
+    require(keyFromName("ArrowUp", parsed) && parsed == Key::ArrowUp, "ArrowUp name failed.");
+    require(keyFromName("NumpadAdd", parsed) && parsed == Key::NumpadAdd, "NumpadAdd name failed.");
+    require(keyFromName("F24", parsed) && parsed == Key::F24, "F24 name failed.");
+}
 }
 
 int main()
@@ -242,6 +274,7 @@ int main()
         mouse();
         cancellationAndText();
         lockStates();
+        keyNames();
         std::cout << "Input state checks passed.\n";
         return 0;
     } catch (const std::exception& error) {

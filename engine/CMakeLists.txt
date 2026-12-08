@@ -35,8 +35,11 @@ add_library(neuexpengine STATIC
     gui/events.cpp
     gui/element.cpp
     gui/context.cpp
+    storage/data_file.cpp
+    localization/localization.cpp
     detail/platform_input.cpp
     detail/polygon.cpp
+    detail/text_format.cpp
 )
 target_include_directories(neuexpengine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(neuexpengine SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/stb")

@@ -136,5 +136,22 @@ void runPlatformCases()
     driver.fail = true;
     require(!Platform::setVSync(true, error) && error.operation == "glXSwapIntervalSGI"
         && error.nativeCode == DriverFailureCode && driver.interval == 1, "SGI failure was ignored.");
+
+    bool supported = false;
+    reset();
+    require(Platform::queryVSyncSupport(supported, error) && supported && driver.calls == 0,
+        "GLX_EXT_swap_control was not reported as VSync support.");
+    reset();
+    driver.support = Support::Secondary;
+    require(Platform::queryVSyncSupport(supported, error) && supported,
+        "A direct MESA context was not reported as VSync support.");
+    driver.direct = false;
+    require(Platform::queryVSyncSupport(supported, error) && !supported,
+        "An indirect MESA context was reported as VSync support.");
+    // SGI умеет только включать VSync, поэтому переключателем он не считается.
+    reset();
+    driver.support = Support::Legacy;
+    require(Platform::queryVSyncSupport(supported, error) && !supported,
+        "GLX_SGI_swap_control alone was reported as VSync control.");
 }
 }

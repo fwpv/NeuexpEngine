@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace NeuexpEngine
@@ -26,6 +27,13 @@ enum class Key
     NumpadDecimal, NumpadDivide, NumpadMultiply, NumpadSubtract, NumpadAdd, NumpadEnter,
     Count
 };
+
+// Стабильное имя клавиши для файлов настроек: совпадает с идентификатором Key.
+// Для Unknown и недопустимых значений возвращается "Unknown".
+const char* keyName(Key key);
+// Принимает только имена реальных клавиш; Unknown не распознаётся.
+// Имена чувствительны к регистру. false не изменяет key.
+bool keyFromName(std::string_view name, Key& key);
 
 enum class MouseButton
 {

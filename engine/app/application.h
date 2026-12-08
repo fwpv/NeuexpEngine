@@ -90,6 +90,10 @@ public:
     // frameRateMode(). Вызов из onInput() применяется к текущему кадру.
     bool setFrameRateMode(FrameRateMode mode, Platform::Error& error);
     FrameRateMode frameRateMode() const;
+    // Сообщает, доступна ли вертикальная синхронизация, не меняя режим кадров;
+    // отвечает на вопрос, можно ли предлагать её пользователю.
+    // false — ошибка запроса к платформе; supported в этом случае не определён.
+    bool queryVSyncSupport(bool& supported, Platform::Error& error) const;
     // Меняет программный предел FPS для режима Limit; ноль отключает ограничение.
     bool setTargetFramesPerSecond(double framesPerSecond, Platform::Error& error);
     // Меняет фиксированный шаг во время run(); ноль включает переменный dT.

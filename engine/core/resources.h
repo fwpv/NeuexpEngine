@@ -33,7 +33,6 @@ struct ResourceLimits
     int imageDimension = 8192;
 };
 
-// Изображение объявлено в image.h; здесь требуется только ссылка в loadPng.
 struct Image;
 
 // Абсолютный каталог исполняемого файла, независимо от cwd и расположения ассетов.
