@@ -25,7 +25,7 @@ struct MenuCallbacks
     std::function<void()> exitApplication;
     std::function<void()> settingsApplied;
     std::function<bool(bool, std::string&)> setVSync;
-    std::function<bool(const Settings&, std::string&)> saveProfile;
+    std::function<bool(const Settings&, const Controls&, std::string&)> saveProfile;
     std::function<bool(const std::string&, std::string&)> setLanguage;
     std::function<void(const std::string&)> showMessage;
 };
@@ -35,7 +35,7 @@ struct MenuCallbacks
 class Menu
 {
 public:
-    Menu(Settings& settings, const UiResources& resources,
+    Menu(Settings& settings, Controls& controls, const UiResources& resources,
         const NE::Localization& localization, bool vsyncAvailable, MenuCallbacks callbacks);
 
     void build();
@@ -78,6 +78,13 @@ private:
         std::string key;
     };
 
+    enum class CaptureAction
+    {
+        None,
+        ResetFlight,
+        Orbit
+    };
+
     void buildMainMenu();
     void buildSettingsPage();
     void buildPausePage();
@@ -86,8 +93,13 @@ private:
     void closeSettings();
     void applySettings();
     void changeScale(float delta);
+    void changeSpinSpeed(float delta);
     void changeLanguage(const std::string& code);
     void updateLanguageButtons();
+    void updateBindingButtons();
+    void beginCapture(CaptureAction action);
+    void assignKey(NE::Key key);
+    void cancelCapture();
 
     std::shared_ptr<UI::Label> makeLabel(const std::shared_ptr<UI::Container>& parent,
         const UI::Placement& placement, std::string key);
@@ -100,6 +112,7 @@ private:
         NE::Size2 designSize);
 
     Settings& settings_;
+    Controls& controls_;
     const UiResources& resources_;
     const NE::Localization& localization_;
     MenuCallbacks callbacks_;
@@ -110,12 +123,15 @@ private:
     std::shared_ptr<UI::Screen> settingsScreen_;
     std::shared_ptr<UI::Screen> pauseScreen_;
     std::shared_ptr<UI::NumericIndicator> scaleValue_;
+    std::shared_ptr<UI::NumericIndicator> spinSpeedValue_;
     std::shared_ptr<UI::Checkbox> vsync_;
     std::shared_ptr<UI::Checkbox> images_;
     std::shared_ptr<UI::Checkbox> font_;
     std::shared_ptr<UI::Checkbox> textFiltering_;
     std::shared_ptr<UI::Button> languageRu_;
     std::shared_ptr<UI::Button> languageEn_;
+    std::shared_ptr<UI::Button> resetBindingButton_;
+    std::shared_ptr<UI::Button> orbitBindingButton_;
     UiElements elements_;
     std::vector<LabelTarget> labelTargets_;
     std::vector<ButtonTarget> buttonTargets_;
@@ -124,6 +140,8 @@ private:
     std::vector<UI::Subscription> subscriptions_;
 
     Settings draft_;
+    Controls draftControls_;
+    CaptureAction captureAction_ = CaptureAction::None;
     bool paused_ = false;
     bool settingsFromPause_ = false;
 };

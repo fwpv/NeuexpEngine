@@ -13,14 +13,16 @@ constexpr int PanelVerticalMargin = 84;
 constexpr float PanelPadding = 14;
 constexpr float PanelSpacing = 8;
 
-Menu::Menu(Settings& settings, const UiResources& resources,
+Menu::Menu(Settings& settings, Controls& controls, const UiResources& resources,
     const NE::Localization& localization, bool vsyncAvailable, MenuCallbacks callbacks)
     : settings_(settings)
+    , controls_(controls)
     , resources_(resources)
     , localization_(localization)
     , callbacks_(std::move(callbacks))
     , vsyncAvailable_(vsyncAvailable)
     , draft_(settings)
+    , draftControls_(controls)
 {
 }
 
@@ -47,6 +49,18 @@ void Menu::showPause()
 
 bool Menu::handle(const NE::Event& event)
 {
+    if (captureAction_ != CaptureAction::None) {
+        if (event.type == NE::EventType::KeyPressed) {
+            if (event.key == NE::Key::Escape) {
+                if (!event.repeat) {
+                    cancelCapture();
+                }
+            } else if (!event.repeat) {
+                assignKey(event.key);
+            }
+        }
+        return true;
+    }
     if (gui_.handle(event)) {
         return true;
     }
@@ -107,6 +121,7 @@ void Menu::retranslate()
         target.element->setText(localization_.text(target.key));
     }
     updateLanguageButtons();
+    updateBindingButtons();
 }
 
 void Menu::buildMainMenu()
@@ -140,10 +155,32 @@ void Menu::buildSettingsPage()
 {
     settingsScreen_ = std::make_shared<UI::Screen>();
 
-    auto settingsPanel = panel(settingsScreen_, NE::Size2{360, 580});
+    auto settingsPanel = panel(settingsScreen_, NE::Size2{360, 800});
 
     makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 32}),
         "settings.title");
+
+    makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 24}),
+        "settings.language");
+
+    auto languageRow = settingsPanel->addContainer(
+        UI::Placement::horizontalCenter(NE::Size2{320, 41}));
+    languageRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
+
+    languageRu_ = makeButton(languageRow,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 140)), "language.ru");
+    subscriptions_.push_back(languageRu_->subscribe(UI::EventType::Click, [this] {
+        changeLanguage("ru");
+    }));
+
+    languageEn_ = makeButton(languageRow,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 140)), "language.en");
+    subscriptions_.push_back(languageEn_->subscribe(UI::EventType::Click, [this] {
+        changeLanguage("en");
+    }));
+
+    makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 24}),
+        "settings.scale");
 
     auto scaleRow = settingsPanel->addContainer(
         UI::Placement::horizontalCenter(NE::Size2{320, 41}));
@@ -170,7 +207,50 @@ void Menu::buildSettingsPage()
     }));
 
     makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 24}),
-        "settings.scale");
+        "settings.spinSpeed");
+
+    auto spinRow = settingsPanel->addContainer(
+        UI::Placement::horizontalCenter(NE::Size2{320, 41}));
+    spinRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
+
+    auto slower = spinRow->addButton(
+        UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "-");
+    elements_.buttons.push_back(slower);
+    elements_.text.push_back(slower);
+    subscriptions_.push_back(slower->subscribe(UI::EventType::Click, [this] {
+        changeSpinSpeed(-0.25F);
+    }));
+
+    spinSpeedValue_ = spinRow->addNumericIndicator(
+        UI::Placement::horizontalCenter(NE::Size2{96, 41}));
+    elements_.text.push_back(spinSpeedValue_);
+
+    auto faster = spinRow->addButton(
+        UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "+");
+    elements_.buttons.push_back(faster);
+    elements_.text.push_back(faster);
+    subscriptions_.push_back(faster->subscribe(UI::EventType::Click, [this] {
+        changeSpinSpeed(0.25F);
+    }));
+
+    makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 24}),
+        "settings.controls");
+
+    resetBindingButton_ = settingsPanel->addButton(
+        UI::Placement::horizontalCenter(buttonSize(resources_, 300)));
+    elements_.buttons.push_back(resetBindingButton_);
+    elements_.text.push_back(resetBindingButton_);
+    subscriptions_.push_back(resetBindingButton_->subscribe(UI::EventType::Click, [this] {
+        beginCapture(CaptureAction::ResetFlight);
+    }));
+
+    orbitBindingButton_ = settingsPanel->addButton(
+        UI::Placement::horizontalCenter(buttonSize(resources_, 300)));
+    elements_.buttons.push_back(orbitBindingButton_);
+    elements_.text.push_back(orbitBindingButton_);
+    subscriptions_.push_back(orbitBindingButton_->subscribe(UI::EventType::Click, [this] {
+        beginCapture(CaptureAction::Orbit);
+    }));
 
     vsync_ = makeCheckbox(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{310, 30}),
         "settings.vsync");
@@ -203,25 +283,6 @@ void Menu::buildSettingsPage()
             applyStyle();
         }));
 
-    makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 24}),
-        "settings.language");
-
-    auto languageRow = settingsPanel->addContainer(
-        UI::Placement::horizontalCenter(NE::Size2{320, 41}));
-    languageRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
-
-    languageRu_ = makeButton(languageRow,
-        UI::Placement::horizontalCenter(buttonSize(resources_, 140)), "language.ru");
-    subscriptions_.push_back(languageRu_->subscribe(UI::EventType::Click, [this] {
-        changeLanguage("ru");
-    }));
-
-    languageEn_ = makeButton(languageRow,
-        UI::Placement::horizontalCenter(buttonSize(resources_, 140)), "language.en");
-    subscriptions_.push_back(languageEn_->subscribe(UI::EventType::Click, [this] {
-        changeLanguage("en");
-    }));
-
     auto apply = makeButton(settingsPanel,
         UI::Placement::horizontalCenter(buttonSize(resources_, 250)), "settings.apply");
     subscriptions_.push_back(apply->subscribe(UI::EventType::Click, [this] {
@@ -233,10 +294,6 @@ void Menu::buildSettingsPage()
     subscriptions_.push_back(cancel->subscribe(UI::EventType::Click, [this] {
         closeSettings();
     }));
-
-    auto hint = makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 68}),
-        "settings.hint");
-    hint->style().debugPixel = 2;
 }
 
 void Menu::buildPausePage()
@@ -275,12 +332,16 @@ void Menu::applyStyle()
 void Menu::openSettings()
 {
     draft_ = settings_;
+    draftControls_ = controls_;
+    captureAction_ = CaptureAction::None;
     vsync_->setChecked(draft_.vsync);
     images_->setChecked(draft_.images);
     font_->setChecked(draft_.bitmapText);
     textFiltering_->setChecked(draft_.textFiltering);
     scaleValue_->setValue(draft_.scale, 2);
+    spinSpeedValue_->setValue(draft_.spinSpeed, 2);
     updateLanguageButtons();
+    updateBindingButtons();
     applyStyle();
     settingsFromPause_ = paused_;
     gui_.setScreen(settingsScreen_);
@@ -289,6 +350,9 @@ void Menu::openSettings()
 void Menu::closeSettings()
 {
     draft_ = settings_;
+    draftControls_ = controls_;
+    captureAction_ = CaptureAction::None;
+    updateBindingButtons();
     applyStyle();
     gui_.setScreen(settingsFromPause_ ? pauseScreen_ : mainScreen_);
 }
@@ -303,7 +367,7 @@ void Menu::applySettings()
         }
     }
     std::string error;
-    if (!callbacks_.saveProfile(draft_, error)) {
+    if (!callbacks_.saveProfile(draft_, draftControls_, error)) {
         std::string rollbackError;
         if (!callbacks_.setVSync(settings_.vsync, rollbackError)) {
             error += " / " + rollbackError;
@@ -312,6 +376,7 @@ void Menu::applySettings()
         return;
     }
     settings_ = draft_;
+    controls_ = draftControls_;
     callbacks_.settingsApplied();
     callbacks_.showMessage(localization_.text("settings.saved") + " / "
         + std::string(ProfileFileName));
@@ -322,6 +387,12 @@ void Menu::changeScale(float delta)
 {
     draft_.scale = std::clamp(draft_.scale + delta, MinScale, MaxScale);
     scaleValue_->setValue(draft_.scale, 2);
+}
+
+void Menu::changeSpinSpeed(float delta)
+{
+    draft_.spinSpeed = std::clamp(draft_.spinSpeed + delta, MinSpinSpeed, MaxSpinSpeed);
+    spinSpeedValue_->setValue(draft_.spinSpeed, 2);
 }
 
 void Menu::changeLanguage(const std::string& code)
@@ -343,6 +414,54 @@ void Menu::updateLanguageButtons()
 {
     languageRu_->setEnabled(settings_.language != "ru");
     languageEn_->setEnabled(settings_.language != "en");
+}
+
+void Menu::updateBindingButtons()
+{
+    std::string reset = localization_.text("settings.resetFlight") + ": "
+        + NE::keyName(draftControls_.resetFlight);
+    std::string orbit = localization_.text("settings.orbit") + ": "
+        + NE::keyName(draftControls_.orbit);
+    if (captureAction_ == CaptureAction::ResetFlight) {
+        reset += " ...";
+    } else if (captureAction_ == CaptureAction::Orbit) {
+        orbit += " ...";
+    }
+    resetBindingButton_->setText(std::move(reset));
+    orbitBindingButton_->setText(std::move(orbit));
+}
+
+void Menu::beginCapture(CaptureAction action)
+{
+    captureAction_ = action;
+    updateBindingButtons();
+    callbacks_.showMessage(localization_.text("settings.captureKey"));
+}
+
+void Menu::assignKey(NE::Key key)
+{
+    if (key == NE::Key::Unknown) {
+        return;
+    }
+    NE::Key* target = captureAction_ == CaptureAction::ResetFlight
+        ? &draftControls_.resetFlight : &draftControls_.orbit;
+    const NE::Key other = captureAction_ == CaptureAction::ResetFlight
+        ? draftControls_.orbit : draftControls_.resetFlight;
+    if (key == other) {
+        callbacks_.showMessage(localization_.text("settings.keyConflict"));
+        return;
+    }
+    *target = key;
+    captureAction_ = CaptureAction::None;
+    updateBindingButtons();
+    callbacks_.showMessage(localization_.text("settings.keyAssigned"));
+}
+
+void Menu::cancelCapture()
+{
+    captureAction_ = CaptureAction::None;
+    updateBindingButtons();
+    callbacks_.showMessage(localization_.text("settings.captureCancelled"));
 }
 
 std::shared_ptr<UI::Label> Menu::makeLabel(const std::shared_ptr<UI::Container>& parent,

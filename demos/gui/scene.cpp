@@ -83,6 +83,7 @@ void GameScene::build()
     subscriptions_.push_back(orbit->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         showOrbit_ = event.checked;
     }));
+    orbit_ = orbit;
 
     orbitLabel_ = controls->addLabel(
         UI::Placement::horizontalCenter(NE::Size2{100, 32}));
@@ -114,6 +115,17 @@ void GameScene::update(float deltaTime)
 
 bool GameScene::handle(const NE::Event& event)
 {
+    if (event.type == NE::EventType::KeyPressed && !event.repeat) {
+        if (event.key == controls_.resetFlight) {
+            elapsed_ = 0;
+            return true;
+        }
+        if (event.key == controls_.orbit) {
+            showOrbit_ = !showOrbit_;
+            orbit_->setChecked(showOrbit_);
+            return true;
+        }
+    }
     return hud_.handle(event);
 }
 
@@ -137,8 +149,10 @@ bool GameScene::draw(NE::Renderer2D& renderer, bool withHud, NE::ResourceError& 
     return hud_.draw(renderer, error);
 }
 
-void GameScene::applyStyle(const Settings& settings)
+void GameScene::applySettings(const Settings& settings, const Controls& controls)
 {
+    spinSpeed_ = settings.spinSpeed;
+    controls_ = controls;
     GuiDemo::applyStyle(resources_, settings, elements_);
 }
 
@@ -148,8 +162,9 @@ void GameScene::drawOrbit(NE::Renderer2D& renderer) const
     if (showOrbit_) {
         renderer.drawCircle(NE::Circle{center, OrbitRadius}, OrbitColor, NE::ShapeFill::Outline);
     }
-    const NE::Vector2 satellite{center.x + OrbitRadius * std::cos(elapsed_),
-        center.y + OrbitRadius * std::sin(elapsed_)};
+    const float angle = elapsed_ * spinSpeed_;
+    const NE::Vector2 satellite{center.x + OrbitRadius * std::cos(angle),
+        center.y + OrbitRadius * std::sin(angle)};
     renderer.drawCircle(NE::Circle{satellite, SatelliteRadius}, SatelliteColor);
 }
 }

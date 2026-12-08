@@ -32,7 +32,7 @@ public:
     bool setViewport(const NE::Viewport& viewport, float scale);
     // withHud = false скрывает HUD, пока сцену перекрывает меню настроек.
     bool draw(NE::Renderer2D& renderer, bool withHud, NE::ResourceError& error);
-    void applyStyle(const Settings& settings);
+    void applySettings(const Settings& settings, const Controls& controls);
     // Обновляет подписи HUD без пересоздания элементов.
     void retranslate();
 
@@ -50,12 +50,15 @@ private:
     std::shared_ptr<UI::ProgressBar> progress_;
     std::shared_ptr<UI::Button> pauseButton_;
     std::shared_ptr<UI::Label> resetLabel_;
+    std::shared_ptr<UI::Checkbox> orbit_;
     std::shared_ptr<UI::Label> orbitLabel_;
     UiElements elements_;
     std::vector<UI::Subscription> subscriptions_;
 
     NE::UiView view_;
+    Controls controls_;
     float elapsed_ = 0;
+    float spinSpeed_ = 1;
     bool showOrbit_ = true;
 };
 }

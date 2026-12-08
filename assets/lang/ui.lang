@@ -59,15 +59,36 @@ apply
 cancel
     ru = "Отмена"
     en = "Cancel"
-hint
-    ru = "Профиль хранится\nв каталоге пользователя"
-    en = "The profile is stored\nin the user data directory"
 saved
     ru = "Настройки сохранены"
     en = "Settings saved"
 languageSaved
     ru = "Язык сохранён"
     en = "Language saved"
+spinSpeed
+    ru = "Скорость вращения"
+    en = "Orbit speed"
+controls
+    ru = "Управление"
+    en = "Controls"
+resetFlight
+    ru = "Сброс полёта"
+    en = "Reset flight"
+orbit
+    ru = "Орбита"
+    en = "Orbit"
+captureKey
+    ru = "Нажмите клавишу, Escape — отмена"
+    en = "Press a key, Escape cancels"
+captureCancelled
+    ru = "Назначение отменено"
+    en = "Key assignment cancelled"
+keyConflict
+    ru = "Эта клавиша уже назначена"
+    en = "This key is already assigned"
+keyAssigned
+    ru = "Клавиша назначена"
+    en = "Key assigned"
 
 # Названия языков пишутся на самих языках
 [language]

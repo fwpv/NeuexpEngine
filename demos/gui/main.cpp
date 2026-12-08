@@ -75,13 +75,13 @@ private:
         bool vsyncAvailable = false;
         const std::string vsyncProblem = applySavedVSync(vsyncAvailable);
 
-        menu_ = std::make_unique<GuiDemo::Menu>(profile_.settings, resources_, localization_,
-            vsyncAvailable, makeMenuCallbacks());
+        menu_ = std::make_unique<GuiDemo::Menu>(profile_.settings, profile_.controls, resources_,
+            localization_, vsyncAvailable, makeMenuCallbacks());
         menu_->build();
         scene_ = std::make_unique<GuiDemo::GameScene>(resources_, localization_,
             [this] { pauseGame(); });
         scene_->build();
-        scene_->applyStyle(profile_.settings);
+        scene_->applySettings(profile_.settings, profile_.controls);
         buildStatusBar();
         mode_ = Mode::Menu;
         menu_->showMain();
@@ -318,7 +318,9 @@ private:
         callbacks.resumeGame = [this] { resumeGame(); };
         callbacks.goToMainMenu = [this] { goToMainMenu(); };
         callbacks.exitApplication = [this] { requestExit(); };
-        callbacks.settingsApplied = [this] { scene_->applyStyle(profile_.settings); };
+        callbacks.settingsApplied = [this] {
+            scene_->applySettings(profile_.settings, profile_.controls);
+        };
         callbacks.setVSync = [this](bool enabled, std::string& error) {
             Platform::Error failure;
             const NE::FrameRateMode mode = enabled
@@ -333,8 +335,9 @@ private:
             }
             return true;
         };
-        callbacks.saveProfile = [this](const GuiDemo::Settings& settings, std::string& error) {
-            return applyAndSaveSettings(settings, error);
+        callbacks.saveProfile = [this](const GuiDemo::Settings& settings,
+            const GuiDemo::Controls& controls, std::string& error) {
+            return applyAndSaveSettings(settings, controls, error);
         };
         callbacks.setLanguage = [this](const std::string& code, std::string& error) {
             return changeLanguage(code, error);
@@ -364,10 +367,12 @@ private:
         return true;
     }
 
-    bool applyAndSaveSettings(const GuiDemo::Settings& settings, std::string& error)
+    bool applyAndSaveSettings(const GuiDemo::Settings& settings,
+        const GuiDemo::Controls& controls, std::string& error)
     {
         GuiDemo::Profile candidate = profile_;
         candidate.settings = settings;
+        candidate.controls = controls;
         return saveProfileCandidate(std::move(candidate), error);
     }
 
