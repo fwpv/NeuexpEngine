@@ -207,6 +207,13 @@ if(MSVC)
 endif()
 add_test(NAME storage COMMAND storage_test)
 
+add_executable(data_file_test data_file_test.cpp)
+target_link_libraries(data_file_test PRIVATE neuexpengine project_warnings)
+if(MSVC)
+    target_compile_options(data_file_test PRIVATE /utf-8)
+endif()
+add_test(NAME data_file COMMAND data_file_test)
+
 add_executable(texture_test texture_test.cpp)
 target_link_libraries(texture_test PRIVATE neuexpengine project_warnings)
 if(WIN32)

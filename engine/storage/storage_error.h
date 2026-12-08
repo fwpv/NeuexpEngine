@@ -8,7 +8,9 @@ enum class StorageErrorCode
 {
     None,
     InvalidPath,
-    Io
+    Io,
+    InvalidFormat,
+    UnsupportedVersion
 };
 
 struct StorageError
