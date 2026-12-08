@@ -28,6 +28,7 @@ constexpr char WindowTitle[] = "GUI / Orbital menu";
 constexpr char ErrorTitle[] = "GUI demo";
 constexpr float StatusBarHeight = 34;
 constexpr NE::Color SceneBackground{0.025F, 0.045F, 0.075F, 1};
+constexpr NE::Color PauseShadeColor{0, 0, 0, 0.55F};
 
 enum class Mode
 {
@@ -138,6 +139,9 @@ private:
             const bool withHud = mode_ == Mode::Playing || !menu_->settingsOpen();
             drawn = scene_->draw(renderer, withHud, failure);
         }
+        if (drawn && mode_ == Mode::Paused) {
+            drawPauseShade(renderer, frame);
+        }
         if (drawn && mode_ != Mode::Playing) {
             drawn = menu_->draw(renderer, failure);
         }
@@ -149,6 +153,20 @@ private:
             error = Platform::Error{ErrorTitle, failure.message, {}};
         }
         return drawn && finished;
+    }
+
+    // Затемняет сцену и HUD под меню паузы; само меню рисуется после слоя.
+    void drawPauseShade(NE::Renderer2D& renderer, const NE::FrameInfo& frame) const
+    {
+        NE::UiCanvas canvas;
+        NE::UiView view;
+        NE::UiError error = NE::UiError::None;
+        const NE::Viewport viewport{0, 0, frame.window.width, frame.window.height};
+        if (!canvas.createView(viewport, view, error)) {
+            return;
+        }
+        renderer.setUiView(view);
+        renderer.drawRectangle(NE::Rect{0, 0, view.size.width, view.size.height}, PauseShadeColor);
     }
 
     bool onStop(Platform::Error& error) override
