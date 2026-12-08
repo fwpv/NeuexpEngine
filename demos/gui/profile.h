@@ -9,7 +9,6 @@ namespace GuiDemo
 {
 namespace NE = NeuexpEngine;
 
-constexpr char ApplicationName[] = "neuexp_gui_demo";
 constexpr char ProfileFileName[] = "profile.neuexp";
 
 constexpr int DefaultWindowWidth = 900;

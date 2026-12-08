@@ -13,7 +13,7 @@
 #include "core/texture.h"
 #include "graphics/ui_view.h"
 #include "localization/localization.h"
-#include "storage/user_data.h"
+#include "storage/storage_error.h"
 
 #include <filesystem>
 #include <iostream>
@@ -500,10 +500,10 @@ int NeuexpEngine::applicationMain()
     std::string profileProblem;
     bool profileWritable = true;
 
-    NE::StorageError storageError;
+    NE::ResourceError pathError;
     std::filesystem::path directory;
-    if (!NE::userDataDirectory(GuiDemo::ApplicationName, directory, storageError)) {
-        profileProblem = storageError.message;
+    if (!NE::executableDirectory(directory, pathError)) {
+        profileProblem = pathError.message;
         profileWritable = false;
     } else {
         profilePath = directory / GuiDemo::ProfileFileName;
