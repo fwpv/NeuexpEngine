@@ -4,7 +4,7 @@
 #include "graphics/font.h"
 #include "gui/element.h"
 #include "core/math2d.h"
-#include "settings.h"
+#include "profile.h"
 #include "graphics/sprite.h"
 
 #include <array>

@@ -13,11 +13,10 @@ constexpr int PanelVerticalMargin = 84;
 constexpr float PanelPadding = 14;
 constexpr float PanelSpacing = 8;
 
-Menu::Menu(Settings& settings, const UiResources& resources, std::filesystem::path settingsPath,
-    bool vsyncAvailable, MenuCallbacks callbacks)
+Menu::Menu(Settings& settings, const UiResources& resources, bool vsyncAvailable,
+    MenuCallbacks callbacks)
     : settings_(settings)
     , resources_(resources)
-    , settingsPath_(std::move(settingsPath))
     , callbacks_(std::move(callbacks))
     , vsyncAvailable_(vsyncAvailable)
     , draft_(settings)
@@ -296,7 +295,7 @@ void Menu::applySettings()
         }
     }
     std::string error;
-    if (!saveSettings(settingsPath_, draft_, error)) {
+    if (!callbacks_.saveProfile(draft_, error)) {
         std::string rollbackError;
         if (!callbacks_.setVSync(settings_.vsync, rollbackError)) {
             error += " / " + rollbackError;
@@ -306,7 +305,7 @@ void Menu::applySettings()
     }
     settings_ = draft_;
     callbacks_.settingsApplied();
-    callbacks_.showMessage(u8"Настройки сохранены / " + std::string(SettingsFileName));
+    callbacks_.showMessage(u8"Настройки сохранены / " + std::string(ProfileFileName));
     closeSettings();
 }
 

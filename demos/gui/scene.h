@@ -5,7 +5,7 @@
 #include "app/input.h"
 #include "graphics/renderer.h"
 #include "core/resources.h"
-#include "settings.h"
+#include "profile.h"
 #include "graphics/ui_view.h"
 #include "ui_theme.h"
 

@@ -1,6 +1,6 @@
 #include "menu.h"
+#include "profile.h"
 #include "scene.h"
-#include "settings.h"
 #include "ui_theme.h"
 
 #include "app/application.h"
@@ -12,11 +12,13 @@
 #include "core/resources.h"
 #include "core/texture.h"
 #include "graphics/ui_view.h"
+#include "storage/user_data.h"
 
 #include <filesystem>
 #include <iostream>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace NE = NeuexpEngine;
 namespace UI = NE::Gui;
@@ -38,36 +40,46 @@ enum class Mode
 // обновление и отрисовку, а общие ресурсы загружает один раз.
 class GuiDemoApplication final : public NE::Application
 {
+public:
+    GuiDemoApplication(GuiDemo::Profile profile, std::filesystem::path profilePath,
+        std::string startupProblem, bool profileWritable)
+        : profile_(std::move(profile))
+        , profilePath_(std::move(profilePath))
+        , startupProblem_(std::move(startupProblem))
+        , profileWritable_(profileWritable)
+    {
+    }
+
 private:
     bool onStart(Platform::Error& error) override
     {
-        if (!initializeRenderer(error) || !initializeWindow(error) || !initializePaths(error)) {
+        if (!initializeRenderer(error)) {
             return false;
         }
-        const std::string settingsProblem = loadSettingsFile();
         const std::string resourcesProblem = loadResources();
         bool vsyncAvailable = false;
         const std::string vsyncProblem = applySavedVSync(vsyncAvailable);
 
-        menu_ = std::make_unique<GuiDemo::Menu>(settings_, resources_, settingsPath_, vsyncAvailable,
+        menu_ = std::make_unique<GuiDemo::Menu>(profile_.settings, resources_, vsyncAvailable,
             makeMenuCallbacks());
         menu_->build();
         scene_ = std::make_unique<GuiDemo::GameScene>(resources_, [this] { pauseGame(); });
         scene_->build();
-        scene_->applyStyle(settings_);
+        scene_->applyStyle(profile_.settings);
         buildStatusBar();
         mode_ = Mode::Menu;
         menu_->showMain();
 
-        if (!settingsProblem.empty()) {
-            showMessage(settingsProblem);
-        }
         if (!resourcesProblem.empty()) {
             showMessage(resourcesProblem);
         }
         if (!vsyncProblem.empty()) {
             showMessage(vsyncProblem);
         }
+        if (!startupProblem_.empty()) {
+            showMessage(startupProblem_);
+        }
+        ready_ = true;
         return true;
     }
 
@@ -123,33 +135,28 @@ private:
         return drawn && finished;
     }
 
-    bool initializeWindow(Platform::Error& error)
+    bool onStop(Platform::Error& error) override
     {
+        if (!ready_ || !profileWritable_ || profilePath_.empty()) {
+            return true;
+        }
         Platform::WindowState window;
-        return Platform::getWindowState(window, error);
-    }
-
-    bool initializePaths(Platform::Error& error)
-    {
-        NE::ResourceError failure;
-        std::filesystem::path executable;
-        if (!executableDirectory(executable, failure)) {
-            error = Platform::Error{ErrorTitle, failure.message, {}};
+        if (!Platform::getWindowState(window, error)) {
             return false;
         }
-        settingsPath_ = executable / GuiDemo::SettingsFileName;
-        return true;
-    }
-
-    // Ошибка чтения не мешает запуску:
-    // используются начальные настройки.
-    std::string loadSettingsFile()
-    {
-        std::string error;
-        if (!GuiDemo::loadSettings(settingsPath_, settings_, error)) {
-            return error;
+        GuiDemo::Profile candidate = profile_;
+        if (window.width >= GuiDemo::MinimumWindowWidth
+            && window.height >= GuiDemo::MinimumWindowHeight) {
+            candidate.window.width = window.width;
+            candidate.window.height = window.height;
         }
-        return {};
+        std::string message;
+        if (!GuiDemo::saveProfile(profilePath_, candidate, message)) {
+            error = Platform::Error{ErrorTitle, message, {}};
+            return false;
+        }
+        profile_ = std::move(candidate);
+        return true;
     }
 
     std::string loadResources()
@@ -158,8 +165,8 @@ private:
         NE::ResourceError failure;
         if (!files.initialize(failure)) {
             resources_.skinReady = false;
-            settings_.images = false;
-            settings_.bitmapText = false;
+            profile_.settings.images = false;
+            profile_.settings.bitmapText = false;
             return failure.message;
         }
         std::string problem;
@@ -175,10 +182,10 @@ private:
             problem += fontError;
         }
         if (!resources_.skinReady) {
-            settings_.images = false;
+            profile_.settings.images = false;
         }
         if (!resources_.font.isValid()) {
-            settings_.bitmapText = false;
+            profile_.settings.bitmapText = false;
         }
         return problem;
     }
@@ -216,17 +223,17 @@ private:
     std::string applySavedVSync(bool& available)
     {
         Platform::Error failure;
-        const NE::FrameRateMode wanted = settings_.vsync
+        const NE::FrameRateMode wanted = profile_.settings.vsync
             ? NE::FrameRateMode::VSync : NE::FrameRateMode::Limit;
         if (!setFrameRateMode(wanted, failure)) {
             available = false;
-            settings_.vsync = false;
+            profile_.settings.vsync = false;
             return failure.message;
         }
-        if (settings_.vsync) {
+        if (profile_.settings.vsync) {
             available = frameRateMode() == NE::FrameRateMode::VSync;
             if (!available) {
-                settings_.vsync = false;
+                profile_.settings.vsync = false;
                 return "VSync is unavailable.";
             }
             return {};
@@ -250,7 +257,7 @@ private:
         callbacks.resumeGame = [this] { resumeGame(); };
         callbacks.goToMainMenu = [this] { goToMainMenu(); };
         callbacks.exitApplication = [this] { requestExit(); };
-        callbacks.settingsApplied = [this] { scene_->applyStyle(settings_); };
+        callbacks.settingsApplied = [this] { scene_->applyStyle(profile_.settings); };
         callbacks.setVSync = [this](bool enabled, std::string& error) {
             Platform::Error failure;
             const NE::FrameRateMode mode = enabled
@@ -265,14 +272,40 @@ private:
             }
             return true;
         };
+        callbacks.saveProfile = [this](const GuiDemo::Settings& settings, std::string& error) {
+            return applyAndSaveSettings(settings, error);
+        };
         callbacks.showMessage = [this](const std::string& text) { showMessage(text); };
         return callbacks;
+    }
+
+    bool applyAndSaveSettings(const GuiDemo::Settings& settings, std::string& error)
+    {
+        GuiDemo::Profile candidate = profile_;
+        candidate.settings = settings;
+        Platform::WindowState window;
+        Platform::Error stateError;
+        if (!Platform::getWindowState(window, stateError)) {
+            error = stateError.message;
+            return false;
+        }
+        if (window.width >= GuiDemo::MinimumWindowWidth
+            && window.height >= GuiDemo::MinimumWindowHeight) {
+            candidate.window.width = window.width;
+            candidate.window.height = window.height;
+        }
+        if (!GuiDemo::saveProfile(profilePath_, candidate, error)) {
+            return false;
+        }
+        profile_ = std::move(candidate);
+        profileWritable_ = true;
+        return true;
     }
 
     void buildStatusBar()
     {
         const std::string text = u8"Esc: назад / пауза. Колесо: прокрутка / "
-            + std::string(GuiDemo::SettingsFileName);
+            + std::string(GuiDemo::ProfileFileName);
 
         // Подпись статусной строки
         status_ = std::make_shared<UI::Label>(text);
@@ -345,9 +378,12 @@ private:
         menu_->showMain();
     }
 
-    GuiDemo::Settings settings_;
+    GuiDemo::Profile profile_;
     GuiDemo::UiResources resources_;
-    std::filesystem::path settingsPath_;
+    std::filesystem::path profilePath_;
+    std::string startupProblem_;
+    bool profileWritable_ = false;
+    bool ready_ = false;
     std::unique_ptr<GuiDemo::Menu> menu_;
     std::unique_ptr<GuiDemo::GameScene> scene_;
     UI::Context statusGui_;
@@ -357,13 +393,32 @@ private:
 
 int NeuexpEngine::applicationMain()
 {
-    GuiDemoApplication application;
+    GuiDemo::Profile profile;
+    std::filesystem::path profilePath;
+    std::string profileProblem;
+    bool profileWritable = true;
+
+    NE::StorageError storageError;
+    std::filesystem::path directory;
+    if (!NE::userDataDirectory(GuiDemo::ApplicationName, directory, storageError)) {
+        profileProblem = storageError.message;
+        profileWritable = false;
+    } else {
+        profilePath = directory / GuiDemo::ProfileFileName;
+        std::string error;
+        if (!GuiDemo::loadProfile(profilePath, profile, error)) {
+            profileProblem = error;
+            profileWritable = false;
+        }
+    }
+
+    GuiDemoApplication application(profile, profilePath, profileProblem, profileWritable);
     NE::ApplicationOptions options;
     options.window.title = WindowTitle;
-    options.window.width = 900;
-    options.window.height = 700;
-    options.window.minimumWidth = 480;
-    options.window.minimumHeight = 360;
+    options.window.width = profile.window.width;
+    options.window.height = profile.window.height;
+    options.window.minimumWidth = GuiDemo::MinimumWindowWidth;
+    options.window.minimumHeight = GuiDemo::MinimumWindowHeight;
     Platform::Error error;
     if (!application.run(options, error)) {
         Platform::reportError(error);

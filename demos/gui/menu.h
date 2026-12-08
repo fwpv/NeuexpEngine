@@ -5,10 +5,9 @@
 #include "app/input.h"
 #include "graphics/renderer.h"
 #include "core/resources.h"
-#include "settings.h"
+#include "profile.h"
 #include "ui_theme.h"
 
-#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -25,6 +24,7 @@ struct MenuCallbacks
     std::function<void()> exitApplication;
     std::function<void()> settingsApplied;
     std::function<bool(bool, std::string&)> setVSync;
+    std::function<bool(const Settings&, std::string&)> saveProfile;
     std::function<void(const std::string&)> showMessage;
 };
 
@@ -33,8 +33,8 @@ struct MenuCallbacks
 class Menu
 {
 public:
-    Menu(Settings& settings, const UiResources& resources, std::filesystem::path settingsPath,
-        bool vsyncAvailable, MenuCallbacks callbacks);
+    Menu(Settings& settings, const UiResources& resources, bool vsyncAvailable,
+        MenuCallbacks callbacks);
 
     void build();
     void showMain();
@@ -70,7 +70,6 @@ private:
 
     Settings& settings_;
     const UiResources& resources_;
-    std::filesystem::path settingsPath_;
     MenuCallbacks callbacks_;
     bool vsyncAvailable_ = false;
 
