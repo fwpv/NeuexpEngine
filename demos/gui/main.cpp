@@ -20,6 +20,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace NE = NeuexpEngine;
 namespace UI = NE::Gui;
@@ -36,20 +37,6 @@ enum class Mode
     Playing,
     Paused
 };
-
-namespace
-{
-void appendProblem(std::string& problem, const std::string& message)
-{
-    if (message.empty()) {
-        return;
-    }
-    if (!problem.empty()) {
-        problem += " / ";
-    }
-    problem += message;
-}
-}
 
 // Приложение связывает окно, меню и игровую сцену:
 // выбирает активный экран, передаёт ему ввод,
@@ -73,10 +60,15 @@ private:
         if (!initializeRenderer(error)) {
             return false;
         }
-        std::string problem = loadResources();
+        std::vector<std::string> problems = loadResources();
         bool vsyncAvailable = false;
-        appendProblem(problem, applySavedVSync(vsyncAvailable));
-        appendProblem(problem, startupProblem_);
+        const std::string vsyncProblem = applySavedVSync(vsyncAvailable);
+        if (!vsyncProblem.empty()) {
+            problems.push_back(vsyncProblem);
+        }
+        if (!startupProblem_.empty()) {
+            problems.push_back(startupProblem_);
+        }
 
         menu_ = std::make_unique<GuiDemo::Menu>(profile_.settings, profile_.controls, resources_,
             localization_, vsyncAvailable, makeMenuCallbacks());
@@ -89,8 +81,18 @@ private:
         mode_ = Mode::Menu;
         menu_->showMain();
 
-        if (!problem.empty()) {
-            showMessage(problem);
+        std::string message;
+        for (const std::string& problem : problems) {
+            if (problem.empty()) {
+                continue;
+            }
+            if (!message.empty()) {
+                message += " / ";
+            }
+            message += problem;
+        }
+        if (!message.empty()) {
+            showMessage(message);
         }
         ready_ = true;
         return true;
@@ -169,7 +171,7 @@ private:
         return true;
     }
 
-    std::string loadResources()
+    std::vector<std::string> loadResources()
     {
         NE::ResourceFiles files;
         NE::ResourceError failure;
@@ -177,48 +179,48 @@ private:
             resources_.skinReady = false;
             profile_.settings.images = false;
             profile_.settings.bitmapText = false;
-            return failure.message;
+            std::vector<std::string> problems;
+            problems.push_back(failure.message);
+            return problems;
         }
-        std::string problem;
+        std::vector<std::string> problems;
         std::string skinError;
         if (!loadSkin(files, skinError)) {
-            appendProblem(problem, skinError);
+            problems.push_back(skinError);
         }
         std::string fontError;
         if (!loadFont(files, fontError)) {
-            appendProblem(problem, fontError);
+            problems.push_back(fontError);
         }
-        std::string localizationProblem;
-        loadLocalization(files, localizationProblem);
-        appendProblem(problem, localizationProblem);
+        loadLocalization(files, problems);
         if (!resources_.skinReady) {
             profile_.settings.images = false;
         }
         if (!resources_.font.isValid()) {
             profile_.settings.bitmapText = false;
         }
-        return problem;
+        return problems;
     }
 
-    void loadLocalization(const NE::ResourceFiles& files, std::string& problem)
+    void loadLocalization(const NE::ResourceFiles& files, std::vector<std::string>& problems)
     {
         std::filesystem::path path;
         NE::ResourceError resolveError;
         if (!files.resolve("lang/ui.lang", path, resolveError)) {
-            appendProblem(problem, resolveError.message);
+            problems.push_back(resolveError.message);
             return;
         }
         NE::StorageError storageError;
         if (!localization_.load(path, storageError)) {
-            appendProblem(problem, storageError.message);
+            problems.push_back(storageError.message);
             return;
         }
         const bool hasEnglish = localization_.hasLanguage("en");
         const bool hasRussian = localization_.hasLanguage("ru");
         if (!hasEnglish || !hasRussian) {
-            appendProblem(problem, "The localization table must contain ru and en.");
+            problems.push_back("The localization table must contain ru and en.");
         } else if (localization_.keys("ru") != localization_.keys("en")) {
-            appendProblem(problem, "The ru and en localization tables have different keys.");
+            problems.push_back("The ru and en localization tables have different keys.");
         }
         if (hasEnglish) {
             localization_.setFallbackLanguage("en");
@@ -236,12 +238,12 @@ private:
             selected = "ru";
         }
         if (selected.empty()) {
-            appendProblem(problem, "The localization table contains no ru or en language.");
+            problems.push_back("The localization table contains no ru or en language.");
             return;
         }
         localization_.setLanguage(selected);
         profile_.settings.language = selected;
-        appendProblem(problem, "Language '" + wanted + "' is not available; using '"
+        problems.push_back("Language '" + wanted + "' is not available; using '"
             + selected + "'.");
     }
 
