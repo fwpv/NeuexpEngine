@@ -37,44 +37,36 @@ void GameScene::build()
     hud->setBackgroundVisible(true);
     hud->setPointerPolicy(UI::PointerPolicy::Block);
 
-    flightTimeLabel_ = hud->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{280, 24}));
+    flightTimeLabel_ = hud->addLabel(UI::Placement::horizontalCenter(NE::Size2{280, 24}));
     elements_.text.push_back(flightTimeLabel_);
 
-    counter_ = hud->addNumericIndicator(
-        UI::Placement::horizontalCenter(NE::Size2{280, 26}));
+    counter_ = hud->addNumericIndicator(UI::Placement::horizontalCenter(NE::Size2{280, 26}));
     elements_.text.push_back(counter_);
 
-    recordLabel_ = hud->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{280, 24}));
+    recordLabel_ = hud->addLabel(UI::Placement::horizontalCenter(NE::Size2{280, 24}));
     elements_.text.push_back(recordLabel_);
 
-    recordValue_ = hud->addNumericIndicator(
-        UI::Placement::horizontalCenter(NE::Size2{280, 26}));
+    recordValue_ = hud->addNumericIndicator(UI::Placement::horizontalCenter(NE::Size2{280, 26}));
     elements_.text.push_back(recordValue_);
     recordValue_->setValue(bestTime_, 1);
 
-    progress_ = hud->addProgressBar(
-        UI::Placement::horizontalCenter(NE::Size2{280, 18}));
+    progress_ = hud->addProgressBar(UI::Placement::horizontalCenter(NE::Size2{280, 18}));
 
-    pauseButton_ = hud->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 180)));
+    pauseButton_ = hud->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 180)));
     elements_.buttons.push_back(pauseButton_);
     elements_.text.push_back(pauseButton_);
     subscriptions_.push_back(pauseButton_->subscribe(UI::EventType::Click, [this] {
         pauseRequested_();
     }));
 
-    auto controls = screen_->addContainer(
-        UI::Placement::horizontalCenter(NE::Size2{352, 60}));
+    auto controls = screen_->addContainer(UI::Placement::horizontalCenter(NE::Size2{352, 60}));
     UI::Placement placement = controls->placement();
     placement.vertical = UI::Align::End;
     placement.offset.y = -ControlsBottomOffset;
     controls->setPlacement(placement);
     controls->layout() = UI::Layout{UI::Flow::Row, 8, 8, UI::Align::Center};
 
-    auto restart = controls->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 64)));
+    auto restart = controls->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 64)));
     elements_.buttons.push_back(restart);
     elements_.text.push_back(restart);
     restart->style().background = ResetButtonColor;
@@ -82,12 +74,10 @@ void GameScene::build()
         elapsed_ = 0;
     }));
 
-    resetLabel_ = controls->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{110, 32}));
+    resetLabel_ = controls->addLabel(UI::Placement::horizontalCenter(NE::Size2{110, 32}));
     elements_.text.push_back(resetLabel_);
 
-    auto orbit = controls->addCheckbox(
-        UI::Placement::horizontalCenter(NE::Size2{24, 32}));
+    auto orbit = controls->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{24, 32}));
     elements_.checkboxes.push_back(orbit);
     elements_.text.push_back(orbit);
     orbit->setChecked(true);
@@ -96,8 +86,7 @@ void GameScene::build()
     }));
     orbit_ = orbit;
 
-    orbitLabel_ = controls->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{100, 32}));
+    orbitLabel_ = controls->addLabel(UI::Placement::horizontalCenter(NE::Size2{100, 32}));
     elements_.text.push_back(orbitLabel_);
 
     hud_.setScreen(screen_);
@@ -186,8 +175,7 @@ void GameScene::drawOrbit(NE::Renderer2D& renderer) const
         renderer.drawCircle(NE::Circle{center, OrbitRadius}, OrbitColor, NE::ShapeFill::Outline);
     }
     const float angle = elapsed_ * spinSpeed_;
-    const NE::Vector2 satellite{center.x + OrbitRadius * std::cos(angle),
-        center.y + OrbitRadius * std::sin(angle)};
+    const NE::Vector2 satellite{center.x + OrbitRadius * std::cos(angle), center.y + OrbitRadius * std::sin(angle)};
     renderer.drawCircle(NE::Circle{satellite, SatelliteRadius}, SatelliteColor);
 }
 }

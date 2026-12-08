@@ -86,10 +86,8 @@ bool Menu::draw(NE::Renderer2D& renderer, NE::ResourceError& error)
 
 bool Menu::setViewport(const NE::Viewport& viewport, float scale)
 {
-    const float availableWidth = std::max(0.0F,
-        (static_cast<float>(viewport.width) - PanelHorizontalMargin) / scale);
-    const float availableHeight = std::max(0.0F,
-        (static_cast<float>(viewport.height) - PanelVerticalMargin) / scale);
+    const float availableWidth = std::max(0.0F, (static_cast<float>(viewport.width) - PanelHorizontalMargin) / scale);
+    const float availableHeight = std::max(0.0F, (static_cast<float>(viewport.height) - PanelVerticalMargin) / scale);
     for (Panel& panel : panels_) {
         UI::Placement placement = panel.element->placement();
         placement.size.width = std::min(panel.designSize.width, availableWidth);
@@ -150,8 +148,7 @@ void Menu::buildMainMenu()
     UI::Placement mainPlacement = mainPanel->placement();
     mainPlacement.vertical = UI::Align::Center;
     mainPanel->setPlacement(mainPlacement);
-    mainPanel->layout() =
-        UI::Layout{UI::Flow::Column, PanelPadding, PanelSpacing, UI::Align::Center};
+    mainPanel->layout() = UI::Layout{UI::Flow::Column, PanelPadding, PanelSpacing, UI::Align::Center};
     mainPanel->setBackgroundVisible(true);
     mainPanel->setScrollable(true);
     mainPanel->setPointerPolicy(UI::PointerPolicy::Block);
@@ -160,24 +157,21 @@ void Menu::buildMainMenu()
     mainTitle_ = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{310, 34}));
     elements_.text.push_back(mainTitle_);
 
-    mainStartButton_ = mainPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
+    mainStartButton_ = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
     elements_.buttons.push_back(mainStartButton_);
     elements_.text.push_back(mainStartButton_);
     subscriptions_.push_back(mainStartButton_->subscribe(UI::EventType::Click, [this] {
         callbacks_.startGame();
     }));
 
-    mainSettingsButton_ = mainPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
+    mainSettingsButton_ = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
     elements_.buttons.push_back(mainSettingsButton_);
     elements_.text.push_back(mainSettingsButton_);
     subscriptions_.push_back(mainSettingsButton_->subscribe(UI::EventType::Click, [this] {
         openSettings();
     }));
 
-    mainExitButton_ = mainPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
+    mainExitButton_ = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
     elements_.buttons.push_back(mainExitButton_);
     elements_.text.push_back(mainExitButton_);
     subscriptions_.push_back(mainExitButton_->subscribe(UI::EventType::Click, [this] {
@@ -190,13 +184,11 @@ void Menu::buildSettingsPage()
     settingsScreen_ = std::make_shared<UI::Screen>();
 
     const NE::Size2 panelSize{480, 680};
-    auto settingsPanel = settingsScreen_->addContainer(
-        UI::Placement::horizontalCenter(panelSize));
+    auto settingsPanel = settingsScreen_->addContainer(UI::Placement::horizontalCenter(panelSize));
     UI::Placement settingsPlacement = settingsPanel->placement();
     settingsPlacement.vertical = UI::Align::Center;
     settingsPanel->setPlacement(settingsPlacement);
-    settingsPanel->layout() =
-        UI::Layout{UI::Flow::Column, PanelPadding, PanelSpacing, UI::Align::Center};
+    settingsPanel->layout() = UI::Layout{UI::Flow::Column, PanelPadding, PanelSpacing, UI::Align::Center};
     settingsPanel->setBackgroundVisible(true);
     settingsPanel->setScrollable(true);
     settingsPanel->setPointerPolicy(UI::PointerPolicy::Block);
@@ -205,104 +197,86 @@ void Menu::buildSettingsPage()
     settingsTitle_ = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 32}));
     elements_.text.push_back(settingsTitle_);
 
-    settingsLanguageLabel_ = settingsPanel->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{320, 24}));
+    settingsLanguageLabel_ = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
     elements_.text.push_back(settingsLanguageLabel_);
 
-    auto languageRow = settingsPanel->addContainer(
-        UI::Placement::horizontalCenter(NE::Size2{320, 41}));
+    auto languageRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 41}));
     languageRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
 
-    languageRu_ = languageRow->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 140)));
+    languageRu_ = languageRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 140)));
     elements_.buttons.push_back(languageRu_);
     elements_.text.push_back(languageRu_);
     subscriptions_.push_back(languageRu_->subscribe(UI::EventType::Click, [this] {
         changeLanguage("ru");
     }));
 
-    languageEn_ = languageRow->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 140)));
+    languageEn_ = languageRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 140)));
     elements_.buttons.push_back(languageEn_);
     elements_.text.push_back(languageEn_);
     subscriptions_.push_back(languageEn_->subscribe(UI::EventType::Click, [this] {
         changeLanguage("en");
     }));
 
-    settingsScaleLabel_ = settingsPanel->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{320, 24}));
+    settingsScaleLabel_ = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
     elements_.text.push_back(settingsScaleLabel_);
 
-    auto scaleRow = settingsPanel->addContainer(
-        UI::Placement::horizontalCenter(NE::Size2{320, 41}));
+    auto scaleRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 41}));
     scaleRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
 
-    auto less = scaleRow->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "-");
+    auto less = scaleRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "-");
     elements_.buttons.push_back(less);
     elements_.text.push_back(less);
     subscriptions_.push_back(less->subscribe(UI::EventType::Click, [this] {
         changeScale(-0.25F);
     }));
 
-    scaleValue_ = scaleRow->addNumericIndicator(
-        UI::Placement::horizontalCenter(NE::Size2{96, 41}));
+    scaleValue_ = scaleRow->addNumericIndicator(UI::Placement::horizontalCenter(NE::Size2{96, 41}));
     elements_.text.push_back(scaleValue_);
 
-    auto more = scaleRow->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "+");
+    auto more = scaleRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "+");
     elements_.buttons.push_back(more);
     elements_.text.push_back(more);
     subscriptions_.push_back(more->subscribe(UI::EventType::Click, [this] {
         changeScale(0.25F);
     }));
 
-    settingsSpinSpeedLabel_ = settingsPanel->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{320, 24}));
+    settingsSpinSpeedLabel_ = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
     elements_.text.push_back(settingsSpinSpeedLabel_);
 
-    auto spinRow = settingsPanel->addContainer(
-        UI::Placement::horizontalCenter(NE::Size2{320, 41}));
+    auto spinRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 41}));
     spinRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
 
-    auto slower = spinRow->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "-");
+    auto slower = spinRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "-");
     elements_.buttons.push_back(slower);
     elements_.text.push_back(slower);
     subscriptions_.push_back(slower->subscribe(UI::EventType::Click, [this] {
         changeSpinSpeed(-0.25F);
     }));
 
-    spinSpeedValue_ = spinRow->addNumericIndicator(
-        UI::Placement::horizontalCenter(NE::Size2{96, 41}));
+    spinSpeedValue_ = spinRow->addNumericIndicator(UI::Placement::horizontalCenter(NE::Size2{96, 41}));
     elements_.text.push_back(spinSpeedValue_);
 
-    auto faster = spinRow->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "+");
+    auto faster = spinRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 96)), "+");
     elements_.buttons.push_back(faster);
     elements_.text.push_back(faster);
     subscriptions_.push_back(faster->subscribe(UI::EventType::Click, [this] {
         changeSpinSpeed(0.25F);
     }));
 
-    settingsControlsLabel_ = settingsPanel->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{320, 24}));
+    settingsControlsLabel_ = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
     elements_.text.push_back(settingsControlsLabel_);
 
-    auto bindingRow = settingsPanel->addContainer(
-        UI::Placement::horizontalCenter(NE::Size2{436, 60}));
+    auto bindingRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{436, 60}));
     bindingRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
 
-    resetBindingButton_ = bindingRow->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
+    resetBindingButton_ = bindingRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
     elements_.buttons.push_back(resetBindingButton_);
     elements_.text.push_back(resetBindingButton_);
     subscriptions_.push_back(resetBindingButton_->subscribe(UI::EventType::Click, [this] {
         beginCapture(CaptureAction::ResetFlight);
     }));
 
-    orbitBindingButton_ = bindingRow->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
+    orbitBindingButton_ = bindingRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
     elements_.buttons.push_back(orbitBindingButton_);
     elements_.text.push_back(orbitBindingButton_);
     subscriptions_.push_back(orbitBindingButton_->subscribe(UI::EventType::Click, [this] {
@@ -335,30 +309,25 @@ void Menu::buildSettingsPage()
         applyStyle();
     }));
 
-    textFiltering_ = settingsPanel->addCheckbox(
-        UI::Placement::horizontalCenter(NE::Size2{310, 30}));
+    textFiltering_ = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{310, 30}));
     elements_.checkboxes.push_back(textFiltering_);
     elements_.text.push_back(textFiltering_);
-    subscriptions_.push_back(textFiltering_->subscribe(UI::EventType::Change,
-        [this](const UI::Event& event) {
+    subscriptions_.push_back(textFiltering_->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
             draft_.textFiltering = event.checked;
             applyStyle();
         }));
 
-    auto actionRow = settingsPanel->addContainer(
-        UI::Placement::horizontalCenter(NE::Size2{436, 60}));
+    auto actionRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{436, 60}));
     actionRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
 
-    applyButton_ = actionRow->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
+    applyButton_ = actionRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
     elements_.buttons.push_back(applyButton_);
     elements_.text.push_back(applyButton_);
     subscriptions_.push_back(applyButton_->subscribe(UI::EventType::Click, [this] {
         applySettings();
     }));
 
-    cancelButton_ = actionRow->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
+    cancelButton_ = actionRow->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
     elements_.buttons.push_back(cancelButton_);
     elements_.text.push_back(cancelButton_);
     subscriptions_.push_back(cancelButton_->subscribe(UI::EventType::Click, [this] {
@@ -375,8 +344,7 @@ void Menu::buildPausePage()
     UI::Placement pausePlacement = pausePanel->placement();
     pausePlacement.vertical = UI::Align::Center;
     pausePanel->setPlacement(pausePlacement);
-    pausePanel->layout() =
-        UI::Layout{UI::Flow::Column, PanelPadding, PanelSpacing, UI::Align::Center};
+    pausePanel->layout() = UI::Layout{UI::Flow::Column, PanelPadding, PanelSpacing, UI::Align::Center};
     pausePanel->setBackgroundVisible(true);
     pausePanel->setScrollable(true);
     pausePanel->setPointerPolicy(UI::PointerPolicy::Block);
@@ -385,24 +353,21 @@ void Menu::buildPausePage()
     pauseTitle_ = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{310, 30}));
     elements_.text.push_back(pauseTitle_);
 
-    pauseResumeButton_ = pausePanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
+    pauseResumeButton_ = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
     elements_.buttons.push_back(pauseResumeButton_);
     elements_.text.push_back(pauseResumeButton_);
     subscriptions_.push_back(pauseResumeButton_->subscribe(UI::EventType::Click, [this] {
         callbacks_.resumeGame();
     }));
 
-    pauseSettingsButton_ = pausePanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
+    pauseSettingsButton_ = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
     elements_.buttons.push_back(pauseSettingsButton_);
     elements_.text.push_back(pauseSettingsButton_);
     subscriptions_.push_back(pauseSettingsButton_->subscribe(UI::EventType::Click, [this] {
         openSettings();
     }));
 
-    pauseMainMenuButton_ = pausePanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
+    pauseMainMenuButton_ = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
     elements_.buttons.push_back(pauseMainMenuButton_);
     elements_.text.push_back(pauseMainMenuButton_);
     subscriptions_.push_back(pauseMainMenuButton_->subscribe(UI::EventType::Click, [this] {

@@ -507,8 +507,7 @@ private:
     void drawPauseShade(NE::Renderer2D& renderer) const
     {
         renderer.setUiView(shadeView_);
-        renderer.drawRectangle(NE::Rect{0, 0, shadeView_.size.width, shadeView_.size.height},
-            PauseShadeColor);
+        renderer.drawRectangle(NE::Rect{0, 0, shadeView_.size.width, shadeView_.size.height}, PauseShadeColor);
     }
 
     GuiDemo::Profile profile_;
