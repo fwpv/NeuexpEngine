@@ -20,7 +20,6 @@
 #include <memory>
 #include <string>
 #include <utility>
-#include <vector>
 
 namespace NE = NeuexpEngine;
 namespace UI = NE::Gui;
@@ -60,14 +59,13 @@ private:
         if (!initializeRenderer(error)) {
             return false;
         }
-        std::vector<std::string> problems = loadResources();
-        bool vsyncAvailable = false;
-        const std::string vsyncProblem = applySavedVSync(vsyncAvailable);
-        if (!vsyncProblem.empty()) {
-            problems.push_back(vsyncProblem);
+        if (!loadResources(error)) {
+            return false;
         }
+        bool vsyncAvailable = false;
+        applySavedVSync(vsyncAvailable);
         if (!startupProblem_.empty()) {
-            problems.push_back(startupProblem_);
+            Platform::reportError(Platform::Error{ErrorTitle, startupProblem_, {}}, false);
         }
 
         menu_ = std::make_unique<GuiDemo::Menu>(profile_.settings, profile_.controls, resources_,
@@ -80,20 +78,6 @@ private:
         buildStatusBar();
         mode_ = Mode::Menu;
         menu_->showMain();
-
-        std::string message;
-        for (const std::string& problem : problems) {
-            if (problem.empty()) {
-                continue;
-            }
-            if (!message.empty()) {
-                message += " / ";
-            }
-            message += problem;
-        }
-        if (!message.empty()) {
-            showMessage(message);
-        }
         ready_ = true;
         return true;
     }
@@ -171,126 +155,104 @@ private:
         return true;
     }
 
-    std::vector<std::string> loadResources()
+    bool loadResources(Platform::Error& error)
     {
         NE::ResourceFiles files;
         NE::ResourceError failure;
         if (!files.initialize(failure)) {
-            resources_.skinReady = false;
-            profile_.settings.images = false;
-            profile_.settings.bitmapText = false;
-            std::vector<std::string> problems;
-            problems.push_back(failure.message);
-            return problems;
+            error = Platform::Error{ErrorTitle, failure.message, {}};
+            return false;
         }
-        std::vector<std::string> problems;
-        std::string skinError;
-        if (!loadSkin(files, skinError)) {
-            problems.push_back(skinError);
+        if (!loadSkin(files, error)) {
+            return false;
         }
-        std::string fontError;
-        if (!loadFont(files, fontError)) {
-            problems.push_back(fontError);
+        if (!loadFont(files, error)) {
+            return false;
         }
-        loadLocalization(files, problems);
-        if (!resources_.skinReady) {
-            profile_.settings.images = false;
-        }
-        if (!resources_.font.isValid()) {
-            profile_.settings.bitmapText = false;
-        }
-        return problems;
+        return loadLocalization(files, error);
     }
 
-    void loadLocalization(const NE::ResourceFiles& files, std::vector<std::string>& problems)
+    bool loadLocalization(const NE::ResourceFiles& files, Platform::Error& error)
     {
         std::filesystem::path path;
         NE::ResourceError resolveError;
         if (!files.resolve("lang/ui.lang", path, resolveError)) {
-            problems.push_back(resolveError.message);
-            return;
+            error = Platform::Error{ErrorTitle, resolveError.message, {}};
+            return false;
         }
         NE::StorageError storageError;
         if (!localization_.load(path, storageError)) {
-            problems.push_back(storageError.message);
-            return;
+            error = Platform::Error{ErrorTitle, storageError.message, {}};
+            return false;
         }
-        const bool hasEnglish = localization_.hasLanguage("en");
-        const bool hasRussian = localization_.hasLanguage("ru");
-        if (!hasEnglish || !hasRussian) {
-            problems.push_back("The localization table must contain ru and en.");
-        } else if (localization_.keys("ru") != localization_.keys("en")) {
-            problems.push_back("The ru and en localization tables have different keys.");
+        if (!localization_.hasLanguage("en") || !localization_.hasLanguage("ru")) {
+            error = Platform::Error{ErrorTitle,
+                "The localization table must contain ru and en.", {}};
+            return false;
         }
-        if (hasEnglish) {
-            localization_.setFallbackLanguage("en");
-        } else if (hasRussian) {
-            localization_.setFallbackLanguage("ru");
+        if (localization_.keys("ru") != localization_.keys("en")) {
+            error = Platform::Error{ErrorTitle,
+                "The ru and en localization tables have different keys.", {}};
+            return false;
         }
+        localization_.setFallbackLanguage("en");
         const std::string wanted = profile_.settings.language;
         if (localization_.setLanguage(wanted)) {
-            return;
+            return true;
         }
-        std::string selected;
-        if (hasEnglish) {
-            selected = "en";
-        } else if (hasRussian) {
-            selected = "ru";
-        }
-        if (selected.empty()) {
-            problems.push_back("The localization table contains no ru or en language.");
-            return;
-        }
-        localization_.setLanguage(selected);
-        profile_.settings.language = selected;
-        problems.push_back("Language '" + wanted + "' is not available; using '"
-            + selected + "'.");
+        localization_.setLanguage("en");
+        profile_.settings.language = "en";
+        Platform::reportError(Platform::Error{ErrorTitle,
+            "Language '" + wanted + "' is not available; using 'en'.", {}}, false);
+        return true;
     }
 
-    bool loadSkin(const NE::ResourceFiles& files, std::string& error)
+    bool loadSkin(const NE::ResourceFiles& files, Platform::Error& error)
     {
         NE::ResourceError failure;
         NE::Texture texture;
         if (!getRenderer().loadTexture(files, "gui/btns.png", texture, failure)) {
-            error = failure.message;
+            error = Platform::Error{ErrorTitle, failure.message, {}};
             return false;
         }
         if (!resources_.atlas.load(texture, files, "gui/gui_atlas.txt", failure)) {
-            error = failure.message;
+            error = Platform::Error{ErrorTitle, failure.message, {}};
             return false;
         }
         if (!resources_.skin.load(resources_.atlas)) {
-            error = "Cannot build the GUI skin from the atlas.";
+            error = Platform::Error{ErrorTitle, "Cannot build the GUI skin from the atlas.", {}};
             return false;
         }
-        resources_.skinReady = true;
         return true;
     }
 
-    bool loadFont(const NE::ResourceFiles& files, std::string& error)
+    bool loadFont(const NE::ResourceFiles& files, Platform::Error& error)
     {
         NE::ResourceError failure;
         if (!getRenderer().loadFont(files, "font/fnt14.fnt", resources_.font, failure)) {
-            error = failure.message;
+            error = Platform::Error{ErrorTitle, failure.message, {}};
             return false;
         }
         return true;
     }
 
-    std::string applySavedVSync(bool& available)
+    void applySavedVSync(bool& available)
     {
         std::string error;
         if (!setVSyncEnabled(profile_.settings.vsync, error)) {
             profile_.settings.vsync = false;
             available = false;
-            return error;
+            Platform::reportError(Platform::Error{ErrorTitle, error, {}}, false);
+            return;
         }
         if (profile_.settings.vsync) {
             available = true;
-            return {};
+            return;
         }
         available = supportsVSync(error);
-        return error;
+        if (!error.empty()) {
+            Platform::reportError(Platform::Error{ErrorTitle, error, {}}, false);
+        }
     }
 
     // Проверяет поддержку VSync, временно включая его: профиль мог сохранить

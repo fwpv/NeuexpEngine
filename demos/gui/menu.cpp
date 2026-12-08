@@ -294,7 +294,6 @@ void Menu::buildSettingsPage()
     images_ = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{310, 30}));
     elements_.checkboxes.push_back(images_);
     elements_.text.push_back(images_);
-    images_->setEnabled(resources_.skinReady);
     subscriptions_.push_back(images_->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft_.images = event.checked;
         applyStyle();
@@ -303,7 +302,6 @@ void Menu::buildSettingsPage()
     font_ = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{310, 30}));
     elements_.checkboxes.push_back(font_);
     elements_.text.push_back(font_);
-    font_->setEnabled(resources_.font.isValid());
     subscriptions_.push_back(font_->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft_.bitmapText = event.checked;
         applyStyle();
@@ -377,7 +375,7 @@ void Menu::buildPausePage()
 
 void Menu::applyStyle()
 {
-    textFiltering_->setEnabled(draft_.bitmapText && resources_.font.isValid());
+    textFiltering_->setEnabled(draft_.bitmapText);
     GuiDemo::applyStyle(resources_, draft_, elements_);
 }
 

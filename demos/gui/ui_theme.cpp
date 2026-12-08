@@ -72,7 +72,7 @@ void applyStyle(const UiResources& resources, const Settings& settings, const Ui
     for (const auto& element : elements.text) {
         resetStyle(element->style(), settings, resources.font);
     }
-    if (!settings.images || !resources.skinReady) {
+    if (!settings.images) {
         return;
     }
     for (const auto& button : elements.buttons) {

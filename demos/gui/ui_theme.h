@@ -35,7 +35,6 @@ struct UiResources
     NE::TextureAtlas atlas;
     Skin skin;
     NE::BitmapFont font;
-    bool skinReady = false;
 };
 
 // Элементы меню или HUD, которым применяется общий стиль.
