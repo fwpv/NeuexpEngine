@@ -65,7 +65,7 @@ private:
         bool vsyncAvailable = false;
         applySavedVSync(vsyncAvailable);
         if (!startupProblem_.empty()) {
-            Platform::reportError(Platform::Error{ErrorTitle, startupProblem_, {}}, false);
+            std::cerr << startupProblem_ << '\n';
         }
 
         menu_ = std::make_unique<GuiDemo::Menu>(profile_.settings, profile_.controls, resources_,
@@ -202,8 +202,7 @@ private:
         }
         localization_.setLanguage("en");
         profile_.settings.language = "en";
-        Platform::reportError(Platform::Error{ErrorTitle,
-            "Language '" + wanted + "' is not available; using 'en'.", {}}, false);
+        std::cerr << "Language '" << wanted << "' is not available; using 'en'." << '\n';
         return true;
     }
 
@@ -242,7 +241,7 @@ private:
         if (!setVSyncEnabled(profile_.settings.vsync, error)) {
             profile_.settings.vsync = false;
             available = false;
-            Platform::reportError(Platform::Error{ErrorTitle, error, {}}, false);
+            std::cerr << error << '\n';
             return;
         }
         if (profile_.settings.vsync) {
@@ -251,7 +250,7 @@ private:
         }
         available = supportsVSync(error);
         if (!error.empty()) {
-            Platform::reportError(Platform::Error{ErrorTitle, error, {}}, false);
+            std::cerr << error << '\n';
         }
     }
 
