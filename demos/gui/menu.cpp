@@ -514,10 +514,12 @@ void Menu::assignKey(NE::Key key)
     if (key == NE::Key::Unknown) {
         return;
     }
-    NE::Key* target = captureAction_ == CaptureAction::ResetFlight
-        ? &draftControls_.resetFlight : &draftControls_.orbit;
-    const NE::Key other = captureAction_ == CaptureAction::ResetFlight
-        ? draftControls_.orbit : draftControls_.resetFlight;
+    NE::Key* target = &draftControls_.orbit;
+    NE::Key other = draftControls_.resetFlight;
+    if (captureAction_ == CaptureAction::ResetFlight) {
+        target = &draftControls_.resetFlight;
+        other = draftControls_.orbit;
+    }
     if (key == other) {
         callbacks_.showMessage(localization_.text(textKey(UiText::SettingsKeyConflict)));
         return;
