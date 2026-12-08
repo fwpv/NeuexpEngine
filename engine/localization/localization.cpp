@@ -1,7 +1,6 @@
 #include "localization.h"
 #include "detail/text_format.h"
 
-#include <charconv>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
@@ -19,24 +18,11 @@ namespace NeuexpEngine
 namespace
 {
 constexpr char HeaderName[] = "neuexp-lang";
-
-StorageError invalidFormat(int line, const std::string& message)
-{
-    return {StorageErrorCode::InvalidFormat,
-        "Line " + std::to_string(line) + ": " + message};
-}
 }
 
 bool Localization::parseTable(std::string_view text, std::map<std::string, Table>& result,
     StorageError& error)
 {
-    if (text.size() >= 3
-        && static_cast<unsigned char>(text[0]) == 0xEF
-        && static_cast<unsigned char>(text[1]) == 0xBB
-        && static_cast<unsigned char>(text[2]) == 0xBF) {
-        text.remove_prefix(3);
-    }
-
     std::map<std::string, Table> candidate;
     std::set<std::string> sections;
     std::set<std::string> keys;
@@ -45,50 +31,18 @@ bool Localization::parseTable(std::string_view text, std::map<std::string, Table
     std::size_t currentTranslations = 0;
     bool hasHeader = false;
     bool hasSection = false;
-    std::size_t start = 0;
+    Detail::LineReader lines(text);
+    std::string_view raw;
     int lineNumber = 0;
-    while (start < text.size()) {
+    while (lines.next(raw)) {
         ++lineNumber;
-        std::size_t end = start;
-        while (end < text.size() && text[end] != '\n' && text[end] != '\r') {
-            ++end;
-        }
-        const std::string_view raw = text.substr(start, end - start);
-        if (end < text.size()) {
-            if (text[end] == '\r' && end + 1 < text.size() && text[end + 1] == '\n') {
-                end += 2;
-            } else {
-                ++end;
-            }
-        }
-        start = end;
-
         const std::string_view line = Detail::trim(raw);
         if (line.empty() || line.front() == '#') {
             continue;
         }
 
         if (!hasHeader) {
-            const std::size_t space = line.find_first_of(" \t");
-            if (space == std::string_view::npos || line.substr(0, space) != HeaderName) {
-                error = invalidFormat(lineNumber,
-                    "expected the 'neuexp-lang <version>' header.");
-                return false;
-            }
-            const std::string_view versionText = Detail::trim(line.substr(space));
-            unsigned int version = 0;
-            const auto conversion = std::from_chars(versionText.data(),
-                versionText.data() + versionText.size(), version);
-            if (versionText.empty() || conversion.ec != std::errc()
-                || conversion.ptr != versionText.data() + versionText.size()) {
-                error = invalidFormat(lineNumber, "invalid format version.");
-                return false;
-            }
-            if (version != static_cast<unsigned int>(FormatVersion)) {
-                error = {StorageErrorCode::UnsupportedVersion,
-                    "Line " + std::to_string(lineNumber) + ": unsupported format version "
-                        + std::to_string(version) + "; expected "
-                        + std::to_string(FormatVersion) + "."};
+            if (!Detail::parseHeader(line, HeaderName, FormatVersion, lineNumber, error)) {
                 return false;
             }
             hasHeader = true;
@@ -97,16 +51,16 @@ bool Localization::parseTable(std::string_view text, std::map<std::string, Table
 
         if (line.front() == '[') {
             if (line.size() < 3 || line.back() != ']') {
-                error = invalidFormat(lineNumber, "invalid section header.");
+                error = invalidFormatError(lineNumber, "invalid section header.");
                 return false;
             }
             const std::string_view name = line.substr(1, line.size() - 2);
             if (!Detail::validName(name)) {
-                error = invalidFormat(lineNumber, "invalid section name.");
+                error = invalidFormatError(lineNumber, "invalid section name.");
                 return false;
             }
             if (!currentKey.empty() && currentTranslations == 0) {
-                error = invalidFormat(lineNumber,
+                error = invalidFormatError(lineNumber,
                     "key '" + currentKey + "' has no translations.");
                 return false;
             }
@@ -114,7 +68,7 @@ bool Localization::parseTable(std::string_view text, std::map<std::string, Table
             currentTranslations = 0;
             std::string section(name);
             if (!sections.insert(section).second) {
-                error = invalidFormat(lineNumber, "duplicate section: " + section + ".");
+                error = invalidFormatError(lineNumber, "duplicate section: " + section + ".");
                 return false;
             }
             currentSection = std::move(section);
@@ -125,28 +79,29 @@ bool Localization::parseTable(std::string_view text, std::map<std::string, Table
         const std::size_t equals = line.find('=');
         if (equals != std::string_view::npos) {
             if (!hasSection) {
-                error = invalidFormat(lineNumber, "a translation appears before the first section.");
+                error = invalidFormatError(lineNumber,
+                    "a translation appears before the first section.");
                 return false;
             }
             if (currentKey.empty()) {
-                error = invalidFormat(lineNumber, "a translation appears before a key.");
+                error = invalidFormatError(lineNumber, "a translation appears before a key.");
                 return false;
             }
             const std::string_view code = Detail::trim(line.substr(0, equals));
             const std::string_view valueText = Detail::trim(line.substr(equals + 1));
             if (!Detail::validName(code)) {
-                error = invalidFormat(lineNumber, "invalid language code.");
+                error = invalidFormatError(lineNumber, "invalid language code.");
                 return false;
             }
             std::string value;
             if (!Detail::parseQuotedString(valueText, value)) {
-                error = invalidFormat(lineNumber,
+                error = invalidFormatError(lineNumber,
                     "invalid text for language " + std::string(code) + ".");
                 return false;
             }
             Table& table = candidate[std::string(code)];
             if (table.find(currentKey) != table.end()) {
-                error = invalidFormat(lineNumber, "duplicate translation for language "
+                error = invalidFormatError(lineNumber, "duplicate translation for language "
                     + std::string(code) + " in key '" + currentKey + "'.");
                 return false;
             }
@@ -156,22 +111,22 @@ bool Localization::parseTable(std::string_view text, std::map<std::string, Table
         }
 
         if (!hasSection) {
-            error = invalidFormat(lineNumber, "a key appears before the first section.");
+            error = invalidFormatError(lineNumber, "a key appears before the first section.");
             return false;
         }
         if (!currentKey.empty() && currentTranslations == 0) {
-            error = invalidFormat(lineNumber, "key '" + currentKey + "' has no translations.");
+            error = invalidFormatError(lineNumber, "key '" + currentKey + "' has no translations.");
             return false;
         }
         if (!Detail::validName(line)) {
-            error = invalidFormat(lineNumber, "invalid key: " + std::string(line) + ".");
+            error = invalidFormatError(lineNumber, "invalid key: " + std::string(line) + ".");
             return false;
         }
         std::string fullKey = currentSection;
         fullKey += '.';
         fullKey += line;
         if (!keys.insert(fullKey).second) {
-            error = invalidFormat(lineNumber, "duplicate key: " + fullKey + ".");
+            error = invalidFormatError(lineNumber, "duplicate key: " + fullKey + ".");
             return false;
         }
         currentKey = std::move(fullKey);
@@ -179,11 +134,11 @@ bool Localization::parseTable(std::string_view text, std::map<std::string, Table
     }
 
     if (!hasHeader) {
-        error = invalidFormat(lineNumber + 1, "missing the 'neuexp-lang <version>' header.");
+        error = invalidFormatError(lineNumber + 1, "missing the 'neuexp-lang <version>' header.");
         return false;
     }
     if (!currentKey.empty() && currentTranslations == 0) {
-        error = invalidFormat(lineNumber, "key '" + currentKey + "' has no translations.");
+        error = invalidFormatError(lineNumber, "key '" + currentKey + "' has no translations.");
         return false;
     }
     result = std::move(candidate);
@@ -259,17 +214,6 @@ bool Localization::load(const std::filesystem::path& path, StorageError& error)
 bool Localization::hasLanguage(std::string_view code) const
 {
     return languages.find(std::string(code)) != languages.end();
-}
-
-bool Localization::hasKey(std::string_view key) const
-{
-    const std::string name(key);
-    for (const auto& entry : languages) {
-        if (entry.second.find(name) != entry.second.end()) {
-            return true;
-        }
-    }
-    return false;
 }
 
 bool Localization::setLanguage(std::string_view code)

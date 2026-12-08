@@ -16,22 +16,25 @@
 
 namespace GuiDemo
 {
-// Действия меню; все обработчики заполняет приложение.
+// Действия меню; все обработчики заполняет приложение, оно же хранит
+// применённые настройки и отвечает за их сохранение.
 struct MenuCallbacks
 {
     std::function<void()> startGame;
     std::function<void()> resumeGame;
     std::function<void()> goToMainMenu;
     std::function<void()> exitApplication;
-    std::function<void()> settingsApplied;
-    std::function<bool(bool, std::string&)> setVSync;
-    std::function<bool(const Settings&, const Controls&, std::string&)> saveProfile;
+    // Применяет настройки и управление: включает VSync, сохраняет профиль
+    // и передаёт значения сцене. При ошибке ничего не меняет.
+    std::function<bool(const Settings&, const Controls&, std::string&)> applyProfile;
+    // Немедленно переключает язык и сохраняет выбор; при ошибке откатывает его.
     std::function<bool(const std::string&, std::string&)> setLanguage;
     std::function<void(const std::string&)> showMessage;
 };
 
-// Экраны меню, настроек и паузы. Класс владеет своим GUI-контекстом
-// и сообщает приложению о действиях пользователя через MenuCallbacks.
+// Экраны меню, настроек и паузы. Класс владеет своим GUI-контекстом,
+// ведёт черновик настроек и сообщает приложению о действиях пользователя
+// через MenuCallbacks.
 class Menu
 {
 public:
@@ -88,6 +91,9 @@ private:
     void buildMainMenu();
     void buildSettingsPage();
     void buildPausePage();
+    // Строка настройки: подпись, кнопки «-»/«+» и значение между ними.
+    void buildValueRow(const std::shared_ptr<UI::Container>& panel, std::string titleKey,
+        std::shared_ptr<UI::NumericIndicator>& value, const std::function<void(float)>& change);
     void applyStyle();
     void openSettings();
     void closeSettings();
@@ -103,10 +109,14 @@ private:
 
     std::shared_ptr<UI::Label> makeLabel(const std::shared_ptr<UI::Container>& parent,
         const UI::Placement& placement, std::string key);
+    // Кнопка с подписью из таблицы переводов.
     std::shared_ptr<UI::Button> makeButton(const std::shared_ptr<UI::Container>& parent,
-        const UI::Placement& placement, std::string key);
+        const UI::Placement& placement, std::string key, std::function<void()> onClick);
+    // Кнопка с постоянной подписью, не зависящей от языка («-», «+»).
+    std::shared_ptr<UI::Button> makeSymbolButton(const std::shared_ptr<UI::Container>& parent,
+        const UI::Placement& placement, std::string text, std::function<void()> onClick);
     std::shared_ptr<UI::Checkbox> makeCheckbox(const std::shared_ptr<UI::Container>& parent,
-        const UI::Placement& placement, std::string key);
+        const UI::Placement& placement, std::string key, std::function<void(bool)> onChanged);
 
     std::shared_ptr<UI::Container> panel(const std::shared_ptr<UI::Screen>& page,
         NE::Size2 designSize);

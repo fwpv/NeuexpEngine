@@ -182,7 +182,6 @@ bool keyFromName(std::string_view name, Key& key)
     return false;
 }
 
-
 void InputState::beginFrame()
 {
     for (auto& state : keys) {

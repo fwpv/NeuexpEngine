@@ -1,5 +1,6 @@
 #include "scene.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -19,10 +20,11 @@ constexpr NE::Color SatelliteColor{0.25F, 0.8F, 0.65F, 1};
 constexpr NE::Color ResetButtonColor{0.2F, 0.65F, 0.4F, 1};
 
 GameScene::GameScene(const UiResources& resources, const NE::Localization& localization,
-    std::function<void()> pauseRequested)
+    std::function<void()> pauseRequested, double recordTime)
     : resources_(resources)
     , localization_(localization)
     , pauseRequested_(std::move(pauseRequested))
+    , bestTime_(recordTime)
 {
 }
 
@@ -30,7 +32,7 @@ void GameScene::build()
 {
     screen_ = std::make_shared<UI::Screen>();
 
-    auto hud = screen_->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 170}));
+    auto hud = screen_->addContainer(UI::Placement::horizontalCenter(NE::Size2{320, 230}));
     hud->layout() = UI::Layout{UI::Flow::Column, HudPadding, HudSpacing, UI::Align::Start};
     hud->setBackgroundVisible(true);
     hud->setPointerPolicy(UI::PointerPolicy::Block);
@@ -42,6 +44,15 @@ void GameScene::build()
     counter_ = hud->addNumericIndicator(
         UI::Placement::horizontalCenter(NE::Size2{280, 26}));
     elements_.text.push_back(counter_);
+
+    recordLabel_ = hud->addLabel(
+        UI::Placement::horizontalCenter(NE::Size2{280, 24}));
+    elements_.text.push_back(recordLabel_);
+
+    recordValue_ = hud->addNumericIndicator(
+        UI::Placement::horizontalCenter(NE::Size2{280, 26}));
+    elements_.text.push_back(recordValue_);
+    recordValue_->setValue(bestTime_, 1);
 
     progress_ = hud->addProgressBar(
         UI::Placement::horizontalCenter(NE::Size2{280, 18}));
@@ -97,6 +108,7 @@ void GameScene::retranslate()
 {
     flightTimeLabel_->setText(localization_.text("game.flightTime"));
     pauseButton_->setText(localization_.text("game.pause"));
+    recordLabel_->setText(localization_.text("game.record"));
     resetLabel_->setText(localization_.text("game.reset"));
     orbitLabel_->setText(localization_.text("game.orbit"));
 }
@@ -111,6 +123,12 @@ void GameScene::update(float deltaTime)
     elapsed_ += deltaTime;
     counter_->setValue(elapsed_, 1);
     progress_->setValue(std::fmod(elapsed_, FlightCycleSeconds) / FlightCycleSeconds);
+
+    const double reached = static_cast<double>(elapsed_);
+    if (reached > bestTime_) {
+        bestTime_ = reached;
+        recordValue_->setValue(bestTime_, 1);
+    }
 }
 
 bool GameScene::handle(const NE::Event& event)
@@ -154,6 +172,11 @@ void GameScene::applySettings(const Settings& settings, const Controls& controls
     spinSpeed_ = settings.spinSpeed;
     controls_ = controls;
     GuiDemo::applyStyle(resources_, settings, elements_);
+}
+
+double GameScene::bestTime() const
+{
+    return bestTime_;
 }
 
 void GameScene::drawOrbit(NE::Renderer2D& renderer) const

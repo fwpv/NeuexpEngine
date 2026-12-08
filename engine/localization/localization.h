@@ -28,7 +28,6 @@ public:
     bool load(const std::filesystem::path& path, StorageError& error);
 
     bool hasLanguage(std::string_view code) const;
-    bool hasKey(std::string_view key) const;
     // false — язык отсутствует в загруженной таблице; выбор не меняется.
     bool setLanguage(std::string_view code);
     bool setFallbackLanguage(std::string_view code);

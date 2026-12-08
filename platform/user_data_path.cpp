@@ -1,4 +1,5 @@
 #include "storage/user_data.h"
+#include "detail/text_format.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -16,22 +17,6 @@ namespace NeuexpEngine
 {
 namespace
 {
-bool validApplicationName(std::string_view application)
-{
-    if (application.empty()) {
-        return false;
-    }
-    for (const char symbol : application) {
-        const bool letter = (symbol >= 'A' && symbol <= 'Z')
-            || (symbol >= 'a' && symbol <= 'z');
-        const bool digit = symbol >= '0' && symbol <= '9';
-        if (!letter && !digit && symbol != '_' && symbol != '-') {
-            return false;
-        }
-    }
-    return true;
-}
-
 #ifdef _WIN32
 bool roamingApplicationData(std::filesystem::path& result, StorageError& error)
 {
@@ -67,7 +52,7 @@ bool environmentValue(const char* name, std::string& result)
 bool userDataDirectory(std::string_view application, std::filesystem::path& result,
     StorageError& error)
 {
-    if (!validApplicationName(application)) {
+    if (!Detail::validName(application)) {
         error = {StorageErrorCode::InvalidPath,
             "The application name must contain only ASCII letters, digits, '_' and '-'."};
         return false;

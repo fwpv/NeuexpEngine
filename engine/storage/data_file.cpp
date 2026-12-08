@@ -20,12 +20,6 @@ namespace
 {
 constexpr char HeaderName[] = "neuexp-data";
 
-StorageError invalidFormat(int line, const std::string& message)
-{
-    return {StorageErrorCode::InvalidFormat,
-        "Line " + std::to_string(line) + ": " + message};
-}
-
 // std::to_chars даёт кратчайшее представление, которое читается обратно без потери значения.
 std::string formatNumber(double value)
 {
@@ -126,61 +120,22 @@ bool DataFile::parseValue(std::string_view text, Value& result)
 
 bool DataFile::parseDocument(std::string_view text, Document& result, StorageError& error)
 {
-    if (text.size() >= 3
-        && static_cast<unsigned char>(text[0]) == 0xEF
-        && static_cast<unsigned char>(text[1]) == 0xBB
-        && static_cast<unsigned char>(text[2]) == 0xBF) {
-        text.remove_prefix(3);
-    }
-
     Document document;
     std::string currentSection;
     bool hasSection = false;
     bool hasHeader = false;
-    std::size_t start = 0;
+    Detail::LineReader lines(text);
+    std::string_view raw;
     int lineNumber = 0;
-    while (start < text.size()) {
+    while (lines.next(raw)) {
         ++lineNumber;
-        std::size_t end = start;
-        while (end < text.size() && text[end] != '\n' && text[end] != '\r') {
-            ++end;
-        }
-        const std::string_view raw = text.substr(start, end - start);
-        if (end < text.size()) {
-            if (text[end] == '\r' && end + 1 < text.size() && text[end + 1] == '\n') {
-                end += 2;
-            } else {
-                ++end;
-            }
-        }
-        start = end;
-
         const std::string_view line = Detail::trim(raw);
         if (line.empty()) {
             continue;
         }
 
         if (!hasHeader) {
-            const std::size_t space = line.find_first_of(" \t");
-            if (space == std::string_view::npos || line.substr(0, space) != HeaderName) {
-                error = invalidFormat(lineNumber,
-                    "expected the 'neuexp-data <version>' header.");
-                return false;
-            }
-            const std::string_view versionText = Detail::trim(line.substr(space));
-            unsigned int version = 0;
-            const auto conversion = std::from_chars(versionText.data(),
-                versionText.data() + versionText.size(), version);
-            if (versionText.empty() || conversion.ec != std::errc()
-                || conversion.ptr != versionText.data() + versionText.size()) {
-                error = invalidFormat(lineNumber, "invalid format version.");
-                return false;
-            }
-            if (version != static_cast<unsigned int>(FormatVersion)) {
-                error = {StorageErrorCode::UnsupportedVersion,
-                    "Line " + std::to_string(lineNumber) + ": unsupported format version "
-                        + std::to_string(version) + "; expected "
-                        + std::to_string(FormatVersion) + "."};
+            if (!Detail::parseHeader(line, HeaderName, FormatVersion, lineNumber, error)) {
                 return false;
             }
             hasHeader = true;
@@ -189,17 +144,17 @@ bool DataFile::parseDocument(std::string_view text, Document& result, StorageErr
 
         if (line.front() == '[') {
             if (line.size() < 3 || line.back() != ']') {
-                error = invalidFormat(lineNumber, "invalid section header.");
+                error = invalidFormatError(lineNumber, "invalid section header.");
                 return false;
             }
             const std::string_view name = line.substr(1, line.size() - 2);
             if (!Detail::validName(name)) {
-                error = invalidFormat(lineNumber, "invalid section name.");
+                error = invalidFormatError(lineNumber, "invalid section name.");
                 return false;
             }
             currentSection = std::string(name);
             if (document.find(currentSection) != document.end()) {
-                error = invalidFormat(lineNumber, "duplicate section: " + currentSection + ".");
+                error = invalidFormatError(lineNumber, "duplicate section: " + currentSection + ".");
                 return false;
             }
             document.emplace(currentSection, Section{});
@@ -208,36 +163,37 @@ bool DataFile::parseDocument(std::string_view text, Document& result, StorageErr
         }
 
         if (!hasSection) {
-            error = invalidFormat(lineNumber, "a value appears before the first section.");
+            error = invalidFormatError(lineNumber, "a value appears before the first section.");
             return false;
         }
         const std::size_t equals = line.find('=');
         if (equals == std::string_view::npos) {
-            error = invalidFormat(lineNumber, "expected 'key = value'.");
+            error = invalidFormatError(lineNumber, "expected 'key = value'.");
             return false;
         }
         const std::string_view key = Detail::trim(line.substr(0, equals));
         const std::string_view valueText = Detail::trim(line.substr(equals + 1));
         if (!Detail::validName(key)) {
-            error = invalidFormat(lineNumber, "invalid key.");
+            error = invalidFormatError(lineNumber, "invalid key.");
             return false;
         }
         const auto sectionIt = document.find(currentSection);
         Section& entries = sectionIt->second;
         if (entries.find(std::string(key)) != entries.end()) {
-            error = invalidFormat(lineNumber, "duplicate key: " + std::string(key) + ".");
+            error = invalidFormatError(lineNumber, "duplicate key: " + std::string(key) + ".");
             return false;
         }
         Value value;
         if (!parseValue(valueText, value)) {
-            error = invalidFormat(lineNumber, "invalid value for key " + std::string(key) + ".");
+            error = invalidFormatError(lineNumber,
+                "invalid value for key " + std::string(key) + ".");
             return false;
         }
         entries.emplace(std::string(key), std::move(value));
     }
 
     if (!hasHeader) {
-        error = invalidFormat(lineNumber + 1, "missing the 'neuexp-data <version>' header.");
+        error = invalidFormatError(lineNumber + 1, "missing the 'neuexp-data <version>' header.");
         return false;
     }
     result = std::move(document);

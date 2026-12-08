@@ -22,8 +22,10 @@ namespace GuiDemo
 class GameScene
 {
 public:
+    // recordTime — сохранённый рекорд времени полёта: сцена показывает его,
+    // пока текущий полёт его не превысит.
     GameScene(const UiResources& resources, const NE::Localization& localization,
-        std::function<void()> pauseRequested);
+        std::function<void()> pauseRequested, double recordTime);
 
     void build();
     void reset();
@@ -35,6 +37,8 @@ public:
     void applySettings(const Settings& settings, const Controls& controls);
     // Обновляет подписи HUD без пересоздания элементов.
     void retranslate();
+    // Лучшее время полёта; приложение сохраняет его в профиле.
+    double bestTime() const;
 
 private:
     void drawOrbit(NE::Renderer2D& renderer) const;
@@ -47,6 +51,8 @@ private:
     std::shared_ptr<UI::Screen> screen_;
     std::shared_ptr<UI::Label> flightTimeLabel_;
     std::shared_ptr<UI::NumericIndicator> counter_;
+    std::shared_ptr<UI::Label> recordLabel_;
+    std::shared_ptr<UI::NumericIndicator> recordValue_;
     std::shared_ptr<UI::ProgressBar> progress_;
     std::shared_ptr<UI::Button> pauseButton_;
     std::shared_ptr<UI::Label> resetLabel_;
@@ -57,6 +63,7 @@ private:
 
     NE::UiView view_;
     Controls controls_;
+    double bestTime_ = 0;
     float elapsed_ = 0;
     float spinSpeed_ = 1;
     bool showOrbit_ = true;

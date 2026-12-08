@@ -54,6 +54,7 @@ void appendProblem(std::string& problem, const std::string& message)
 // Приложение связывает окно, меню и игровую сцену:
 // выбирает активный экран, передаёт ему ввод,
 // обновление и отрисовку, а общие ресурсы загружает один раз.
+// Здесь же хранится профиль: меню и сцена только сообщают о действиях.
 class GuiDemoApplication final : public NE::Application
 {
 public:
@@ -72,29 +73,24 @@ private:
         if (!initializeRenderer(error)) {
             return false;
         }
-        const std::string resourcesProblem = loadResources();
+        std::string problem = loadResources();
         bool vsyncAvailable = false;
-        const std::string vsyncProblem = applySavedVSync(vsyncAvailable);
+        appendProblem(problem, applySavedVSync(vsyncAvailable));
+        appendProblem(problem, startupProblem_);
 
         menu_ = std::make_unique<GuiDemo::Menu>(profile_.settings, profile_.controls, resources_,
             localization_, vsyncAvailable, makeMenuCallbacks());
         menu_->build();
         scene_ = std::make_unique<GuiDemo::GameScene>(resources_, localization_,
-            [this] { pauseGame(); });
+            [this] { pauseGame(); }, profile_.bestFlightTime);
         scene_->build();
         scene_->applySettings(profile_.settings, profile_.controls);
         buildStatusBar();
         mode_ = Mode::Menu;
         menu_->showMain();
 
-        if (!resourcesProblem.empty()) {
-            showMessage(resourcesProblem);
-        }
-        if (!vsyncProblem.empty()) {
-            showMessage(vsyncProblem);
-        }
-        if (!startupProblem_.empty()) {
-            showMessage(startupProblem_);
+        if (!problem.empty()) {
+            showMessage(problem);
         }
         ready_ = true;
         return true;
@@ -139,21 +135,19 @@ private:
             const bool withHud = mode_ == Mode::Playing || !menu_->settingsOpen();
             drawn = scene_->draw(renderer, withHud, failure);
         }
-        if (drawn && mode_ == Mode::Paused) {
+        // Статусная строка входит в затемнение паузы, поэтому в меню она
+        // рисуется поверх меню, а на паузе — до затемнения.
+        if (drawn && mode_ != Mode::Menu) {
             drawn = statusGui_.draw(renderer, failure);
-            if (drawn) {
-                drawPauseShade(renderer, frame);
-            }
-            if (drawn) {
-                drawn = menu_->draw(renderer, failure);
-            }
-        } else {
-            if (drawn && mode_ != Mode::Playing) {
-                drawn = menu_->draw(renderer, failure);
-            }
-            if (drawn) {
-                drawn = statusGui_.draw(renderer, failure);
-            }
+        }
+        if (drawn && mode_ == Mode::Paused) {
+            drawPauseShade(renderer);
+        }
+        if (drawn && mode_ != Mode::Playing) {
+            drawn = menu_->draw(renderer, failure);
+        }
+        if (drawn && mode_ == Mode::Menu) {
+            drawn = statusGui_.draw(renderer, failure);
         }
         const bool finished = endFrame(error);
         if (!drawn) {
@@ -162,41 +156,16 @@ private:
         return drawn && finished;
     }
 
-    // Затемняет сцену и HUD под меню паузы; само меню рисуется после слоя.
-    void drawPauseShade(NE::Renderer2D& renderer, const NE::FrameInfo& frame) const
-    {
-        NE::UiCanvas canvas;
-        NE::UiView view;
-        NE::UiError error = NE::UiError::None;
-        const NE::Viewport viewport{0, 0, frame.window.width, frame.window.height};
-        if (!canvas.createView(viewport, view, error)) {
-            return;
-        }
-        renderer.setUiView(view);
-        renderer.drawRectangle(NE::Rect{0, 0, view.size.width, view.size.height}, PauseShadeColor);
-    }
-
     bool onStop(Platform::Error& error) override
     {
         if (!ready_ || !profileWritable_ || profilePath_.empty()) {
             return true;
         }
-        Platform::WindowState window;
-        if (!Platform::getWindowState(window, error)) {
-            return false;
-        }
-        GuiDemo::Profile candidate = profile_;
-        if (window.width >= GuiDemo::MinimumWindowWidth
-            && window.height >= GuiDemo::MinimumWindowHeight) {
-            candidate.window.width = window.width;
-            candidate.window.height = window.height;
-        }
         std::string message;
-        if (!GuiDemo::saveProfile(profilePath_, candidate, message)) {
+        if (!storeProfile(profile_, message)) {
             error = Platform::Error{ErrorTitle, message, {}};
             return false;
         }
-        profile_ = std::move(candidate);
         return true;
     }
 
@@ -308,32 +277,51 @@ private:
 
     std::string applySavedVSync(bool& available)
     {
-        Platform::Error failure;
-        const NE::FrameRateMode wanted = profile_.settings.vsync
-            ? NE::FrameRateMode::VSync : NE::FrameRateMode::Limit;
-        if (!setFrameRateMode(wanted, failure)) {
-            available = false;
+        std::string error;
+        if (!setVSyncEnabled(profile_.settings.vsync, error)) {
             profile_.settings.vsync = false;
-            return failure.message;
+            available = false;
+            return error;
         }
         if (profile_.settings.vsync) {
-            available = frameRateMode() == NE::FrameRateMode::VSync;
-            if (!available) {
-                profile_.settings.vsync = false;
-                return "VSync is unavailable.";
-            }
+            available = true;
             return {};
         }
-        // Проверяем поддержку, чтобы чекбокс оставался доступным для включения.
-        Platform::Error probeError;
-        const bool supported = setFrameRateMode(NE::FrameRateMode::VSync, probeError)
-            && frameRateMode() == NE::FrameRateMode::VSync;
-        if (supported) {
-            Platform::Error restoreError;
-            setFrameRateMode(NE::FrameRateMode::Limit, restoreError);
+        available = supportsVSync(error);
+        return error;
+    }
+
+    // Проверяет поддержку VSync, временно включая его: профиль мог сохранить
+    // выключенный режим, а чекбокс должен оставаться доступным.
+    bool supportsVSync(std::string& error)
+    {
+        Platform::Error failure;
+        if (!setFrameRateMode(NE::FrameRateMode::VSync, failure)
+            || frameRateMode() != NE::FrameRateMode::VSync) {
+            return false;
         }
-        available = supported;
-        return {};
+        Platform::Error restoreError;
+        if (!setFrameRateMode(NE::FrameRateMode::Limit, restoreError)) {
+            error = restoreError.message;
+            return false;
+        }
+        return true;
+    }
+
+    bool setVSyncEnabled(bool enabled, std::string& error)
+    {
+        Platform::Error failure;
+        const NE::FrameRateMode mode = enabled
+            ? NE::FrameRateMode::VSync : NE::FrameRateMode::Limit;
+        if (!setFrameRateMode(mode, failure)) {
+            error = failure.message;
+            return false;
+        }
+        if (enabled && frameRateMode() != NE::FrameRateMode::VSync) {
+            error = "VSync is unavailable.";
+            return false;
+        }
+        return true;
     }
 
     GuiDemo::MenuCallbacks makeMenuCallbacks()
@@ -343,26 +331,9 @@ private:
         callbacks.resumeGame = [this] { resumeGame(); };
         callbacks.goToMainMenu = [this] { goToMainMenu(); };
         callbacks.exitApplication = [this] { requestExit(); };
-        callbacks.settingsApplied = [this] {
-            scene_->applySettings(profile_.settings, profile_.controls);
-        };
-        callbacks.setVSync = [this](bool enabled, std::string& error) {
-            Platform::Error failure;
-            const NE::FrameRateMode mode = enabled
-                ? NE::FrameRateMode::VSync : NE::FrameRateMode::Limit;
-            if (!setFrameRateMode(mode, failure)) {
-                error = failure.message;
-                return false;
-            }
-            if (enabled && frameRateMode() != NE::FrameRateMode::VSync) {
-                error = "VSync is unavailable.";
-                return false;
-            }
-            return true;
-        };
-        callbacks.saveProfile = [this](const GuiDemo::Settings& settings,
+        callbacks.applyProfile = [this](const GuiDemo::Settings& settings,
             const GuiDemo::Controls& controls, std::string& error) {
-            return applyAndSaveSettings(settings, controls, error);
+            return applyProfile(settings, controls, error);
         };
         callbacks.setLanguage = [this](const std::string& code, std::string& error) {
             return changeLanguage(code, error);
@@ -371,8 +342,36 @@ private:
         return callbacks;
     }
 
-    bool saveProfileCandidate(GuiDemo::Profile candidate, std::string& error)
+    // Применяет настройки целиком: VSync, профиль и сцена. При ошибке
+    // сохранения возвращает включённый режим кадров к прежнему значению.
+    bool applyProfile(const GuiDemo::Settings& settings, const GuiDemo::Controls& controls,
+        std::string& error)
     {
+        const bool vsyncChanged = settings.vsync != profile_.settings.vsync;
+        if (vsyncChanged && !setVSyncEnabled(settings.vsync, error)) {
+            return false;
+        }
+        GuiDemo::Profile candidate = profile_;
+        candidate.settings = settings;
+        candidate.controls = controls;
+        if (!storeProfile(std::move(candidate), error)) {
+            if (vsyncChanged) {
+                std::string rollbackError;
+                if (!setVSyncEnabled(profile_.settings.vsync, rollbackError)) {
+                    error += " / " + rollbackError;
+                }
+            }
+            return false;
+        }
+        scene_->applySettings(profile_.settings, profile_.controls);
+        showMessage(localization_.text("settings.saved") + " / " + profileFileName());
+        return true;
+    }
+
+    // Сохраняет профиль вместе с текущим размером окна и рекордом сцены.
+    bool storeProfile(GuiDemo::Profile candidate, std::string& error)
+    {
+        candidate.bestFlightTime = scene_->bestTime();
         Platform::WindowState window;
         Platform::Error stateError;
         if (!Platform::getWindowState(window, stateError)) {
@@ -392,37 +391,28 @@ private:
         return true;
     }
 
-    bool applyAndSaveSettings(const GuiDemo::Settings& settings,
-        const GuiDemo::Controls& controls, std::string& error)
-    {
-        GuiDemo::Profile candidate = profile_;
-        candidate.settings = settings;
-        candidate.controls = controls;
-        return saveProfileCandidate(std::move(candidate), error);
-    }
-
     bool changeLanguage(const std::string& code, std::string& error)
     {
-        const NE::Localization previousLocalization = localization_;
-        if (!localization_.setLanguage(code)) {
+        if (!localization_.hasLanguage(code)) {
             error = "The selected language is not available.";
             return false;
         }
-        const std::string previous = profile_.settings.language;
+        const NE::Localization previousLocalization = localization_;
+        const std::string previousLanguage = profile_.settings.language;
+        localization_.setLanguage(code);
         profile_.settings.language = code;
-        if (!saveProfileCandidate(profile_, error)) {
-            profile_.settings.language = previous;
+        if (!storeProfile(profile_, error)) {
             localization_ = previousLocalization;
+            profile_.settings.language = previousLanguage;
             return false;
         }
         scene_->retranslate();
-        refreshStatus();
+        showMessage(localization_.text("settings.languageSaved"));
         return true;
     }
 
     void buildStatusBar()
     {
-        // Подпись статусной строки
         status_ = std::make_shared<UI::Label>();
         UI::Placement placement;
         placement.size = NE::Size2{0, StatusBarHeight};
@@ -432,7 +422,6 @@ private:
         status_->setPlacement(placement);
         status_->style().debugPixel = 1;
 
-        // Экран статусной строки
         auto footer = std::make_shared<UI::Screen>();
         footer->add(status_);
         statusGui_.setScreen(footer);
@@ -441,31 +430,11 @@ private:
 
     void refreshStatus()
     {
-        statusHint_ = localization_.text("status.hint") + " / "
-            + std::string(GuiDemo::ProfileFileName);
-        status_->setText(statusMessage_.empty() ? statusHint_ : statusMessage_);
-    }
-
-    bool configure(const NE::FrameInfo& frame, Platform::Error& error)
-    {
-        if (frame.window.minimized) {
-            return true;
+        std::string hint = localization_.text("status.hint");
+        if (!profilePath_.empty()) {
+            hint += " / " + profileFileName();
         }
-        const NE::Viewport viewport{0, 0, frame.window.width, frame.window.height};
-        const float scale = menu_->scale();
-        if (!menu_->setViewport(viewport, scale)) {
-            error = Platform::Error{ErrorTitle, "Cannot configure the menu viewport.", {}};
-            return false;
-        }
-        if (!scene_->setViewport(viewport, scale)) {
-            error = Platform::Error{ErrorTitle, "Cannot configure the scene viewport.", {}};
-            return false;
-        }
-        if (!statusGui_.setViewport(viewport)) {
-            error = Platform::Error{ErrorTitle, "Cannot configure the status bar viewport.", {}};
-            return false;
-        }
-        return true;
+        status_->setText(statusMessage_.empty() ? hint : statusMessage_);
     }
 
     void showMessage(const std::string& text)
@@ -473,6 +442,11 @@ private:
         statusMessage_ = text;
         status_->setText(text);
         std::cerr << text << '\n';
+    }
+
+    std::string profileFileName() const
+    {
+        return profilePath_.filename().u8string();
     }
 
     void startGame()
@@ -502,6 +476,41 @@ private:
         menu_->showMain();
     }
 
+    bool configure(const NE::FrameInfo& frame, Platform::Error& error)
+    {
+        if (frame.window.minimized) {
+            return true;
+        }
+        const NE::Viewport viewport{0, 0, frame.window.width, frame.window.height};
+        const float scale = menu_->scale();
+        if (!menu_->setViewport(viewport, scale)) {
+            error = Platform::Error{ErrorTitle, "Cannot configure the menu viewport.", {}};
+            return false;
+        }
+        if (!scene_->setViewport(viewport, scale)) {
+            error = Platform::Error{ErrorTitle, "Cannot configure the scene viewport.", {}};
+            return false;
+        }
+        if (!statusGui_.setViewport(viewport)) {
+            error = Platform::Error{ErrorTitle, "Cannot configure the status bar viewport.", {}};
+            return false;
+        }
+        NE::UiCanvas canvas;
+        NE::UiError canvasError = NE::UiError::None;
+        if (!canvas.createView(viewport, shadeView_, canvasError)) {
+            error = Platform::Error{ErrorTitle, "Cannot configure the pause shade viewport.", {}};
+            return false;
+        }
+        return true;
+    }
+
+    void drawPauseShade(NE::Renderer2D& renderer) const
+    {
+        renderer.setUiView(shadeView_);
+        renderer.drawRectangle(NE::Rect{0, 0, shadeView_.size.width, shadeView_.size.height},
+            PauseShadeColor);
+    }
+
     GuiDemo::Profile profile_;
     NE::Localization localization_;
     GuiDemo::UiResources resources_;
@@ -513,7 +522,7 @@ private:
     std::unique_ptr<GuiDemo::GameScene> scene_;
     UI::Context statusGui_;
     std::shared_ptr<UI::Label> status_;
-    std::string statusHint_;
+    NE::UiView shadeView_;
     std::string statusMessage_;
     Mode mode_ = Mode::Menu;
 };

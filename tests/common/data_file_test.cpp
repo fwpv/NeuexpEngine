@@ -1,6 +1,6 @@
 #include "storage/data_file.h"
+#include "temp_directory.h"
 
-#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -9,7 +9,6 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <vector>
 
 namespace
@@ -332,41 +331,9 @@ void checkSetters()
         "An empty string was not written.");
 }
 
-class TempDirectory
-{
-public:
-    TempDirectory()
-    {
-        std::error_code code;
-        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-        directory = std::filesystem::current_path()
-            / ("neuexp_data_file_test_" + std::to_string(stamp));
-        std::filesystem::remove_all(directory, code);
-        std::filesystem::create_directories(directory, code);
-        require(!code, "Cannot create the temporary directory: " + code.message());
-    }
-
-    ~TempDirectory()
-    {
-        std::error_code code;
-        std::filesystem::remove_all(directory, code);
-    }
-
-    TempDirectory(const TempDirectory&) = delete;
-    TempDirectory& operator=(const TempDirectory&) = delete;
-
-    const std::filesystem::path& path() const
-    {
-        return directory;
-    }
-
-private:
-    std::filesystem::path directory;
-};
-
 void checkFiles()
 {
-    TempDirectory temporary;
+    TestSupport::TempDirectory temporary("neuexp_data_file_test_");
     StorageError error;
 
     DataFile document;

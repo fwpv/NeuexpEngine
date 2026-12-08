@@ -104,6 +104,9 @@ en
 flightTime
     ru = "ВРЕМЯ ПОЛЁТА"
     en = "FLIGHT TIME"
+record
+    ru = "РЕКОРД"
+    en = "RECORD"
 pause
     ru = "Пауза"
     en = "Pause"
