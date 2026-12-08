@@ -91,9 +91,6 @@ private:
     void buildMainMenu();
     void buildSettingsPage();
     void buildPausePage();
-    // Строка настройки: подпись, кнопки «-»/«+» и значение между ними.
-    void buildValueRow(const std::shared_ptr<UI::Container>& panel, std::string titleKey,
-        std::shared_ptr<UI::NumericIndicator>& value, const std::function<void(float)>& change);
     void applyStyle();
     void openSettings();
     void closeSettings();
@@ -106,17 +103,6 @@ private:
     void beginCapture(CaptureAction action);
     void assignKey(NE::Key key);
     void cancelCapture();
-
-    std::shared_ptr<UI::Label> makeLabel(const std::shared_ptr<UI::Container>& parent,
-        const UI::Placement& placement, std::string key);
-    // Кнопка с подписью из таблицы переводов.
-    std::shared_ptr<UI::Button> makeButton(const std::shared_ptr<UI::Container>& parent,
-        const UI::Placement& placement, std::string key, std::function<void()> onClick);
-    // Кнопка с постоянной подписью, не зависящей от языка («-», «+»).
-    std::shared_ptr<UI::Button> makeSymbolButton(const std::shared_ptr<UI::Container>& parent,
-        const UI::Placement& placement, std::string text, std::function<void()> onClick);
-    std::shared_ptr<UI::Checkbox> makeCheckbox(const std::shared_ptr<UI::Container>& parent,
-        const UI::Placement& placement, std::string key, std::function<void(bool)> onChanged);
 
     std::shared_ptr<UI::Container> panel(const std::shared_ptr<UI::Screen>& page,
         NE::Size2 designSize);

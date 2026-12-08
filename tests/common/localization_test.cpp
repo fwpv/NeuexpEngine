@@ -106,6 +106,10 @@ void checkParsing()
         "A loaded language is missing.");
     require(!localization.hasLanguage("de") && !localization.hasLanguage(""),
         "An unknown language is reported as loaded.");
+    require(localization.hasKey("menu.title") && localization.hasKey("menu.start"),
+        "A loaded key is missing.");
+    require(!localization.hasKey("title") && !localization.hasKey("menu.missing"),
+        "An unknown key is reported as loaded.");
     require(localization.language().empty() && localization.fallbackLanguage().empty(),
         "A fresh table has a selected language.");
 

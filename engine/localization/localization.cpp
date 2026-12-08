@@ -216,6 +216,17 @@ bool Localization::hasLanguage(std::string_view code) const
     return languages.find(std::string(code)) != languages.end();
 }
 
+bool Localization::hasKey(std::string_view key) const
+{
+    const std::string name(key);
+    for (const auto& entry : languages) {
+        if (entry.second.find(name) != entry.second.end()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool Localization::setLanguage(std::string_view code)
 {
     if (!hasLanguage(code)) {
