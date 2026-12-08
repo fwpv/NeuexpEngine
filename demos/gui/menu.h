@@ -104,9 +104,6 @@ private:
     void assignKey(NE::Key key);
     void cancelCapture();
 
-    std::shared_ptr<UI::Container> panel(const std::shared_ptr<UI::Screen>& page,
-        NE::Size2 designSize);
-
     Settings& settings_;
     Controls& controls_;
     const UiResources& resources_;

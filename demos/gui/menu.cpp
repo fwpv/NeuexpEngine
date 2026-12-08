@@ -128,7 +128,17 @@ void Menu::buildMainMenu()
 {
     mainScreen_ = std::make_shared<UI::Screen>();
 
-    auto mainPanel = panel(mainScreen_, NE::Size2{340, 340});
+    const NE::Size2 panelSize{340, 340};
+    auto mainPanel = mainScreen_->addContainer(UI::Placement::horizontalCenter(panelSize));
+    UI::Placement mainPlacement = mainPanel->placement();
+    mainPlacement.vertical = UI::Align::Center;
+    mainPanel->setPlacement(mainPlacement);
+    mainPanel->layout() =
+        UI::Layout{UI::Flow::Column, PanelPadding, PanelSpacing, UI::Align::Center};
+    mainPanel->setBackgroundVisible(true);
+    mainPanel->setScrollable(true);
+    mainPanel->setPointerPolicy(UI::PointerPolicy::Block);
+    panels_.push_back(Panel{mainPanel, panelSize});
 
     auto title = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{310, 34}));
     elements_.text.push_back(title);
@@ -166,7 +176,18 @@ void Menu::buildSettingsPage()
 {
     settingsScreen_ = std::make_shared<UI::Screen>();
 
-    auto settingsPanel = panel(settingsScreen_, NE::Size2{480, 680});
+    const NE::Size2 panelSize{480, 680};
+    auto settingsPanel = settingsScreen_->addContainer(
+        UI::Placement::horizontalCenter(panelSize));
+    UI::Placement settingsPlacement = settingsPanel->placement();
+    settingsPlacement.vertical = UI::Align::Center;
+    settingsPanel->setPlacement(settingsPlacement);
+    settingsPanel->layout() =
+        UI::Layout{UI::Flow::Column, PanelPadding, PanelSpacing, UI::Align::Center};
+    settingsPanel->setBackgroundVisible(true);
+    settingsPanel->setScrollable(true);
+    settingsPanel->setPointerPolicy(UI::PointerPolicy::Block);
+    panels_.push_back(Panel{settingsPanel, panelSize});
 
     auto title = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 32}));
     elements_.text.push_back(title);
@@ -351,7 +372,17 @@ void Menu::buildPausePage()
 {
     pauseScreen_ = std::make_shared<UI::Screen>();
 
-    auto pausePanel = panel(pauseScreen_, NE::Size2{340, 320});
+    const NE::Size2 panelSize{340, 320};
+    auto pausePanel = pauseScreen_->addContainer(UI::Placement::horizontalCenter(panelSize));
+    UI::Placement pausePlacement = pausePanel->placement();
+    pausePlacement.vertical = UI::Align::Center;
+    pausePanel->setPlacement(pausePlacement);
+    pausePanel->layout() =
+        UI::Layout{UI::Flow::Column, PanelPadding, PanelSpacing, UI::Align::Center};
+    pausePanel->setBackgroundVisible(true);
+    pausePanel->setScrollable(true);
+    pausePanel->setPointerPolicy(UI::PointerPolicy::Block);
+    panels_.push_back(Panel{pausePanel, panelSize});
 
     auto title = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{310, 30}));
     elements_.text.push_back(title);
@@ -507,20 +538,5 @@ void Menu::cancelCapture()
     captureAction_ = CaptureAction::None;
     updateBindingButtons();
     callbacks_.showMessage(localization_.text("settings.captureCancelled"));
-}
-
-std::shared_ptr<UI::Container> Menu::panel(const std::shared_ptr<UI::Screen>& page,
-    NE::Size2 designSize)
-{
-    auto result = page->addContainer(UI::Placement::horizontalCenter(designSize));
-    UI::Placement placement = result->placement();
-    placement.vertical = UI::Align::Center;
-    result->setPlacement(placement);
-    result->layout() = UI::Layout{UI::Flow::Column, PanelPadding, PanelSpacing, UI::Align::Center};
-    result->setBackgroundVisible(true);
-    result->setScrollable(true);
-    result->setPointerPolicy(UI::PointerPolicy::Block);
-    panels_.push_back(Panel{result, designSize});
-    return result;
 }
 }
