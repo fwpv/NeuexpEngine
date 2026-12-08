@@ -140,13 +140,20 @@ private:
             drawn = scene_->draw(renderer, withHud, failure);
         }
         if (drawn && mode_ == Mode::Paused) {
-            drawPauseShade(renderer, frame);
-        }
-        if (drawn && mode_ != Mode::Playing) {
-            drawn = menu_->draw(renderer, failure);
-        }
-        if (drawn) {
             drawn = statusGui_.draw(renderer, failure);
+            if (drawn) {
+                drawPauseShade(renderer, frame);
+            }
+            if (drawn) {
+                drawn = menu_->draw(renderer, failure);
+            }
+        } else {
+            if (drawn && mode_ != Mode::Playing) {
+                drawn = menu_->draw(renderer, failure);
+            }
+            if (drawn) {
+                drawn = statusGui_.draw(renderer, failure);
+            }
         }
         const bool finished = endFrame(error);
         if (!drawn) {
