@@ -237,7 +237,7 @@ void Menu::buildSettingsPage()
         "settings.controls");
 
     resetBindingButton_ = settingsPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 300)));
+        UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
     elements_.buttons.push_back(resetBindingButton_);
     elements_.text.push_back(resetBindingButton_);
     subscriptions_.push_back(resetBindingButton_->subscribe(UI::EventType::Click, [this] {
@@ -245,7 +245,7 @@ void Menu::buildSettingsPage()
     }));
 
     orbitBindingButton_ = settingsPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 300)));
+        UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
     elements_.buttons.push_back(orbitBindingButton_);
     elements_.text.push_back(orbitBindingButton_);
     subscriptions_.push_back(orbitBindingButton_->subscribe(UI::EventType::Click, [this] {
