@@ -1,9 +1,9 @@
 #include "storage/data_file.h"
 
-#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -17,8 +17,7 @@ using namespace NeuexpEngine;
 
 void require(bool condition, const std::string& message)
 {
-    if (!condition)
-    {
+    if (!condition) {
         throw std::runtime_error(message);
     }
 }
@@ -164,8 +163,7 @@ void checkUnknownEntriesPreserved()
 void checkStringEscaping()
 {
     std::string value;
-    for (int code = 0; code < 0x20; ++code)
-    {
+    for (int code = 0; code < 0x20; ++code) {
         value.push_back(static_cast<char>(code));
     }
     value.push_back(static_cast<char>(0x7F));
@@ -196,10 +194,9 @@ void checkStringEscaping()
 
 void checkNumbers()
 {
-    const std::vector<double> values = { 0.0, 0.1, 900.0, -42.5, 1.0 / 3.0, 1e300, -1e-300,
-        123456789012345.0 };
-    for (const double value : values)
-    {
+    const std::vector<double> values = {0.0, 0.1, 900.0, -42.5, 1.0 / 3.0, 1e300, -1e-300,
+        123456789012345.0};
+    for (const double value : values) {
         DataFile file;
         require(file.setNumber("n", "value", value), "setNumber failed.");
         DataFile parsed;
@@ -474,8 +471,7 @@ void checkFiles()
 
 int main()
 {
-    try
-    {
+    try {
         checkParsing();
         checkRoundTrip();
         checkUnknownEntriesPreserved();
@@ -485,8 +481,7 @@ int main()
         checkSetters();
         checkFiles();
         return 0;
-    } catch (const std::exception& exception)
-    {
+    } catch (const std::exception& exception) {
         std::cerr << exception.what() << '\n';
         return 1;
     }

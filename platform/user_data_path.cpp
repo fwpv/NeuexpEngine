@@ -18,17 +18,14 @@ namespace
 {
 bool validApplicationName(std::string_view application)
 {
-    if (application.empty())
-    {
+    if (application.empty()) {
         return false;
     }
-    for (const char symbol : application)
-    {
+    for (const char symbol : application) {
         const bool letter = (symbol >= 'A' && symbol <= 'Z')
             || (symbol >= 'a' && symbol <= 'z');
         const bool digit = symbol >= '0' && symbol <= '9';
-        if (!letter && !digit && symbol != '_' && symbol != '-')
-        {
+        if (!letter && !digit && symbol != '_' && symbol != '-') {
             return false;
         }
     }
@@ -40,10 +37,8 @@ bool roamingApplicationData(std::filesystem::path& result, StorageError& error)
 {
     PWSTR text = nullptr;
     const HRESULT status = SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &text);
-    if (FAILED(status) || text == nullptr)
-    {
-        if (text != nullptr)
-        {
+    if (FAILED(status) || text == nullptr) {
+        if (text != nullptr) {
             CoTaskMemFree(text);
         }
         std::string message = "Cannot locate the roaming application data directory (HRESULT ";
@@ -60,8 +55,7 @@ bool roamingApplicationData(std::filesystem::path& result, StorageError& error)
 bool environmentValue(const char* name, std::string& result)
 {
     const char* value = std::getenv(name);
-    if (value == nullptr || *value == '\0')
-    {
+    if (value == nullptr || *value == '\0') {
         return false;
     }
     result = value;
@@ -73,8 +67,7 @@ bool environmentValue(const char* name, std::string& result)
 bool userDataDirectory(std::string_view application, std::filesystem::path& result,
     StorageError& error)
 {
-    if (!validApplicationName(application))
-    {
+    if (!validApplicationName(application)) {
         error = {StorageErrorCode::InvalidPath,
             "The application name must contain only ASCII letters, digits, '_' and '-'."};
         return false;
@@ -82,19 +75,16 @@ bool userDataDirectory(std::string_view application, std::filesystem::path& resu
 
     std::filesystem::path directory;
 #ifdef _WIN32
-    if (!roamingApplicationData(directory, error))
-    {
+    if (!roamingApplicationData(directory, error)) {
         return false;
     }
 #else
     std::string base;
     const bool xdgUsable = environmentValue("XDG_DATA_HOME", base)
         && std::filesystem::path(base).is_absolute();
-    if (!xdgUsable)
-    {
+    if (!xdgUsable) {
         std::string home;
-        if (!environmentValue("HOME", home))
-        {
+        if (!environmentValue("HOME", home)) {
             error = {StorageErrorCode::Io,
                 "Cannot determine the user data directory: XDG_DATA_HOME and HOME are unset."};
             return false;
@@ -104,8 +94,7 @@ bool userDataDirectory(std::string_view application, std::filesystem::path& resu
     directory = std::filesystem::path(base);
 #endif
 
-    if (!directory.is_absolute())
-    {
+    if (!directory.is_absolute()) {
         error = {StorageErrorCode::InvalidPath,
             "The user data base directory must be absolute."};
         return false;

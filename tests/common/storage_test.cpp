@@ -5,6 +5,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 
 #ifndef _WIN32
 #include <cstdlib>
@@ -16,8 +17,7 @@ using namespace NeuexpEngine;
 
 void require(bool condition, const std::string& message)
 {
-    if (!condition)
-    {
+    if (!condition) {
         throw std::runtime_error(message);
     }
 }
@@ -56,8 +56,7 @@ public:
     EnvironmentGuard(const char* name, std::optional<std::string> value)
         : name_(name)
     {
-        if (const char* previous = std::getenv(name))
-        {
+        if (const char* previous = std::getenv(name)) {
             previous_ = previous;
         }
         apply(value);
@@ -74,12 +73,9 @@ public:
 private:
     void apply(const std::optional<std::string>& value) const
     {
-        if (value)
-        {
+        if (value) {
             (void)setenv(name_.c_str(), value->c_str(), 1);
-        }
-        else
-        {
+        } else {
             (void)unsetenv(name_.c_str());
         }
     }
@@ -130,21 +126,18 @@ void checkLinuxEnvironment()
 
 int main()
 {
-    try
-    {
+    try {
         checkDefaultDirectory();
-        for (const std::string& name : { std::string(), std::string("."), std::string(".."),
+        for (const std::string& name : {std::string(), std::string("."), std::string(".."),
             std::string("a/b"), std::string("a\\b"), std::string("a b"), std::string("a.b"),
-            std::string("a\0b", 3), std::string(u8"приложение") })
-        {
+            std::string("a\0b", 3), std::string(u8"приложение")}) {
             expectInvalid(name);
         }
 #ifndef _WIN32
         checkLinuxEnvironment();
 #endif
         return 0;
-    } catch (const std::exception& exception)
-    {
+    } catch (const std::exception& exception) {
         std::cerr << exception.what() << '\n';
         return 1;
     }
