@@ -3,6 +3,7 @@
 #include "render_target.h"
 #include "detail/unicode.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <cmath>
@@ -181,6 +182,39 @@ void run()
         }
         require(visible, "Missing debug glyph");
     }
+    // Дробный масштаб интерфейса увеличивает отладочный глиф без округления
+    // до целого пикселя: высота текста растёт вместе с масштабом.
+    const UI::Placement textPlacement = label->placement();
+    UI::Placement scalePlacement = textPlacement;
+    scalePlacement.size = Size2{60, 40};
+    label->setPlacement(scalePlacement);
+    label->setText("I");
+    std::vector<unsigned char> frame(Size * Size * 3);
+    const auto inkHeight = [&](float scale) {
+        context.setViewport(Viewport{0, 0, Size, Size}, scale);
+        draw(context, renderer);
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glReadPixels(0, 0, Size, Size, GL_RGB, GL_UNSIGNED_BYTE, frame.data());
+        require(glGetError() == GL_NO_ERROR, "Read text pixels failed");
+        int top = Size;
+        int bottom = -1;
+        for (int y = 0; y < Size; ++y) {
+            for (int x = 0; x < Size; ++x) {
+                const std::size_t offset = static_cast<std::size_t>((Size - 1 - y) * Size + x) * 3;
+                if (frame[offset] > 0) {
+                    top = std::min(top, y);
+                    bottom = std::max(bottom, y);
+                }
+            }
+        }
+        return bottom - top + 1;
+    };
+    const int baseInk = inkHeight(1.0F);
+    const int middleInk = inkHeight(1.25F);
+    const int largeInk = inkHeight(1.5F);
+    require(middleInk > baseInk && largeInk > middleInk, "Debug text size snaps to whole pixels");
+    label->setPlacement(textPlacement);
+    context.setViewport(Viewport{0, 0, Size, Size});
     // Растровый шрифт используется тем же компонентом, включая масштаб и выравнивание.
     BitmapFont font;
     Texture mask;
