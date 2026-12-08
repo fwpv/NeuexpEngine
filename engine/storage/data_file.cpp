@@ -1,4 +1,5 @@
 #include "data_file.h"
+#include "detail/text_format.h"
 
 #include <array>
 #include <cassert>
@@ -18,16 +19,6 @@ namespace NeuexpEngine
 namespace
 {
 constexpr char HeaderName[] = "neuexp-data";
-
-std::string_view trim(std::string_view text)
-{
-    const std::size_t first = text.find_first_not_of(" \t");
-    if (first == std::string_view::npos) {
-        return {};
-    }
-    const std::size_t last = text.find_last_not_of(" \t");
-    return text.substr(first, last - first + 1);
-}
 
 StorageError invalidFormat(int line, const std::string& message)
 {
@@ -81,22 +72,6 @@ void appendText(std::string& result, std::string_view text)
 }
 }
 
-bool DataFile::validName(std::string_view name)
-{
-    if (name.empty()) {
-        return false;
-    }
-    for (const char symbol : name) {
-        const bool letter = (symbol >= 'A' && symbol <= 'Z')
-            || (symbol >= 'a' && symbol <= 'z');
-        const bool digit = symbol >= '0' && symbol <= '9';
-        if (!letter && !digit && symbol != '_' && symbol != '-') {
-            return false;
-        }
-    }
-    return true;
-}
-
 bool DataFile::parseNumber(std::string_view text, double& result)
 {
     if (text.empty()) {
@@ -118,71 +93,6 @@ bool DataFile::parseNumber(std::string_view text, double& result)
     return true;
 }
 
-bool DataFile::parseString(std::string_view text, std::string& result)
-{
-    if (text.size() < 2 || text.front() != '"') {
-        return false;
-    }
-    std::string output;
-    for (std::size_t index = 1; index < text.size(); ++index) {
-        const char symbol = text[index];
-        if (symbol == '"') {
-            if (index + 1 != text.size()) {
-                return false;
-            }
-            result = std::move(output);
-            return true;
-        }
-        if (symbol == '\\') {
-            if (index + 1 >= text.size()) {
-                return false;
-            }
-            const char escape = text[++index];
-            switch (escape) {
-                case '\\':
-                    output.push_back('\\');
-                    break;
-                case '"':
-                    output.push_back('"');
-                    break;
-                case 'n':
-                    output.push_back('\n');
-                    break;
-                case 'r':
-                    output.push_back('\r');
-                    break;
-                case 't':
-                    output.push_back('\t');
-                    break;
-                case 'x': {
-                    if (text.size() - index < 3) {
-                        return false;
-                    }
-                    const char* first = text.data() + index + 1;
-                    const char* last = first + 2;
-                    unsigned int byte = 0;
-                    const auto conversion = std::from_chars(first, last, byte, 16);
-                    if (conversion.ec != std::errc() || conversion.ptr != last) {
-                        return false;
-                    }
-                    output.push_back(static_cast<char>(byte));
-                    index += 2;
-                    break;
-                }
-                default:
-                    return false;
-            }
-            continue;
-        }
-        const unsigned char byte = static_cast<unsigned char>(symbol);
-        if (byte < 0x20 || byte == 0x7F) {
-            return false;
-        }
-        output.push_back(symbol);
-    }
-    return false;
-}
-
 bool DataFile::parseValue(std::string_view text, Value& result)
 {
     if (text.empty()) {
@@ -190,7 +100,7 @@ bool DataFile::parseValue(std::string_view text, Value& result)
     }
     if (text.front() == '"') {
         std::string value;
-        if (!parseString(text, value)) {
+        if (!Detail::parseQuotedString(text, value)) {
             return false;
         }
         result = Value{};
@@ -245,7 +155,7 @@ bool DataFile::parseDocument(std::string_view text, Document& result, StorageErr
         }
         start = end;
 
-        const std::string_view line = trim(raw);
+        const std::string_view line = Detail::trim(raw);
         if (line.empty()) {
             continue;
         }
@@ -257,7 +167,7 @@ bool DataFile::parseDocument(std::string_view text, Document& result, StorageErr
                     "expected the 'neuexp-data <version>' header.");
                 return false;
             }
-            const std::string_view versionText = trim(line.substr(space));
+            const std::string_view versionText = Detail::trim(line.substr(space));
             unsigned int version = 0;
             const auto conversion = std::from_chars(versionText.data(),
                 versionText.data() + versionText.size(), version);
@@ -283,7 +193,7 @@ bool DataFile::parseDocument(std::string_view text, Document& result, StorageErr
                 return false;
             }
             const std::string_view name = line.substr(1, line.size() - 2);
-            if (!validName(name)) {
+            if (!Detail::validName(name)) {
                 error = invalidFormat(lineNumber, "invalid section name.");
                 return false;
             }
@@ -306,9 +216,9 @@ bool DataFile::parseDocument(std::string_view text, Document& result, StorageErr
             error = invalidFormat(lineNumber, "expected 'key = value'.");
             return false;
         }
-        const std::string_view key = trim(line.substr(0, equals));
-        const std::string_view valueText = trim(line.substr(equals + 1));
-        if (!validName(key)) {
+        const std::string_view key = Detail::trim(line.substr(0, equals));
+        const std::string_view valueText = Detail::trim(line.substr(equals + 1));
+        if (!Detail::validName(key)) {
             error = invalidFormat(lineNumber, "invalid key.");
             return false;
         }
@@ -538,7 +448,7 @@ ValueStatus DataFile::readFlag(std::string_view section, std::string_view key, b
 
 bool DataFile::setNumber(std::string_view section, std::string_view key, double value)
 {
-    if (!std::isfinite(value) || !validName(section) || !validName(key)) {
+    if (!std::isfinite(value) || !Detail::validName(section) || !Detail::validName(key)) {
         return false;
     }
     Value entry;
@@ -550,7 +460,7 @@ bool DataFile::setNumber(std::string_view section, std::string_view key, double 
 
 bool DataFile::setText(std::string_view section, std::string_view key, std::string_view value)
 {
-    if (!validName(section) || !validName(key)) {
+    if (!Detail::validName(section) || !Detail::validName(key)) {
         return false;
     }
     Value entry;
@@ -562,7 +472,7 @@ bool DataFile::setText(std::string_view section, std::string_view key, std::stri
 
 bool DataFile::setFlag(std::string_view section, std::string_view key, bool value)
 {
-    if (!validName(section) || !validName(key)) {
+    if (!Detail::validName(section) || !Detail::validName(key)) {
         return false;
     }
     Value entry;

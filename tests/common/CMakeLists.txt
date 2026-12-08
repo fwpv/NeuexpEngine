@@ -214,6 +214,13 @@ if(MSVC)
 endif()
 add_test(NAME data_file COMMAND data_file_test)
 
+add_executable(localization_test localization_test.cpp)
+target_link_libraries(localization_test PRIVATE neuexpengine project_warnings)
+if(MSVC)
+    target_compile_options(localization_test PRIVATE /utf-8)
+endif()
+add_test(NAME localization COMMAND localization_test)
+
 add_executable(texture_test texture_test.cpp)
 target_link_libraries(texture_test PRIVATE neuexpengine project_warnings)
 if(WIN32)

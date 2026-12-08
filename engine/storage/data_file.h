@@ -73,8 +73,6 @@ private:
     static bool parseDocument(std::string_view text, Document& result, StorageError& error);
     static bool parseValue(std::string_view text, Value& result);
     static bool parseNumber(std::string_view text, double& result);
-    static bool parseString(std::string_view text, std::string& result);
-    static bool validName(std::string_view name);
     const Value* find(std::string_view section, std::string_view key) const;
 
     Document sections;

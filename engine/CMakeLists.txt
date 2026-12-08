@@ -36,6 +36,7 @@ add_library(neuexpengine STATIC
     gui/element.cpp
     gui/context.cpp
     storage/data_file.cpp
+    localization/localization.cpp
     detail/platform_input.cpp
     detail/polygon.cpp
 )
