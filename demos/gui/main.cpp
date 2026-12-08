@@ -1,7 +1,6 @@
 #include "menu.h"
 #include "profile.h"
 #include "scene.h"
-#include "ui_text.h"
 #include "ui_theme.h"
 
 #include "app/application.h"
@@ -20,13 +19,10 @@
 #include <iostream>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace NE = NeuexpEngine;
 namespace UI = NE::Gui;
-using GuiDemo::textKey;
-using GuiDemo::UiText;
 
 constexpr char WindowTitle[] = "GUI / Orbital menu";
 constexpr char ErrorTitle[] = "GUI demo";
@@ -224,19 +220,6 @@ private:
         } else if (localization_.keys("ru") != localization_.keys("en")) {
             appendProblem(problem, "The ru and en localization tables have different keys.");
         }
-        std::string missing;
-        for (const std::string_view key : GuiDemo::UiTextKeys) {
-            if (localization_.hasKey(key)) {
-                continue;
-            }
-            if (!missing.empty()) {
-                missing += ", ";
-            }
-            missing += key;
-        }
-        if (!missing.empty()) {
-            appendProblem(problem, "Missing translations: " + missing + ".");
-        }
         if (hasEnglish) {
             localization_.setFallbackLanguage("en");
         } else if (hasRussian) {
@@ -381,7 +364,7 @@ private:
             return false;
         }
         scene_->applySettings(profile_.settings, profile_.controls);
-        showMessage(localization_.text(textKey(UiText::SettingsSaved)) + " / " + profileFileName());
+        showMessage(localization_.text("settings.saved") + " / " + profileFileName());
         return true;
     }
 
@@ -424,7 +407,7 @@ private:
             return false;
         }
         scene_->retranslate();
-        showMessage(localization_.text(textKey(UiText::SettingsLanguageSaved)));
+        showMessage(localization_.text("settings.languageSaved"));
         return true;
     }
 
@@ -447,7 +430,7 @@ private:
 
     void refreshStatus()
     {
-        std::string hint = localization_.text(textKey(UiText::StatusHint));
+        std::string hint = localization_.text("status.hint");
         if (!profilePath_.empty()) {
             hint += " / " + profileFileName();
         }

@@ -8,12 +8,10 @@
 #include "localization/localization.h"
 #include "profile.h"
 #include "ui_theme.h"
-#include "ui_text.h"
 
 #include <functional>
 #include <memory>
 #include <string>
-#include <variant>
 #include <vector>
 
 namespace GuiDemo
@@ -53,7 +51,7 @@ public:
     // Текущий масштаб интерфейса,
     // включая ещё не применённый предпросмотр.
     float scale() const;
-    // Обновляет подписи без пересоздания экранов.
+    // Подставляет переводы в подписи без пересоздания элементов.
     void retranslate();
 
 private:
@@ -63,14 +61,6 @@ private:
     {
         std::shared_ptr<UI::Container> element;
         NE::Size2 designSize;
-    };
-
-    // Элемент с подписью из таблицы переводов.
-    struct TextTarget
-    {
-        std::variant<std::shared_ptr<UI::Label>, std::shared_ptr<UI::Button>,
-            std::shared_ptr<UI::Checkbox>> element;
-        UiText key;
     };
 
     enum class CaptureAction
@@ -107,18 +97,39 @@ private:
     std::shared_ptr<UI::Screen> mainScreen_;
     std::shared_ptr<UI::Screen> settingsScreen_;
     std::shared_ptr<UI::Screen> pauseScreen_;
+
+    // Главное меню
+    std::shared_ptr<UI::Label> mainTitle_;
+    std::shared_ptr<UI::Button> mainStartButton_;
+    std::shared_ptr<UI::Button> mainSettingsButton_;
+    std::shared_ptr<UI::Button> mainExitButton_;
+
+    // Пауза
+    std::shared_ptr<UI::Label> pauseTitle_;
+    std::shared_ptr<UI::Button> pauseResumeButton_;
+    std::shared_ptr<UI::Button> pauseSettingsButton_;
+    std::shared_ptr<UI::Button> pauseMainMenuButton_;
+
+    // Настройки
+    std::shared_ptr<UI::Label> settingsTitle_;
+    std::shared_ptr<UI::Label> settingsLanguageLabel_;
+    std::shared_ptr<UI::Button> languageRu_;
+    std::shared_ptr<UI::Button> languageEn_;
+    std::shared_ptr<UI::Label> settingsScaleLabel_;
     std::shared_ptr<UI::NumericIndicator> scaleValue_;
+    std::shared_ptr<UI::Label> settingsSpinSpeedLabel_;
     std::shared_ptr<UI::NumericIndicator> spinSpeedValue_;
+    std::shared_ptr<UI::Label> settingsControlsLabel_;
+    std::shared_ptr<UI::Button> resetBindingButton_;
+    std::shared_ptr<UI::Button> orbitBindingButton_;
     std::shared_ptr<UI::Checkbox> vsync_;
     std::shared_ptr<UI::Checkbox> images_;
     std::shared_ptr<UI::Checkbox> font_;
     std::shared_ptr<UI::Checkbox> textFiltering_;
-    std::shared_ptr<UI::Button> languageRu_;
-    std::shared_ptr<UI::Button> languageEn_;
-    std::shared_ptr<UI::Button> resetBindingButton_;
-    std::shared_ptr<UI::Button> orbitBindingButton_;
+    std::shared_ptr<UI::Button> applyButton_;
+    std::shared_ptr<UI::Button> cancelButton_;
+
     UiElements elements_;
-    std::vector<TextTarget> textTargets_;
     std::vector<Panel> panels_;
     std::vector<UI::Subscription> subscriptions_;
 

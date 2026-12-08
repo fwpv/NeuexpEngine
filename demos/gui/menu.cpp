@@ -111,10 +111,32 @@ float Menu::scale() const
 
 void Menu::retranslate()
 {
-    for (const TextTarget& target : textTargets_) {
-        const std::string text = localization_.text(textKey(target.key));
-        std::visit([&text](const auto& element) { element->setText(text); }, target.element);
-    }
+    mainTitle_->setText(localization_.text("menu.title"));
+    mainStartButton_->setText(localization_.text("menu.start"));
+    mainSettingsButton_->setText(localization_.text("menu.settings"));
+    mainExitButton_->setText(localization_.text("menu.exit"));
+
+    pauseTitle_->setText(localization_.text("pause.title"));
+    pauseResumeButton_->setText(localization_.text("pause.resume"));
+    pauseSettingsButton_->setText(localization_.text("pause.settings"));
+    pauseMainMenuButton_->setText(localization_.text("pause.mainMenu"));
+
+    settingsTitle_->setText(localization_.text("settings.title"));
+    settingsLanguageLabel_->setText(localization_.text("settings.language"));
+    languageRu_->setText(localization_.text("language.ru"));
+    languageEn_->setText(localization_.text("language.en"));
+    settingsScaleLabel_->setText(localization_.text("settings.scale"));
+    settingsSpinSpeedLabel_->setText(localization_.text("settings.spinSpeed"));
+    settingsControlsLabel_->setText(localization_.text("settings.controls"));
+    resetBindingButton_->setText(localization_.text("settings.resetFlight"));
+    orbitBindingButton_->setText(localization_.text("settings.orbit"));
+    vsync_->setText(localization_.text("settings.vsync"));
+    images_->setText(localization_.text("settings.images"));
+    font_->setText(localization_.text("settings.bitmap"));
+    textFiltering_->setText(localization_.text("settings.filtering"));
+    applyButton_->setText(localization_.text("settings.apply"));
+    cancelButton_->setText(localization_.text("settings.cancel"));
+
     updateLanguageButtons();
     updateBindingButtons();
 }
@@ -135,34 +157,30 @@ void Menu::buildMainMenu()
     mainPanel->setPointerPolicy(UI::PointerPolicy::Block);
     panels_.push_back(Panel{mainPanel, panelSize});
 
-    auto title = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{310, 34}));
-    elements_.text.push_back(title);
-    textTargets_.push_back(TextTarget{title, UiText::MenuTitle});
+    mainTitle_ = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{310, 34}));
+    elements_.text.push_back(mainTitle_);
 
-    auto start = mainPanel->addButton(
+    mainStartButton_ = mainPanel->addButton(
         UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
-    elements_.buttons.push_back(start);
-    elements_.text.push_back(start);
-    textTargets_.push_back(TextTarget{start, UiText::MenuStart});
-    subscriptions_.push_back(start->subscribe(UI::EventType::Click, [this] {
+    elements_.buttons.push_back(mainStartButton_);
+    elements_.text.push_back(mainStartButton_);
+    subscriptions_.push_back(mainStartButton_->subscribe(UI::EventType::Click, [this] {
         callbacks_.startGame();
     }));
 
-    auto settings = mainPanel->addButton(
+    mainSettingsButton_ = mainPanel->addButton(
         UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
-    elements_.buttons.push_back(settings);
-    elements_.text.push_back(settings);
-    textTargets_.push_back(TextTarget{settings, UiText::MenuSettings});
-    subscriptions_.push_back(settings->subscribe(UI::EventType::Click, [this] {
+    elements_.buttons.push_back(mainSettingsButton_);
+    elements_.text.push_back(mainSettingsButton_);
+    subscriptions_.push_back(mainSettingsButton_->subscribe(UI::EventType::Click, [this] {
         openSettings();
     }));
 
-    auto exit = mainPanel->addButton(
+    mainExitButton_ = mainPanel->addButton(
         UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
-    elements_.buttons.push_back(exit);
-    elements_.text.push_back(exit);
-    textTargets_.push_back(TextTarget{exit, UiText::MenuExit});
-    subscriptions_.push_back(exit->subscribe(UI::EventType::Click, [this] {
+    elements_.buttons.push_back(mainExitButton_);
+    elements_.text.push_back(mainExitButton_);
+    subscriptions_.push_back(mainExitButton_->subscribe(UI::EventType::Click, [this] {
         callbacks_.exitApplication();
     }));
 }
@@ -184,14 +202,12 @@ void Menu::buildSettingsPage()
     settingsPanel->setPointerPolicy(UI::PointerPolicy::Block);
     panels_.push_back(Panel{settingsPanel, panelSize});
 
-    auto title = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 32}));
-    elements_.text.push_back(title);
-    textTargets_.push_back(TextTarget{title, UiText::SettingsTitle});
+    settingsTitle_ = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 32}));
+    elements_.text.push_back(settingsTitle_);
 
-    auto languageLabel = settingsPanel->addLabel(
+    settingsLanguageLabel_ = settingsPanel->addLabel(
         UI::Placement::horizontalCenter(NE::Size2{320, 24}));
-    elements_.text.push_back(languageLabel);
-    textTargets_.push_back(TextTarget{languageLabel, UiText::SettingsLanguage});
+    elements_.text.push_back(settingsLanguageLabel_);
 
     auto languageRow = settingsPanel->addContainer(
         UI::Placement::horizontalCenter(NE::Size2{320, 41}));
@@ -201,7 +217,6 @@ void Menu::buildSettingsPage()
         UI::Placement::horizontalCenter(buttonSize(resources_, 140)));
     elements_.buttons.push_back(languageRu_);
     elements_.text.push_back(languageRu_);
-    textTargets_.push_back(TextTarget{languageRu_, UiText::LanguageRu});
     subscriptions_.push_back(languageRu_->subscribe(UI::EventType::Click, [this] {
         changeLanguage("ru");
     }));
@@ -210,15 +225,13 @@ void Menu::buildSettingsPage()
         UI::Placement::horizontalCenter(buttonSize(resources_, 140)));
     elements_.buttons.push_back(languageEn_);
     elements_.text.push_back(languageEn_);
-    textTargets_.push_back(TextTarget{languageEn_, UiText::LanguageEn});
     subscriptions_.push_back(languageEn_->subscribe(UI::EventType::Click, [this] {
         changeLanguage("en");
     }));
 
-    auto scaleLabel = settingsPanel->addLabel(
+    settingsScaleLabel_ = settingsPanel->addLabel(
         UI::Placement::horizontalCenter(NE::Size2{320, 24}));
-    elements_.text.push_back(scaleLabel);
-    textTargets_.push_back(TextTarget{scaleLabel, UiText::SettingsScale});
+    elements_.text.push_back(settingsScaleLabel_);
 
     auto scaleRow = settingsPanel->addContainer(
         UI::Placement::horizontalCenter(NE::Size2{320, 41}));
@@ -244,10 +257,9 @@ void Menu::buildSettingsPage()
         changeScale(0.25F);
     }));
 
-    auto spinLabel = settingsPanel->addLabel(
+    settingsSpinSpeedLabel_ = settingsPanel->addLabel(
         UI::Placement::horizontalCenter(NE::Size2{320, 24}));
-    elements_.text.push_back(spinLabel);
-    textTargets_.push_back(TextTarget{spinLabel, UiText::SettingsSpinSpeed});
+    elements_.text.push_back(settingsSpinSpeedLabel_);
 
     auto spinRow = settingsPanel->addContainer(
         UI::Placement::horizontalCenter(NE::Size2{320, 41}));
@@ -273,10 +285,9 @@ void Menu::buildSettingsPage()
         changeSpinSpeed(0.25F);
     }));
 
-    auto controlsLabel = settingsPanel->addLabel(
+    settingsControlsLabel_ = settingsPanel->addLabel(
         UI::Placement::horizontalCenter(NE::Size2{320, 24}));
-    elements_.text.push_back(controlsLabel);
-    textTargets_.push_back(TextTarget{controlsLabel, UiText::SettingsControls});
+    elements_.text.push_back(settingsControlsLabel_);
 
     auto bindingRow = settingsPanel->addContainer(
         UI::Placement::horizontalCenter(NE::Size2{436, 60}));
@@ -286,7 +297,6 @@ void Menu::buildSettingsPage()
         UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
     elements_.buttons.push_back(resetBindingButton_);
     elements_.text.push_back(resetBindingButton_);
-    textTargets_.push_back(TextTarget{resetBindingButton_, UiText::SettingsResetFlight});
     subscriptions_.push_back(resetBindingButton_->subscribe(UI::EventType::Click, [this] {
         beginCapture(CaptureAction::ResetFlight);
     }));
@@ -295,7 +305,6 @@ void Menu::buildSettingsPage()
         UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
     elements_.buttons.push_back(orbitBindingButton_);
     elements_.text.push_back(orbitBindingButton_);
-    textTargets_.push_back(TextTarget{orbitBindingButton_, UiText::SettingsOrbit});
     subscriptions_.push_back(orbitBindingButton_->subscribe(UI::EventType::Click, [this] {
         beginCapture(CaptureAction::Orbit);
     }));
@@ -303,7 +312,6 @@ void Menu::buildSettingsPage()
     vsync_ = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{310, 30}));
     elements_.checkboxes.push_back(vsync_);
     elements_.text.push_back(vsync_);
-    textTargets_.push_back(TextTarget{vsync_, UiText::SettingsVSync});
     vsync_->setEnabled(vsyncAvailable_);
     subscriptions_.push_back(vsync_->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft_.vsync = event.checked;
@@ -312,7 +320,6 @@ void Menu::buildSettingsPage()
     images_ = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{310, 30}));
     elements_.checkboxes.push_back(images_);
     elements_.text.push_back(images_);
-    textTargets_.push_back(TextTarget{images_, UiText::SettingsImages});
     images_->setEnabled(resources_.skinReady);
     subscriptions_.push_back(images_->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft_.images = event.checked;
@@ -322,7 +329,6 @@ void Menu::buildSettingsPage()
     font_ = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{310, 30}));
     elements_.checkboxes.push_back(font_);
     elements_.text.push_back(font_);
-    textTargets_.push_back(TextTarget{font_, UiText::SettingsBitmap});
     font_->setEnabled(resources_.font.isValid());
     subscriptions_.push_back(font_->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft_.bitmapText = event.checked;
@@ -333,7 +339,6 @@ void Menu::buildSettingsPage()
         UI::Placement::horizontalCenter(NE::Size2{310, 30}));
     elements_.checkboxes.push_back(textFiltering_);
     elements_.text.push_back(textFiltering_);
-    textTargets_.push_back(TextTarget{textFiltering_, UiText::SettingsFiltering});
     subscriptions_.push_back(textFiltering_->subscribe(UI::EventType::Change,
         [this](const UI::Event& event) {
             draft_.textFiltering = event.checked;
@@ -344,21 +349,19 @@ void Menu::buildSettingsPage()
         UI::Placement::horizontalCenter(NE::Size2{436, 60}));
     actionRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
 
-    auto apply = actionRow->addButton(
+    applyButton_ = actionRow->addButton(
         UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
-    elements_.buttons.push_back(apply);
-    elements_.text.push_back(apply);
-    textTargets_.push_back(TextTarget{apply, UiText::SettingsApply});
-    subscriptions_.push_back(apply->subscribe(UI::EventType::Click, [this] {
+    elements_.buttons.push_back(applyButton_);
+    elements_.text.push_back(applyButton_);
+    subscriptions_.push_back(applyButton_->subscribe(UI::EventType::Click, [this] {
         applySettings();
     }));
 
-    auto cancel = actionRow->addButton(
+    cancelButton_ = actionRow->addButton(
         UI::Placement::horizontalCenter(buttonSize(resources_, 240)));
-    elements_.buttons.push_back(cancel);
-    elements_.text.push_back(cancel);
-    textTargets_.push_back(TextTarget{cancel, UiText::SettingsCancel});
-    subscriptions_.push_back(cancel->subscribe(UI::EventType::Click, [this] {
+    elements_.buttons.push_back(cancelButton_);
+    elements_.text.push_back(cancelButton_);
+    subscriptions_.push_back(cancelButton_->subscribe(UI::EventType::Click, [this] {
         closeSettings();
     }));
 }
@@ -379,34 +382,30 @@ void Menu::buildPausePage()
     pausePanel->setPointerPolicy(UI::PointerPolicy::Block);
     panels_.push_back(Panel{pausePanel, panelSize});
 
-    auto title = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{310, 30}));
-    elements_.text.push_back(title);
-    textTargets_.push_back(TextTarget{title, UiText::PauseTitle});
+    pauseTitle_ = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{310, 30}));
+    elements_.text.push_back(pauseTitle_);
 
-    auto resume = pausePanel->addButton(
+    pauseResumeButton_ = pausePanel->addButton(
         UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
-    elements_.buttons.push_back(resume);
-    elements_.text.push_back(resume);
-    textTargets_.push_back(TextTarget{resume, UiText::PauseResume});
-    subscriptions_.push_back(resume->subscribe(UI::EventType::Click, [this] {
+    elements_.buttons.push_back(pauseResumeButton_);
+    elements_.text.push_back(pauseResumeButton_);
+    subscriptions_.push_back(pauseResumeButton_->subscribe(UI::EventType::Click, [this] {
         callbacks_.resumeGame();
     }));
 
-    auto settings = pausePanel->addButton(
+    pauseSettingsButton_ = pausePanel->addButton(
         UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
-    elements_.buttons.push_back(settings);
-    elements_.text.push_back(settings);
-    textTargets_.push_back(TextTarget{settings, UiText::PauseSettings});
-    subscriptions_.push_back(settings->subscribe(UI::EventType::Click, [this] {
+    elements_.buttons.push_back(pauseSettingsButton_);
+    elements_.text.push_back(pauseSettingsButton_);
+    subscriptions_.push_back(pauseSettingsButton_->subscribe(UI::EventType::Click, [this] {
         openSettings();
     }));
 
-    auto home = pausePanel->addButton(
+    pauseMainMenuButton_ = pausePanel->addButton(
         UI::Placement::horizontalCenter(buttonSize(resources_, 230)));
-    elements_.buttons.push_back(home);
-    elements_.text.push_back(home);
-    textTargets_.push_back(TextTarget{home, UiText::PauseMainMenu});
-    subscriptions_.push_back(home->subscribe(UI::EventType::Click, [this] {
+    elements_.buttons.push_back(pauseMainMenuButton_);
+    elements_.text.push_back(pauseMainMenuButton_);
+    subscriptions_.push_back(pauseMainMenuButton_->subscribe(UI::EventType::Click, [this] {
         callbacks_.goToMainMenu();
     }));
 }
@@ -489,9 +488,9 @@ void Menu::updateLanguageButtons()
 
 void Menu::updateBindingButtons()
 {
-    std::string reset = localization_.text(textKey(UiText::SettingsResetFlight)) + ": "
+    std::string reset = localization_.text("settings.resetFlight") + ": "
         + NE::keyName(draftControls_.resetFlight);
-    std::string orbit = localization_.text(textKey(UiText::SettingsOrbit)) + ": "
+    std::string orbit = localization_.text("settings.orbit") + ": "
         + NE::keyName(draftControls_.orbit);
     if (captureAction_ == CaptureAction::ResetFlight) {
         reset += " ...";
@@ -506,7 +505,7 @@ void Menu::beginCapture(CaptureAction action)
 {
     captureAction_ = action;
     updateBindingButtons();
-    callbacks_.showMessage(localization_.text(textKey(UiText::SettingsCaptureKey)));
+    callbacks_.showMessage(localization_.text("settings.captureKey"));
 }
 
 void Menu::assignKey(NE::Key key)
@@ -521,19 +520,19 @@ void Menu::assignKey(NE::Key key)
         other = draftControls_.orbit;
     }
     if (key == other) {
-        callbacks_.showMessage(localization_.text(textKey(UiText::SettingsKeyConflict)));
+        callbacks_.showMessage(localization_.text("settings.keyConflict"));
         return;
     }
     *target = key;
     captureAction_ = CaptureAction::None;
     updateBindingButtons();
-    callbacks_.showMessage(localization_.text(textKey(UiText::SettingsKeyAssigned)));
+    callbacks_.showMessage(localization_.text("settings.keyAssigned"));
 }
 
 void Menu::cancelCapture()
 {
     captureAction_ = CaptureAction::None;
     updateBindingButtons();
-    callbacks_.showMessage(localization_.text(textKey(UiText::SettingsCaptureCancelled)));
+    callbacks_.showMessage(localization_.text("settings.captureCancelled"));
 }
 }
