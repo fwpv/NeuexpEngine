@@ -197,6 +197,16 @@ add_custom_command(TARGET resources_test POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${TEST_ASSETS_DIR}" "$<TARGET_FILE_DIR:resources_test>/assets")
 add_test(NAME resources COMMAND resources_test)
 
+add_executable(storage_test storage_test.cpp)
+target_link_libraries(storage_test PRIVATE neuexpengine project_warnings)
+if(WIN32)
+    target_compile_definitions(storage_test PRIVATE NOMINMAX)
+endif()
+if(MSVC)
+    target_compile_options(storage_test PRIVATE /utf-8)
+endif()
+add_test(NAME storage COMMAND storage_test)
+
 add_executable(texture_test texture_test.cpp)
 target_link_libraries(texture_test PRIVATE neuexpengine project_warnings)
 if(WIN32)
