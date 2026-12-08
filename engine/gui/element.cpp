@@ -123,15 +123,14 @@ bool Element::drawText(Renderer2D& renderer, const std::string& text, const Rect
         renderer.drawText(textLayout, Vector2{bounds.position.x + padding,
             bounds.position.y + (bounds.size.height - textLayout.size().height) / 2}, options, appearance.textFilter);
     } else {
-        // Пиксель отладочного шрифта выравнивается по целому размеру экранного пикселя
-        // (минимум 1), чтобы глифы 5x7 оставались чёткими при любом масштабе интерфейса.
-        const float rawPixel = scale * appearance.textScale * appearance.debugPixel;
-        const float pixel = std::max(1.0F, std::round(rawPixel));
+        // Пиксель отладочного шрифта масштабируется дробно вместе с интерфейсом:
+        // округление до целого давало шаговое, скачкообразное изменение глифов 5x7.
+        const float pixel = std::max(1.0F, scale * appearance.textScale * appearance.debugPixel);
         const auto size = Renderer2D::measureDebugText(text, pixel);
         const float offset = appearance.textAlignment == TextAlignment::Center ? (width - size.width) / 2
             : appearance.textAlignment == TextAlignment::Right ? width - size.width : 0;
-        renderer.drawDebugText(text, Vector2{std::round(bounds.position.x + padding + offset),
-            std::round(bounds.position.y + (bounds.size.height - size.height) / 2)}, options, pixel);
+        renderer.drawDebugText(text, Vector2{bounds.position.x + padding + offset,
+            bounds.position.y + (bounds.size.height - size.height) / 2}, options, pixel);
     }
     return true;
 }
