@@ -318,6 +318,14 @@ bool Checkbox::checked() const
 {
     return selected;
 }
+void Checkbox::setText(std::string text)
+{
+    caption = std::move(text);
+}
+const std::string& Checkbox::text() const
+{
+    return caption;
+}
 bool Checkbox::interactive() const
 {
     return true;

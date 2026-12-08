@@ -278,7 +278,10 @@ void construction()
     auto indicator = screen->addNumericIndicator(indicatorPlacement);
     require(indicator != nullptr, "Indicator construction returned null");
     require(screen->addButton(placement, "Button") != nullptr, "Button construction failed");
-    require(screen->addCheckbox(placement, "Check") != nullptr, "Checkbox construction failed");
+    auto checkbox = screen->addCheckbox(placement, "Check");
+    require(checkbox != nullptr && checkbox->text() == "Check", "Checkbox construction failed");
+    checkbox->setText("Localized");
+    require(checkbox->text() == "Localized", "Checkbox text was not changed");
     require(screen->addProgressBar(placement) != nullptr, "Progress bar construction failed");
     require(screen->addContainer(placement) != nullptr, "Container construction failed");
     require(screen->children().size() == 6, "Construction methods did not add children");

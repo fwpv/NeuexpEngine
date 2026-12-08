@@ -13,10 +13,11 @@ constexpr int PanelVerticalMargin = 84;
 constexpr float PanelPadding = 14;
 constexpr float PanelSpacing = 8;
 
-Menu::Menu(Settings& settings, const UiResources& resources, bool vsyncAvailable,
-    MenuCallbacks callbacks)
+Menu::Menu(Settings& settings, const UiResources& resources,
+    const NE::Localization& localization, bool vsyncAvailable, MenuCallbacks callbacks)
     : settings_(settings)
     , resources_(resources)
+    , localization_(localization)
     , callbacks_(std::move(callbacks))
     , vsyncAvailable_(vsyncAvailable)
     , draft_(settings)
@@ -29,6 +30,7 @@ void Menu::build()
     buildSettingsPage();
     buildPausePage();
     applyStyle();
+    retranslate();
 }
 
 void Menu::showMain()
@@ -93,35 +95,42 @@ float Menu::scale() const
     return draft_.scale;
 }
 
+void Menu::retranslate()
+{
+    for (const LabelTarget& target : labelTargets_) {
+        target.element->setText(localization_.text(target.key));
+    }
+    for (const ButtonTarget& target : buttonTargets_) {
+        target.element->setText(localization_.text(target.key));
+    }
+    for (const CheckboxTarget& target : checkboxTargets_) {
+        target.element->setText(localization_.text(target.key));
+    }
+    updateLanguageButtons();
+}
+
 void Menu::buildMainMenu()
 {
     mainScreen_ = std::make_shared<UI::Screen>();
 
     auto mainPanel = panel(mainScreen_, NE::Size2{340, 340});
 
-    elements_.text.push_back(mainPanel->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{310, 34}), u8"ОРБИТА / МЕНЮ"));
+    makeLabel(mainPanel, UI::Placement::horizontalCenter(NE::Size2{310, 34}), "menu.title");
 
-    auto start = mainPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), u8"Начать");
-    elements_.buttons.push_back(start);
-    elements_.text.push_back(start);
+    auto start = makeButton(mainPanel,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), "menu.start");
     subscriptions_.push_back(start->subscribe(UI::EventType::Click, [this] {
         callbacks_.startGame();
     }));
 
-    auto options = mainPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), u8"Настройки");
-    elements_.buttons.push_back(options);
-    elements_.text.push_back(options);
+    auto options = makeButton(mainPanel,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), "menu.settings");
     subscriptions_.push_back(options->subscribe(UI::EventType::Click, [this] {
         openSettings();
     }));
 
-    auto exit = mainPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), u8"Выход");
-    elements_.buttons.push_back(exit);
-    elements_.text.push_back(exit);
+    auto exit = makeButton(mainPanel,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), "menu.exit");
     subscriptions_.push_back(exit->subscribe(UI::EventType::Click, [this] {
         callbacks_.exitApplication();
     }));
@@ -131,10 +140,10 @@ void Menu::buildSettingsPage()
 {
     settingsScreen_ = std::make_shared<UI::Screen>();
 
-    auto settingsPanel = panel(settingsScreen_, NE::Size2{360, 560});
+    auto settingsPanel = panel(settingsScreen_, NE::Size2{360, 580});
 
-    elements_.text.push_back(settingsPanel->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{320, 32}), u8"НАСТРОЙКИ"));
+    makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 32}),
+        "settings.title");
 
     auto scaleRow = settingsPanel->addContainer(
         UI::Placement::horizontalCenter(NE::Size2{320, 41}));
@@ -160,68 +169,73 @@ void Menu::buildSettingsPage()
         changeScale(0.25F);
     }));
 
-    elements_.text.push_back(settingsPanel->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{320, 24}), u8"Масштаб интерфейса"));
+    makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 24}),
+        "settings.scale");
 
-    vsync_ = settingsPanel->addCheckbox(
-        UI::Placement::horizontalCenter(NE::Size2{310, 30}), "VSync");
-    elements_.checkboxes.push_back(vsync_);
-    elements_.text.push_back(vsync_);
+    vsync_ = makeCheckbox(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{310, 30}),
+        "settings.vsync");
     vsync_->setEnabled(vsyncAvailable_);
     subscriptions_.push_back(vsync_->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft_.vsync = event.checked;
     }));
 
-    images_ = settingsPanel->addCheckbox(
-        UI::Placement::horizontalCenter(NE::Size2{310, 30}), u8"Изображения кнопок");
-    elements_.checkboxes.push_back(images_);
-    elements_.text.push_back(images_);
+    images_ = makeCheckbox(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{310, 30}),
+        "settings.images");
     images_->setEnabled(resources_.skinReady);
     subscriptions_.push_back(images_->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft_.images = event.checked;
         applyStyle();
     }));
 
-    font_ = settingsPanel->addCheckbox(
-        UI::Placement::horizontalCenter(NE::Size2{310, 30}), u8"Растровый шрифт");
-    elements_.checkboxes.push_back(font_);
-    elements_.text.push_back(font_);
+    font_ = makeCheckbox(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{310, 30}),
+        "settings.bitmap");
     font_->setEnabled(resources_.font.isValid());
     subscriptions_.push_back(font_->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft_.bitmapText = event.checked;
         applyStyle();
     }));
 
-    textFiltering_ = settingsPanel->addCheckbox(
-        UI::Placement::horizontalCenter(NE::Size2{310, 30}), u8"Фильтрация текста");
-    elements_.checkboxes.push_back(textFiltering_);
-    elements_.text.push_back(textFiltering_);
+    textFiltering_ = makeCheckbox(settingsPanel,
+        UI::Placement::horizontalCenter(NE::Size2{310, 30}), "settings.filtering");
     subscriptions_.push_back(textFiltering_->subscribe(UI::EventType::Change,
         [this](const UI::Event& event) {
             draft_.textFiltering = event.checked;
             applyStyle();
         }));
 
-    auto apply = settingsPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 250)), u8"Применить");
-    elements_.buttons.push_back(apply);
-    elements_.text.push_back(apply);
+    makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 24}),
+        "settings.language");
+
+    auto languageRow = settingsPanel->addContainer(
+        UI::Placement::horizontalCenter(NE::Size2{320, 41}));
+    languageRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
+
+    languageRu_ = makeButton(languageRow,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 140)), "language.ru");
+    subscriptions_.push_back(languageRu_->subscribe(UI::EventType::Click, [this] {
+        changeLanguage("ru");
+    }));
+
+    languageEn_ = makeButton(languageRow,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 140)), "language.en");
+    subscriptions_.push_back(languageEn_->subscribe(UI::EventType::Click, [this] {
+        changeLanguage("en");
+    }));
+
+    auto apply = makeButton(settingsPanel,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 250)), "settings.apply");
     subscriptions_.push_back(apply->subscribe(UI::EventType::Click, [this] {
         applySettings();
     }));
 
-    auto cancel = settingsPanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 250)), u8"Отмена");
-    elements_.buttons.push_back(cancel);
-    elements_.text.push_back(cancel);
+    auto cancel = makeButton(settingsPanel,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 250)), "settings.cancel");
     subscriptions_.push_back(cancel->subscribe(UI::EventType::Click, [this] {
         closeSettings();
     }));
 
-    const std::string hintText = u8"Настройки сохраняются\nрядом с демо";
-    auto hint = settingsPanel->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{320, 56}), hintText);
-    elements_.text.push_back(hint);
+    auto hint = makeLabel(settingsPanel, UI::Placement::horizontalCenter(NE::Size2{320, 68}),
+        "settings.hint");
     hint->style().debugPixel = 2;
 }
 
@@ -231,29 +245,22 @@ void Menu::buildPausePage()
 
     auto pausePanel = panel(pauseScreen_, NE::Size2{340, 320});
 
-    elements_.text.push_back(pausePanel->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{310, 30}), u8"ПАУЗА"));
+    makeLabel(pausePanel, UI::Placement::horizontalCenter(NE::Size2{310, 30}), "pause.title");
 
-    auto resume = pausePanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), u8"Продолжить");
-    elements_.buttons.push_back(resume);
-    elements_.text.push_back(resume);
+    auto resume = makeButton(pausePanel,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), "pause.resume");
     subscriptions_.push_back(resume->subscribe(UI::EventType::Click, [this] {
         callbacks_.resumeGame();
     }));
 
-    auto options = pausePanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), u8"Настройки");
-    elements_.buttons.push_back(options);
-    elements_.text.push_back(options);
+    auto options = makeButton(pausePanel,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), "pause.settings");
     subscriptions_.push_back(options->subscribe(UI::EventType::Click, [this] {
         openSettings();
     }));
 
-    auto home = pausePanel->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), u8"Главное меню");
-    elements_.buttons.push_back(home);
-    elements_.text.push_back(home);
+    auto home = makeButton(pausePanel,
+        UI::Placement::horizontalCenter(buttonSize(resources_, 230)), "pause.mainMenu");
     subscriptions_.push_back(home->subscribe(UI::EventType::Click, [this] {
         callbacks_.goToMainMenu();
     }));
@@ -273,6 +280,7 @@ void Menu::openSettings()
     font_->setChecked(draft_.bitmapText);
     textFiltering_->setChecked(draft_.textFiltering);
     scaleValue_->setValue(draft_.scale, 2);
+    updateLanguageButtons();
     applyStyle();
     settingsFromPause_ = paused_;
     gui_.setScreen(settingsScreen_);
@@ -305,7 +313,8 @@ void Menu::applySettings()
     }
     settings_ = draft_;
     callbacks_.settingsApplied();
-    callbacks_.showMessage(u8"Настройки сохранены / " + std::string(ProfileFileName));
+    callbacks_.showMessage(localization_.text("settings.saved") + " / "
+        + std::string(ProfileFileName));
     closeSettings();
 }
 
@@ -313,6 +322,56 @@ void Menu::changeScale(float delta)
 {
     draft_.scale = std::clamp(draft_.scale + delta, MinScale, MaxScale);
     scaleValue_->setValue(draft_.scale, 2);
+}
+
+void Menu::changeLanguage(const std::string& code)
+{
+    if (settings_.language == code) {
+        return;
+    }
+    std::string error;
+    if (!callbacks_.setLanguage(code, error)) {
+        callbacks_.showMessage(error);
+        return;
+    }
+    draft_.language = settings_.language;
+    retranslate();
+    callbacks_.showMessage(localization_.text("settings.languageSaved"));
+}
+
+void Menu::updateLanguageButtons()
+{
+    languageRu_->setEnabled(settings_.language != "ru");
+    languageEn_->setEnabled(settings_.language != "en");
+}
+
+std::shared_ptr<UI::Label> Menu::makeLabel(const std::shared_ptr<UI::Container>& parent,
+    const UI::Placement& placement, std::string key)
+{
+    std::shared_ptr<UI::Label> element = parent->addLabel(placement);
+    elements_.text.push_back(element);
+    labelTargets_.push_back(LabelTarget{element, std::move(key)});
+    return element;
+}
+
+std::shared_ptr<UI::Button> Menu::makeButton(const std::shared_ptr<UI::Container>& parent,
+    const UI::Placement& placement, std::string key)
+{
+    std::shared_ptr<UI::Button> element = parent->addButton(placement);
+    elements_.buttons.push_back(element);
+    elements_.text.push_back(element);
+    buttonTargets_.push_back(ButtonTarget{element, std::move(key)});
+    return element;
+}
+
+std::shared_ptr<UI::Checkbox> Menu::makeCheckbox(const std::shared_ptr<UI::Container>& parent,
+    const UI::Placement& placement, std::string key)
+{
+    std::shared_ptr<UI::Checkbox> element = parent->addCheckbox(placement);
+    elements_.checkboxes.push_back(element);
+    elements_.text.push_back(element);
+    checkboxTargets_.push_back(CheckboxTarget{element, std::move(key)});
+    return element;
 }
 
 std::shared_ptr<UI::Container> Menu::panel(const std::shared_ptr<UI::Screen>& page,

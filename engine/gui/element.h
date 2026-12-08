@@ -192,6 +192,8 @@ public:
     explicit Checkbox(std::string text = {});
     void setChecked(bool checked);
     bool checked() const;
+    void setText(std::string text);
+    const std::string& text() const;
 
 private:
     bool interactive() const override;

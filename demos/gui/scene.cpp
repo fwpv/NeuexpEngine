@@ -18,8 +18,10 @@ constexpr NE::Color OrbitColor{0.15F, 0.3F, 0.4F, 1};
 constexpr NE::Color SatelliteColor{0.25F, 0.8F, 0.65F, 1};
 constexpr NE::Color ResetButtonColor{0.2F, 0.65F, 0.4F, 1};
 
-GameScene::GameScene(const UiResources& resources, std::function<void()> pauseRequested)
+GameScene::GameScene(const UiResources& resources, const NE::Localization& localization,
+    std::function<void()> pauseRequested)
     : resources_(resources)
+    , localization_(localization)
     , pauseRequested_(std::move(pauseRequested))
 {
 }
@@ -33,8 +35,9 @@ void GameScene::build()
     hud->setBackgroundVisible(true);
     hud->setPointerPolicy(UI::PointerPolicy::Block);
 
-    elements_.text.push_back(hud->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{280, 24}), u8"ВРЕМЯ ПОЛЁТА"));
+    flightTimeLabel_ = hud->addLabel(
+        UI::Placement::horizontalCenter(NE::Size2{280, 24}));
+    elements_.text.push_back(flightTimeLabel_);
 
     counter_ = hud->addNumericIndicator(
         UI::Placement::horizontalCenter(NE::Size2{280, 26}));
@@ -43,11 +46,11 @@ void GameScene::build()
     progress_ = hud->addProgressBar(
         UI::Placement::horizontalCenter(NE::Size2{280, 18}));
 
-    auto pauseButton = hud->addButton(
-        UI::Placement::horizontalCenter(buttonSize(resources_, 180)), u8"Пауза");
-    elements_.buttons.push_back(pauseButton);
-    elements_.text.push_back(pauseButton);
-    subscriptions_.push_back(pauseButton->subscribe(UI::EventType::Click, [this] {
+    pauseButton_ = hud->addButton(
+        UI::Placement::horizontalCenter(buttonSize(resources_, 180)));
+    elements_.buttons.push_back(pauseButton_);
+    elements_.text.push_back(pauseButton_);
+    subscriptions_.push_back(pauseButton_->subscribe(UI::EventType::Click, [this] {
         pauseRequested_();
     }));
 
@@ -68,8 +71,9 @@ void GameScene::build()
         elapsed_ = 0;
     }));
 
-    elements_.text.push_back(controls->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{110, 32}), u8"Сброс"));
+    resetLabel_ = controls->addLabel(
+        UI::Placement::horizontalCenter(NE::Size2{110, 32}));
+    elements_.text.push_back(resetLabel_);
 
     auto orbit = controls->addCheckbox(
         UI::Placement::horizontalCenter(NE::Size2{24, 32}));
@@ -80,10 +84,20 @@ void GameScene::build()
         showOrbit_ = event.checked;
     }));
 
-    elements_.text.push_back(controls->addLabel(
-        UI::Placement::horizontalCenter(NE::Size2{100, 32}), u8"Орбита"));
+    orbitLabel_ = controls->addLabel(
+        UI::Placement::horizontalCenter(NE::Size2{100, 32}));
+    elements_.text.push_back(orbitLabel_);
 
     hud_.setScreen(screen_);
+    retranslate();
+}
+
+void GameScene::retranslate()
+{
+    flightTimeLabel_->setText(localization_.text("game.flightTime"));
+    pauseButton_->setText(localization_.text("game.pause"));
+    resetLabel_->setText(localization_.text("game.reset"));
+    orbitLabel_->setText(localization_.text("game.orbit"));
 }
 
 void GameScene::reset()

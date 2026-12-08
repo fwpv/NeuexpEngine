@@ -12,6 +12,7 @@
 #include "core/resources.h"
 #include "core/texture.h"
 #include "graphics/ui_view.h"
+#include "localization/localization.h"
 #include "storage/user_data.h"
 
 #include <filesystem>
@@ -34,6 +35,20 @@ enum class Mode
     Playing,
     Paused
 };
+
+namespace
+{
+void appendProblem(std::string& problem, const std::string& message)
+{
+    if (message.empty()) {
+        return;
+    }
+    if (!problem.empty()) {
+        problem += " / ";
+    }
+    problem += message;
+}
+}
 
 // Приложение связывает окно, меню и игровую сцену:
 // выбирает активный экран, передаёт ему ввод,
@@ -60,10 +75,11 @@ private:
         bool vsyncAvailable = false;
         const std::string vsyncProblem = applySavedVSync(vsyncAvailable);
 
-        menu_ = std::make_unique<GuiDemo::Menu>(profile_.settings, resources_, vsyncAvailable,
-            makeMenuCallbacks());
+        menu_ = std::make_unique<GuiDemo::Menu>(profile_.settings, resources_, localization_,
+            vsyncAvailable, makeMenuCallbacks());
         menu_->build();
-        scene_ = std::make_unique<GuiDemo::GameScene>(resources_, [this] { pauseGame(); });
+        scene_ = std::make_unique<GuiDemo::GameScene>(resources_, localization_,
+            [this] { pauseGame(); });
         scene_->build();
         scene_->applyStyle(profile_.settings);
         buildStatusBar();
@@ -172,15 +188,15 @@ private:
         std::string problem;
         std::string skinError;
         if (!loadSkin(files, skinError)) {
-            problem = skinError;
+            appendProblem(problem, skinError);
         }
         std::string fontError;
         if (!loadFont(files, fontError)) {
-            if (!problem.empty()) {
-                problem += " / ";
-            }
-            problem += fontError;
+            appendProblem(problem, fontError);
         }
+        std::string localizationProblem;
+        loadLocalization(files, localizationProblem);
+        appendProblem(problem, localizationProblem);
         if (!resources_.skinReady) {
             profile_.settings.images = false;
         }
@@ -188,6 +204,51 @@ private:
             profile_.settings.bitmapText = false;
         }
         return problem;
+    }
+
+    void loadLocalization(const NE::ResourceFiles& files, std::string& problem)
+    {
+        std::filesystem::path path;
+        NE::ResourceError resolveError;
+        if (!files.resolve("lang/ui.lang", path, resolveError)) {
+            appendProblem(problem, resolveError.message);
+            return;
+        }
+        NE::StorageError storageError;
+        if (!localization_.load(path, storageError)) {
+            appendProblem(problem, storageError.message);
+            return;
+        }
+        const bool hasEnglish = localization_.hasLanguage("en");
+        const bool hasRussian = localization_.hasLanguage("ru");
+        if (!hasEnglish || !hasRussian) {
+            appendProblem(problem, "The localization table must contain ru and en.");
+        } else if (localization_.keys("ru") != localization_.keys("en")) {
+            appendProblem(problem, "The ru and en localization tables have different keys.");
+        }
+        if (hasEnglish) {
+            localization_.setFallbackLanguage("en");
+        } else if (hasRussian) {
+            localization_.setFallbackLanguage("ru");
+        }
+        const std::string wanted = profile_.settings.language;
+        if (localization_.setLanguage(wanted)) {
+            return;
+        }
+        std::string selected;
+        if (hasEnglish) {
+            selected = "en";
+        } else if (hasRussian) {
+            selected = "ru";
+        }
+        if (selected.empty()) {
+            appendProblem(problem, "The localization table contains no ru or en language.");
+            return;
+        }
+        localization_.setLanguage(selected);
+        profile_.settings.language = selected;
+        appendProblem(problem, "Language '" + wanted + "' is not available; using '"
+            + selected + "'.");
     }
 
     bool loadSkin(const NE::ResourceFiles& files, std::string& error)
@@ -275,14 +336,15 @@ private:
         callbacks.saveProfile = [this](const GuiDemo::Settings& settings, std::string& error) {
             return applyAndSaveSettings(settings, error);
         };
+        callbacks.setLanguage = [this](const std::string& code, std::string& error) {
+            return changeLanguage(code, error);
+        };
         callbacks.showMessage = [this](const std::string& text) { showMessage(text); };
         return callbacks;
     }
 
-    bool applyAndSaveSettings(const GuiDemo::Settings& settings, std::string& error)
+    bool saveProfileCandidate(GuiDemo::Profile candidate, std::string& error)
     {
-        GuiDemo::Profile candidate = profile_;
-        candidate.settings = settings;
         Platform::WindowState window;
         Platform::Error stateError;
         if (!Platform::getWindowState(window, stateError)) {
@@ -302,13 +364,36 @@ private:
         return true;
     }
 
+    bool applyAndSaveSettings(const GuiDemo::Settings& settings, std::string& error)
+    {
+        GuiDemo::Profile candidate = profile_;
+        candidate.settings = settings;
+        return saveProfileCandidate(std::move(candidate), error);
+    }
+
+    bool changeLanguage(const std::string& code, std::string& error)
+    {
+        const NE::Localization previousLocalization = localization_;
+        if (!localization_.setLanguage(code)) {
+            error = "The selected language is not available.";
+            return false;
+        }
+        const std::string previous = profile_.settings.language;
+        profile_.settings.language = code;
+        if (!saveProfileCandidate(profile_, error)) {
+            profile_.settings.language = previous;
+            localization_ = previousLocalization;
+            return false;
+        }
+        scene_->retranslate();
+        refreshStatus();
+        return true;
+    }
+
     void buildStatusBar()
     {
-        const std::string text = u8"Esc: назад / пауза. Колесо: прокрутка / "
-            + std::string(GuiDemo::ProfileFileName);
-
         // Подпись статусной строки
-        status_ = std::make_shared<UI::Label>(text);
+        status_ = std::make_shared<UI::Label>();
         UI::Placement placement;
         placement.size = NE::Size2{0, StatusBarHeight};
         placement.horizontal = UI::Align::Stretch;
@@ -321,6 +406,14 @@ private:
         auto footer = std::make_shared<UI::Screen>();
         footer->add(status_);
         statusGui_.setScreen(footer);
+        refreshStatus();
+    }
+
+    void refreshStatus()
+    {
+        statusHint_ = localization_.text("status.hint") + " / "
+            + std::string(GuiDemo::ProfileFileName);
+        status_->setText(statusMessage_.empty() ? statusHint_ : statusMessage_);
     }
 
     bool configure(const NE::FrameInfo& frame, Platform::Error& error)
@@ -347,6 +440,7 @@ private:
 
     void showMessage(const std::string& text)
     {
+        statusMessage_ = text;
         status_->setText(text);
         std::cerr << text << '\n';
     }
@@ -379,6 +473,7 @@ private:
     }
 
     GuiDemo::Profile profile_;
+    NE::Localization localization_;
     GuiDemo::UiResources resources_;
     std::filesystem::path profilePath_;
     std::string startupProblem_;
@@ -388,6 +483,8 @@ private:
     std::unique_ptr<GuiDemo::GameScene> scene_;
     UI::Context statusGui_;
     std::shared_ptr<UI::Label> status_;
+    std::string statusHint_;
+    std::string statusMessage_;
     Mode mode_ = Mode::Menu;
 };
 

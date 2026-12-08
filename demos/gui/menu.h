@@ -5,6 +5,7 @@
 #include "app/input.h"
 #include "graphics/renderer.h"
 #include "core/resources.h"
+#include "localization/localization.h"
 #include "profile.h"
 #include "ui_theme.h"
 
@@ -25,6 +26,7 @@ struct MenuCallbacks
     std::function<void()> settingsApplied;
     std::function<bool(bool, std::string&)> setVSync;
     std::function<bool(const Settings&, std::string&)> saveProfile;
+    std::function<bool(const std::string&, std::string&)> setLanguage;
     std::function<void(const std::string&)> showMessage;
 };
 
@@ -33,8 +35,8 @@ struct MenuCallbacks
 class Menu
 {
 public:
-    Menu(Settings& settings, const UiResources& resources, bool vsyncAvailable,
-        MenuCallbacks callbacks);
+    Menu(Settings& settings, const UiResources& resources,
+        const NE::Localization& localization, bool vsyncAvailable, MenuCallbacks callbacks);
 
     void build();
     void showMain();
@@ -46,6 +48,8 @@ public:
     // Текущий масштаб интерфейса,
     // включая ещё не применённый предпросмотр.
     float scale() const;
+    // Обновляет подписи без пересоздания экранов.
+    void retranslate();
 
 private:
     // Панель экрана и её исходный логический размер:
@@ -56,6 +60,24 @@ private:
         NE::Size2 designSize;
     };
 
+    struct LabelTarget
+    {
+        std::shared_ptr<UI::Label> element;
+        std::string key;
+    };
+
+    struct ButtonTarget
+    {
+        std::shared_ptr<UI::Button> element;
+        std::string key;
+    };
+
+    struct CheckboxTarget
+    {
+        std::shared_ptr<UI::Checkbox> element;
+        std::string key;
+    };
+
     void buildMainMenu();
     void buildSettingsPage();
     void buildPausePage();
@@ -64,12 +86,22 @@ private:
     void closeSettings();
     void applySettings();
     void changeScale(float delta);
+    void changeLanguage(const std::string& code);
+    void updateLanguageButtons();
+
+    std::shared_ptr<UI::Label> makeLabel(const std::shared_ptr<UI::Container>& parent,
+        const UI::Placement& placement, std::string key);
+    std::shared_ptr<UI::Button> makeButton(const std::shared_ptr<UI::Container>& parent,
+        const UI::Placement& placement, std::string key);
+    std::shared_ptr<UI::Checkbox> makeCheckbox(const std::shared_ptr<UI::Container>& parent,
+        const UI::Placement& placement, std::string key);
 
     std::shared_ptr<UI::Container> panel(const std::shared_ptr<UI::Screen>& page,
         NE::Size2 designSize);
 
     Settings& settings_;
     const UiResources& resources_;
+    const NE::Localization& localization_;
     MenuCallbacks callbacks_;
     bool vsyncAvailable_ = false;
 
@@ -82,7 +114,12 @@ private:
     std::shared_ptr<UI::Checkbox> images_;
     std::shared_ptr<UI::Checkbox> font_;
     std::shared_ptr<UI::Checkbox> textFiltering_;
+    std::shared_ptr<UI::Button> languageRu_;
+    std::shared_ptr<UI::Button> languageEn_;
     UiElements elements_;
+    std::vector<LabelTarget> labelTargets_;
+    std::vector<ButtonTarget> buttonTargets_;
+    std::vector<CheckboxTarget> checkboxTargets_;
     std::vector<Panel> panels_;
     std::vector<UI::Subscription> subscriptions_;
 

@@ -5,6 +5,7 @@
 #include "app/input.h"
 #include "graphics/renderer.h"
 #include "core/resources.h"
+#include "localization/localization.h"
 #include "profile.h"
 #include "graphics/ui_view.h"
 #include "ui_theme.h"
@@ -21,7 +22,8 @@ namespace GuiDemo
 class GameScene
 {
 public:
-    GameScene(const UiResources& resources, std::function<void()> pauseRequested);
+    GameScene(const UiResources& resources, const NE::Localization& localization,
+        std::function<void()> pauseRequested);
 
     void build();
     void reset();
@@ -31,17 +33,24 @@ public:
     // withHud = false скрывает HUD, пока сцену перекрывает меню настроек.
     bool draw(NE::Renderer2D& renderer, bool withHud, NE::ResourceError& error);
     void applyStyle(const Settings& settings);
+    // Обновляет подписи HUD без пересоздания элементов.
+    void retranslate();
 
 private:
     void drawOrbit(NE::Renderer2D& renderer) const;
 
     const UiResources& resources_;
+    const NE::Localization& localization_;
     std::function<void()> pauseRequested_;
 
     UI::Context hud_;
     std::shared_ptr<UI::Screen> screen_;
+    std::shared_ptr<UI::Label> flightTimeLabel_;
     std::shared_ptr<UI::NumericIndicator> counter_;
     std::shared_ptr<UI::ProgressBar> progress_;
+    std::shared_ptr<UI::Button> pauseButton_;
+    std::shared_ptr<UI::Label> resetLabel_;
+    std::shared_ptr<UI::Label> orbitLabel_;
     UiElements elements_;
     std::vector<UI::Subscription> subscriptions_;
 
