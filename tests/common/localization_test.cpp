@@ -1,5 +1,6 @@
 #include "localization/localization.h"
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -287,7 +288,9 @@ public:
     TempDirectory()
     {
         std::error_code code;
-        directory = std::filesystem::temp_directory_path() / "neuexp_localization_test";
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        directory = std::filesystem::current_path()
+            / ("neuexp_localization_test_" + std::to_string(stamp));
         std::filesystem::remove_all(directory, code);
         std::filesystem::create_directories(directory, code);
         require(!code, "Cannot create the temporary directory: " + code.message());
