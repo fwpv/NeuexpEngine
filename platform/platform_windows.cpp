@@ -786,6 +786,10 @@ bool processEvents(Error& error)
     MSG message;
     while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
         if (message.message == WM_QUIT) {
+            // WM_QUIT от уничтоженного предыдущего окна не должен завершать новое.
+            if (window != nullptr) {
+                continue;
+            }
             if (!closeRequested) {
                 Detail::queueEvent(NeuexpEngine::EventType::CloseRequested);
             }
