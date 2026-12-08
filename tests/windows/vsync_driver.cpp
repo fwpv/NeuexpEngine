@@ -96,5 +96,19 @@ void runPlatformCases()
     driver.fail = true;
     require(!Platform::setVSync(true, error) && error.operation == "wglSwapIntervalEXT"
         && error.nativeCode == static_cast<int>(ERROR_INVALID_DATA), "WGL native error was lost.");
+
+    bool supported = false;
+    reset();
+    require(Platform::queryVSyncSupport(supported, error) && supported && driver.calls == 0,
+        "WGL_EXT_swap_control was not reported as VSync support.");
+    reset();
+    driver.arbString = false;
+    driver.extString = false;
+    require(Platform::queryVSyncSupport(supported, error) && !supported,
+        "Absent WGL extension queries still reported VSync support.");
+    reset();
+    driver.invalidAddress = -1;
+    require(Platform::queryVSyncSupport(supported, error) && !supported,
+        "An invalid WGL procedure address was reported as VSync support.");
 }
 }

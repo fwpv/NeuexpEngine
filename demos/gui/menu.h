@@ -27,8 +27,9 @@ struct MenuCallbacks
     // Применяет настройки и управление: включает VSync, сохраняет профиль
     // и передаёт значения сцене. При ошибке ничего не меняет.
     std::function<bool(const Settings&, const Controls&, std::string&)> applyProfile;
-    // Немедленно переключает язык и сохраняет выбор; при ошибке откатывает его.
-    std::function<bool(const std::string&, std::string&)> setLanguage;
+    // Показывает язык в интерфейсе и сцене без изменения профиля: выбор виден
+    // сразу, а записывается при применении настроек. При ошибке ничего не меняет.
+    std::function<bool(const std::string&, std::string&)> selectLanguage;
     std::function<void(const std::string&)> showMessage;
 };
 
@@ -38,7 +39,7 @@ struct MenuCallbacks
 class Menu
 {
 public:
-    Menu(Settings& settings, Controls& controls, const UiResources& resources,
+    Menu(const Settings& settings, const Controls& controls, const UiResources& resources,
         const NE::Localization& localization, bool vsyncAvailable, MenuCallbacks callbacks);
 
     void build();
@@ -80,14 +81,16 @@ private:
     void changeScale(float delta);
     void changeSpinSpeed(float delta);
     void changeLanguage(const std::string& code);
+    void restoreLanguagePreview();
     void updateLanguageButtons();
     void updateBindingButtons();
     void beginCapture(CaptureAction action);
     void assignKey(NE::Key key);
     void cancelCapture();
 
-    Settings& settings_;
-    Controls& controls_;
+    // Применённые настройки: меню только читает их и работает с черновиком.
+    const Settings& settings_;
+    const Controls& controls_;
     const UiResources& resources_;
     const NE::Localization& localization_;
     MenuCallbacks callbacks_;

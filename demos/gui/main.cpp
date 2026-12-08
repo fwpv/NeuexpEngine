@@ -27,6 +27,7 @@ namespace UI = NE::Gui;
 constexpr char WindowTitle[] = "GUI / Orbital menu";
 constexpr char ErrorTitle[] = "GUI demo";
 constexpr float StatusBarHeight = 34;
+constexpr double StatusMessageSeconds = 4;
 constexpr NE::Color SceneBackground{0.025F, 0.045F, 0.075F, 1};
 constexpr NE::Color PauseShadeColor{0, 0, 0, 0.55F};
 
@@ -84,6 +85,7 @@ private:
 
     bool onInput(const NE::FrameInfo& frame, Platform::Error& error) override
     {
+        realTime_ = frame.realTime;
         if (!configure(frame, error)) {
             return false;
         }
@@ -107,6 +109,17 @@ private:
     {
         if (mode_ == Mode::Playing) {
             scene_->update(frame.deltaTime);
+        }
+        return true;
+    }
+
+    // Сообщение статусной строки живёт StatusMessageSeconds; затем строка снова
+    // показывает подсказку или причину недоступности сохранения.
+    bool onPrepareFrame(const NE::FrameInfo& frame, Platform::Error&) override
+    {
+        if (!statusMessage_.empty() && frame.realTime >= statusMessageDeadline_) {
+            statusMessage_.clear();
+            refreshStatus();
         }
         return true;
     }
@@ -235,40 +248,25 @@ private:
         return true;
     }
 
+    // Спрашивает у движка доступность VSync и включает сохранённый режим.
+    // Недоступный режим выключается и в профиле, чтобы чекбокс не обещал лишнего.
     void applySavedVSync(bool& available)
     {
+        available = false;
+        Platform::Error queryError;
+        if (!queryVSyncSupport(available, queryError)) {
+            std::cerr << queryError.message << '\n';
+        }
         std::string error;
-        if (!setVSyncEnabled(profile_.settings.vsync, error)) {
+        if (!setVSyncEnabled(available && profile_.settings.vsync, error)) {
+            std::cerr << error << '\n';
             profile_.settings.vsync = false;
             available = false;
-            std::cerr << error << '\n';
             return;
         }
-        if (profile_.settings.vsync) {
-            available = true;
-            return;
+        if (!available) {
+            profile_.settings.vsync = false;
         }
-        available = supportsVSync(error);
-        if (!error.empty()) {
-            std::cerr << error << '\n';
-        }
-    }
-
-    // Проверяет поддержку VSync, временно включая его: профиль мог сохранить
-    // выключенный режим, а чекбокс должен оставаться доступным.
-    bool supportsVSync(std::string& error)
-    {
-        Platform::Error failure;
-        if (!setFrameRateMode(NE::FrameRateMode::VSync, failure)
-            || frameRateMode() != NE::FrameRateMode::VSync) {
-            return false;
-        }
-        Platform::Error restoreError;
-        if (!setFrameRateMode(NE::FrameRateMode::Limit, restoreError)) {
-            error = restoreError.message;
-            return false;
-        }
-        return true;
     }
 
     bool setVSyncEnabled(bool enabled, std::string& error)
@@ -298,18 +296,21 @@ private:
             const GuiDemo::Controls& controls, std::string& error) {
             return applyProfile(settings, controls, error);
         };
-        callbacks.setLanguage = [this](const std::string& code, std::string& error) {
-            return changeLanguage(code, error);
+        callbacks.selectLanguage = [this](const std::string& code, std::string& error) {
+            return selectLanguage(code, error);
         };
         callbacks.showMessage = [this](const std::string& text) { showMessage(text); };
         return callbacks;
     }
 
-    // Применяет настройки целиком: VSync, профиль и сцена. При ошибке
-    // сохранения возвращает включённый режим кадров к прежнему значению.
+    // Применяет настройки целиком: язык, VSync, профиль и сцену. При ошибке
+    // возвращает включённый режим кадров к прежнему значению.
     bool applyProfile(const GuiDemo::Settings& settings, const GuiDemo::Controls& controls,
         std::string& error)
     {
+        if (!selectLanguage(settings.language, error)) {
+            return false;
+        }
         const bool vsyncChanged = settings.vsync != profile_.settings.vsync;
         if (vsyncChanged && !setVSyncEnabled(settings.vsync, error)) {
             return false;
@@ -354,23 +355,15 @@ private:
         return true;
     }
 
-    bool changeLanguage(const std::string& code, std::string& error)
+    // Показывает выбранный язык в меню и HUD, но не меняет профиль:
+    // запись выполняет applyProfile при применении настроек.
+    bool selectLanguage(const std::string& code, std::string& error)
     {
-        if (!localization_.hasLanguage(code)) {
+        if (!localization_.setLanguage(code)) {
             error = "The selected language is not available.";
             return false;
         }
-        const NE::Localization previousLocalization = localization_;
-        const std::string previousLanguage = profile_.settings.language;
-        localization_.setLanguage(code);
-        profile_.settings.language = code;
-        if (!storeProfile(profile_, error)) {
-            localization_ = previousLocalization;
-            profile_.settings.language = previousLanguage;
-            return false;
-        }
         scene_->retranslate();
-        showMessage(localization_.text("settings.languageSaved"));
         return true;
     }
 
@@ -391,20 +384,36 @@ private:
         refreshStatus();
     }
 
+    // Строка статуса: сначала причина недоступности сохранения профиля,
+    // затем последнее сообщение, иначе подсказка с именем файла профиля.
     void refreshStatus()
     {
+        if (!profileWritable_ || profilePath_.empty()) {
+            std::string problem = localization_.text("status.profileProblem");
+            if (!startupProblem_.empty()) {
+                problem += ": " + startupProblem_;
+            }
+            problem += " / " + localization_.text("status.saveDisabled");
+            status_->setText(std::move(problem));
+            return;
+        }
+        if (!statusMessage_.empty()) {
+            status_->setText(statusMessage_);
+            return;
+        }
         std::string hint = localization_.text("status.hint");
         if (!profilePath_.empty()) {
             hint += " / " + profileFileName();
         }
-        status_->setText(statusMessage_.empty() ? hint : statusMessage_);
+        status_->setText(std::move(hint));
     }
 
     void showMessage(const std::string& text)
     {
         statusMessage_ = text;
-        status_->setText(text);
+        statusMessageDeadline_ = realTime_ + StatusMessageSeconds;
         std::cerr << text << '\n';
+        refreshStatus();
     }
 
     std::string profileFileName() const
@@ -486,6 +495,8 @@ private:
     std::shared_ptr<UI::Label> status_;
     NE::UiView shadeView_;
     std::string statusMessage_;
+    double statusMessageDeadline_ = 0;
+    double realTime_ = 0;
     Mode mode_ = Mode::Menu;
 };
 

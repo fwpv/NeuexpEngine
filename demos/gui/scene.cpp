@@ -66,7 +66,7 @@ void GameScene::build()
     controls->setPlacement(placement);
     controls->layout() = UI::Layout{UI::Flow::Row, 8, 8, UI::Align::Center};
 
-    auto restart = controls->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 64)));
+    const auto restart = controls->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 64)));
     elements_.buttons.push_back(restart);
     elements_.text.push_back(restart);
     restart->style().background = ResetButtonColor;
@@ -77,7 +77,7 @@ void GameScene::build()
     resetLabel_ = controls->addLabel(UI::Placement::horizontalCenter(NE::Size2{110, 32}));
     elements_.text.push_back(resetLabel_);
 
-    auto orbit = controls->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{24, 32}));
+    const auto orbit = controls->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{24, 32}));
     elements_.checkboxes.push_back(orbit);
     elements_.text.push_back(orbit);
     orbit->setChecked(true);

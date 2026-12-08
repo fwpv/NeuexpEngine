@@ -277,6 +277,11 @@ FrameRateMode Application::frameRateMode() const
     return frameRateModeValue;
 }
 
+bool Application::queryVSyncSupport(bool& supported, Platform::Error& error) const
+{
+    return Platform::queryVSyncSupport(supported, error);
+}
+
 bool Application::applyFrameRateMode(FrameRateMode mode, bool forceDisable, Platform::Error& error)
 {
     if (mode == FrameRateMode::VSync) {

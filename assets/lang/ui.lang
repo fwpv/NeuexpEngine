@@ -62,9 +62,6 @@ cancel
 saved
     ru = "Настройки сохранены"
     en = "Settings saved"
-languageSaved
-    ru = "Язык сохранён"
-    en = "Language saved"
 spinSpeed
     ru = "Скорость вращения"
     en = "Orbit speed"
@@ -122,3 +119,9 @@ orbit
 hint
     ru = "Esc: назад / пауза. Колесо: прокрутка"
     en = "Esc: back / pause. Wheel: scroll"
+profileProblem
+    ru = "Профиль не прочитан"
+    en = "Profile not read"
+saveDisabled
+    ru = "Сохранение отключено"
+    en = "Saving is disabled"

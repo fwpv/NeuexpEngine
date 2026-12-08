@@ -53,7 +53,8 @@ struct Profile
 };
 
 // Отсутствующий файл даёт значения по умолчанию. Повреждённый файл не меняет
-// profile. После ошибки файл нельзя перезаписывать без явного применения настроек.
+// profile. Значения вне текущих ограничений UI приводятся к ним. После ошибки
+// файл нельзя перезаписывать без явного применения настроек.
 bool loadProfile(const std::filesystem::path& path, Profile& profile, std::string& error);
 // Создаёт каталоги и безопасно заменяет файл.
 bool saveProfile(const std::filesystem::path& path, const Profile& profile, std::string& error);

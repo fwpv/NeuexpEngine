@@ -2,6 +2,7 @@
 
 #include "storage/data_file.h"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <string>
@@ -28,12 +29,14 @@ bool readInteger(const NE::DataFile& file, std::string_view section, std::string
         return true;
     }
     if (status == NE::ValueStatus::WrongType || !std::isfinite(number)
-        || number < static_cast<double>(minimum) || number > static_cast<double>(maximum)
         || std::floor(number) != number) {
         error = "Invalid profile value: " + valueName(section, key) + ".";
         return false;
     }
-    value = static_cast<int>(number);
+    // Границы задают допустимые значения текущей UI, а не формат файла:
+    // смена ограничений не должна делать сохранённый профиль негодным.
+    value = static_cast<int>(std::clamp(number, static_cast<double>(minimum),
+        static_cast<double>(maximum)));
     return true;
 }
 
@@ -45,12 +48,11 @@ bool readNumber(const NE::DataFile& file, std::string_view section, std::string_
     if (status == NE::ValueStatus::Missing) {
         return true;
     }
-    if (status == NE::ValueStatus::WrongType || !std::isfinite(number)
-        || number < minimum || number > maximum) {
+    if (status == NE::ValueStatus::WrongType || !std::isfinite(number)) {
         error = "Invalid profile value: " + valueName(section, key) + ".";
         return false;
     }
-    value = number;
+    value = std::clamp(number, minimum, maximum);
     return true;
 }
 

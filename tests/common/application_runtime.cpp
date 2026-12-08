@@ -131,6 +131,18 @@ bool present(Error& error)
     return true;
 }
 
+bool queryVSyncSupport(bool& supported, Platform::Error& error)
+{
+    auto& state = ApplicationTest::runtime;
+    state.calls.emplace_back("vsyncSupport");
+    if (!state.initialized) {
+        error = { "queryVSyncSupport", "Injected VSync query failure.", 23 };
+        return false;
+    }
+    supported = state.vsyncSupported;
+    return true;
+}
+
 bool setVSync(bool enabled, Error& error)
 {
     auto& state = ApplicationTest::runtime;

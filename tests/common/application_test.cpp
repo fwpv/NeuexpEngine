@@ -561,14 +561,36 @@ void testFailures()
 void testFrameRateModes()
 {
     Platform::Error failure;
+    {
+        // До запуска платформа не инициализирована: запрос сообщает ошибку, а не доступность.
+        ApplicationTest::reset();
+        ProbeApplication query;
+        bool supported = true;
+        Platform::Error queryError;
+        require(!query.queryVSyncSupport(supported, queryError),
+            "VSync support was reported outside the platform lifetime.");
+    }
     for (bool supported : {true, false}) {
         ApplicationTest::reset();
         runtime.vsyncSupported = supported;
         ProbeApplication application;
-        finishOnSecondInput(application);
+        bool queried = false;
+        application.inputAction = [&](auto& current, const auto&) {
+            if (runtime.polls == 1) {
+                bool available = !supported;
+                Platform::Error queryError;
+                require(current.queryVSyncSupport(available, queryError), "VSync support query failed.");
+                require(available == supported, "VSync support query reported the wrong state.");
+                queried = true;
+            }
+            if (runtime.polls == 2) {
+                current.requestExit();
+            }
+        };
         auto config = options();
         config.frameRateMode = FrameRateMode::VSync;
         require(application.run(config, failure), "VSync startup scenario failed.");
+        require(queried, "VSync support query was not performed.");
         require(runtime.vsync == supported, "Initial VSync state was not applied.");
         require(application.frameRateMode() == (supported ? FrameRateMode::VSync : FrameRateMode::Limit),
             "VSync mode produced the wrong effective policy.");

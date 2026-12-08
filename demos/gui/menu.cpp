@@ -13,7 +13,7 @@ constexpr int PanelVerticalMargin = 84;
 constexpr float PanelPadding = 14;
 constexpr float PanelSpacing = 8;
 
-Menu::Menu(Settings& settings, Controls& controls, const UiResources& resources,
+Menu::Menu(const Settings& settings, const Controls& controls, const UiResources& resources,
     const NE::Localization& localization, bool vsyncAvailable, MenuCallbacks callbacks)
     : settings_(settings)
     , controls_(controls)
@@ -311,9 +311,9 @@ void Menu::buildSettingsPage()
     elements_.checkboxes.push_back(textFiltering_);
     elements_.text.push_back(textFiltering_);
     subscriptions_.push_back(textFiltering_->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
-            draft_.textFiltering = event.checked;
-            applyStyle();
-        }));
+        draft_.textFiltering = event.checked;
+        applyStyle();
+    }));
 
     auto actionRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{436, 60}));
     actionRow->layout() = UI::Layout{UI::Flow::Row, 0, 8, UI::Align::Center};
@@ -404,6 +404,8 @@ void Menu::closeSettings()
     captureAction_ = CaptureAction::None;
     updateBindingButtons();
     applyStyle();
+    restoreLanguagePreview();
+    retranslate();
     gui_.setScreen(settingsFromPause_ ? pauseScreen_ : mainScreen_);
 }
 
@@ -431,22 +433,31 @@ void Menu::changeSpinSpeed(float delta)
 
 void Menu::changeLanguage(const std::string& code)
 {
-    if (settings_.language == code) {
+    if (draft_.language == code) {
         return;
     }
     std::string error;
-    if (!callbacks_.setLanguage(code, error)) {
+    if (!callbacks_.selectLanguage(code, error)) {
         callbacks_.showMessage(error);
         return;
     }
-    draft_.language = settings_.language;
+    draft_.language = code;
     retranslate();
+}
+
+// Отмена и неудачное применение возвращают показ языка, сохранённого в профиле.
+void Menu::restoreLanguagePreview()
+{
+    std::string error;
+    if (!callbacks_.selectLanguage(settings_.language, error)) {
+        callbacks_.showMessage(error);
+    }
 }
 
 void Menu::updateLanguageButtons()
 {
-    languageRu_->setEnabled(settings_.language != "ru");
-    languageEn_->setEnabled(settings_.language != "en");
+    languageRu_->setEnabled(draft_.language != "ru");
+    languageEn_->setEnabled(draft_.language != "en");
 }
 
 void Menu::updateBindingButtons()

@@ -8,8 +8,6 @@ namespace GuiDemo
 namespace
 {
 constexpr std::array<const char*, 3> SkinStates{"normal", "hover", "pressed"};
-constexpr NE::Size2 WideButtonFallbackSize{150, 41};
-constexpr NE::Size2 NarrowButtonFallbackSize{96, 41};
 constexpr NE::Color TextColor{0.93F, 0.96F, 1, 1};
 constexpr NE::Color ButtonTextColor{0.07F, 0.12F, 0.2F, 1};
 constexpr float NarrowButtonWidth = 100;
@@ -45,11 +43,7 @@ bool Skin::load(const NE::TextureAtlas& atlas)
 NE::Size2 buttonSize(const UiResources& resources, float width)
 {
     const bool narrow = width < NarrowButtonWidth;
-    const auto region = resources.atlas.find(narrow ? "btn2_normal" : "btn1_normal");
-    NE::Size2 imageSize = narrow ? NarrowButtonFallbackSize : WideButtonFallbackSize;
-    if (region) {
-        imageSize = region->size;
-    }
+    const NE::Size2 imageSize = (narrow ? resources.skin.narrowButton : resources.skin.wideButton)[0].size;
     const float buttonWidth = width * ButtonWidthFactor;
     return NE::Size2{buttonWidth, buttonWidth * imageSize.height / imageSize.width};
 }
