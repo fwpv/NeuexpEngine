@@ -146,13 +146,15 @@ bool GameScene::setViewport(const NE::Viewport& viewport, float scale)
     return canvas.createView(viewport, view_, canvasError);
 }
 
-bool GameScene::draw(NE::Renderer2D& renderer, bool withHud, NE::ResourceError& error)
+void GameScene::setHudVisible(bool visible)
+{
+    screen_->setVisible(visible);
+}
+
+bool GameScene::draw(NE::Renderer2D& renderer, NE::ResourceError& error)
 {
     renderer.setUiView(view_);
     drawOrbit(renderer);
-    if (!withHud) {
-        return true;
-    }
     return hud_.draw(renderer, error);
 }
 

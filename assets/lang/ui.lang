@@ -120,8 +120,5 @@ hint
     ru = "Esc: назад / пауза. Колесо: прокрутка"
     en = "Esc: back / pause. Wheel: scroll"
 profileProblem
-    ru = "Профиль не прочитан"
-    en = "Profile not read"
-saveDisabled
-    ru = "Сохранение отключено"
-    en = "Saving is disabled"
+    ru = "Профиль не прочитан. Запись отключена"
+    en = "Profile not read. Saving is disabled"

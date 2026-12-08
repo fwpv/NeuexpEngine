@@ -131,8 +131,9 @@ private:
         NE::ResourceError failure;
         bool drawn = true;
         if (mode_ != Mode::Menu) {
-            const bool withHud = mode_ == Mode::Playing || !menu_->settingsOpen();
-            drawn = scene_->draw(renderer, withHud, failure);
+            // Меню настроек перекрывает сцену: пока панель открыта, HUD скрыт.
+            scene_->setHudVisible(mode_ == Mode::Playing || !menu_->settingsOpen());
+            drawn = scene_->draw(renderer, failure);
         }
         // Статусная строка входит в затемнение паузы, поэтому в меню она
         // рисуется поверх меню, а на паузе — до затемнения.
@@ -328,6 +329,7 @@ private:
             return false;
         }
         scene_->applySettings(profile_.settings, profile_.controls);
+        applyStatusStyle();
         showMessage(localization_.text("settings.saved") + " / " + profileFileName());
         return true;
     }
@@ -374,9 +376,11 @@ private:
         placement.size = NE::Size2{0, StatusBarHeight};
         placement.horizontal = UI::Align::Stretch;
         placement.vertical = UI::Align::End;
+        // Служебная строка не масштабируется вместе с интерфейсом: длинное сообщение
+        // должно помещаться в одну строку при минимальной ширине окна.
         placement.scaleMode = UI::ScaleMode::Pixels;
         status_->setPlacement(placement);
-        status_->style().debugPixel = 1;
+        applyStatusStyle();
 
         auto footer = std::make_shared<UI::Screen>();
         footer->add(status_);
@@ -384,28 +388,27 @@ private:
         refreshStatus();
     }
 
-    // Строка статуса: сначала причина недоступности сохранения профиля,
-    // затем последнее сообщение, иначе подсказка с именем файла профиля.
+    // Статусная строка общая для всех экранов и следует применённым настройкам:
+    // предпросмотр в открытых настройках её не меняет.
+    void applyStatusStyle()
+    {
+        GuiDemo::resetStyle(status_->style(), profile_.settings, resources_.font);
+    }
+
+    // Строка статуса: сначала недоступность сохранения профиля, затем последнее
+    // сообщение, иначе подсказка. Причина отказа профиля остаётся в журнале:
+    // сообщение движка не помещается в одну строку вместе с переводом.
     void refreshStatus()
     {
         if (!profileWritable_ || profilePath_.empty()) {
-            std::string problem = localization_.text("status.profileProblem");
-            if (!startupProblem_.empty()) {
-                problem += ": " + startupProblem_;
-            }
-            problem += " / " + localization_.text("status.saveDisabled");
-            status_->setText(std::move(problem));
+            status_->setText(localization_.text("status.profileProblem"));
             return;
         }
         if (!statusMessage_.empty()) {
             status_->setText(statusMessage_);
             return;
         }
-        std::string hint = localization_.text("status.hint");
-        if (!profilePath_.empty()) {
-            hint += " / " + profileFileName();
-        }
-        status_->setText(std::move(hint));
+        status_->setText(localization_.text("status.hint"));
     }
 
     void showMessage(const std::string& text)

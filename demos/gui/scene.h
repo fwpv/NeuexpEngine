@@ -32,8 +32,10 @@ public:
     void update(float deltaTime);
     bool handle(const NE::Event& event);
     bool setViewport(const NE::Viewport& viewport, float scale);
-    // withHud = false скрывает HUD, пока сцену перекрывает меню настроек.
-    bool draw(NE::Renderer2D& renderer, bool withHud, NE::ResourceError& error);
+    // Скрытый HUD не рисуется и не принимает ввод: так его перекрывает
+    // открытое меню настроек.
+    void setHudVisible(bool visible);
+    bool draw(NE::Renderer2D& renderer, NE::ResourceError& error);
     void applySettings(const Settings& settings, const Controls& controls);
     // Обновляет подписи HUD без пересоздания элементов.
     void retranslate();

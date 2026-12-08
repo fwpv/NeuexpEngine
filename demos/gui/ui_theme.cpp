@@ -40,11 +40,13 @@ bool Skin::load(const NE::TextureAtlas& atlas)
     return true;
 }
 
+// Порог узкой кнопки применяется к итоговой ширине размещения:
+// то же значение проверяет applyStyle при выборе спрайта.
 NE::Size2 buttonSize(const UiResources& resources, float width)
 {
-    const bool narrow = width < NarrowButtonWidth;
-    const NE::Size2 imageSize = (narrow ? resources.skin.narrowButton : resources.skin.wideButton)[0].size;
     const float buttonWidth = width * ButtonWidthFactor;
+    const bool narrow = buttonWidth < NarrowButtonWidth;
+    const NE::Size2 imageSize = (narrow ? resources.skin.narrowButton : resources.skin.wideButton)[0].size;
     return NE::Size2{buttonWidth, buttonWidth * imageSize.height / imageSize.width};
 }
 
