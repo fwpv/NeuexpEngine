@@ -301,14 +301,11 @@ private:
         return callbacks;
     }
 
-    // Применяет настройки целиком: язык, VSync, профиль и сцену. При ошибке
-    // возвращает включённый режим кадров к прежнему значению.
+    // Язык уже выбран при предпросмотре. Здесь применяются VSync, профиль и
+    // настройки сцены; при ошибке записи прежний режим кадров восстанавливается.
     bool applyProfile(const GuiDemo::Settings& settings, const GuiDemo::Controls& controls,
         std::string& error)
     {
-        if (!selectLanguage(settings.language, error)) {
-            return false;
-        }
         const bool vsyncChanged = settings.vsync != profile_.settings.vsync;
         if (vsyncChanged && !setVSyncEnabled(settings.vsync, error)) {
             return false;

@@ -24,6 +24,7 @@ public:
     bool handle(const NeuexpEngine::Event& event);
     // Вызывать после setWorldView; устанавливает собственный пиксельный UiView.
     bool draw(Renderer2D& renderer, ResourceError& error);
+    // Пересчитывает раскладку; прямоугольник задан в пикселях от начала viewport.
     std::optional<Rect> bounds(const Element& element);
 
 private:
