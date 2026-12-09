@@ -66,7 +66,7 @@ bool Menu::handle(const NE::Event& event)
     }
     if (event.type == NE::EventType::KeyPressed && event.key == NE::Key::Escape && !event.repeat) {
         if (settingsOpen()) {
-            closeSettings();
+            cancelSettings();
             return true;
         }
         if (paused_) {
@@ -329,7 +329,7 @@ void Menu::buildSettingsPage()
     elements_.buttons.push_back(cancelButton_);
     elements_.text.push_back(cancelButton_);
     subscriptions_.push_back(cancelButton_->subscribe(UI::EventType::Click, [this] {
-        closeSettings();
+        cancelSettings();
     }));
 }
 
@@ -397,7 +397,7 @@ void Menu::openSettings()
     gui_.setScreen(settingsScreen_);
 }
 
-void Menu::closeSettings()
+void Menu::cancelSettings()
 {
     draft_ = settings_;
     draftControls_ = controls_;
@@ -416,7 +416,7 @@ void Menu::applySettings()
         callbacks_.showMessage(error);
         return;
     }
-    closeSettings();
+    gui_.setScreen(settingsFromPause_ ? pauseScreen_ : mainScreen_);
 }
 
 void Menu::changeScale(float delta)
@@ -445,7 +445,7 @@ void Menu::changeLanguage(const std::string& code)
     retranslate();
 }
 
-// Отмена и неудачное применение возвращают показ языка, сохранённого в профиле.
+// Отмена возвращает язык, сохранённый в профиле.
 void Menu::restoreLanguagePreview()
 {
     std::string error;

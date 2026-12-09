@@ -75,7 +75,7 @@ private:
     void buildPausePage();
     void applyStyle();
     void openSettings();
-    void closeSettings();
+    void cancelSettings();
     void applySettings();
     void changeScale(float delta);
     void changeSpinSpeed(float delta);

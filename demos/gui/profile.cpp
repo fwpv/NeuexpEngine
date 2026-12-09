@@ -131,6 +131,11 @@ bool loadProfile(const std::filesystem::path& path, Profile& profile, std::strin
         error = "Invalid key name in the profile controls.";
         return false;
     }
+    if (candidate.controls.resetFlight == NE::Key::Escape
+        || candidate.controls.orbit == NE::Key::Escape) {
+        error = "Escape is reserved for the menu and cannot be used as a game control.";
+        return false;
+    }
     if (candidate.controls.resetFlight == candidate.controls.orbit) {
         error = "The profile controls use the same key.";
         return false;
@@ -159,6 +164,8 @@ bool saveProfile(const std::filesystem::path& path, const Profile& profile, std:
         && !profile.settings.language.empty();
     const bool validControls = profile.controls.resetFlight != NE::Key::Unknown
         && profile.controls.orbit != NE::Key::Unknown
+        && profile.controls.resetFlight != NE::Key::Escape
+        && profile.controls.orbit != NE::Key::Escape
         && profile.controls.resetFlight != profile.controls.orbit;
     const bool validRecord = std::isfinite(profile.bestFlightTime) && profile.bestFlightTime >= 0;
     if (!validWindow || !validSettings || !validControls || !validRecord) {
