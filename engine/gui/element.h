@@ -190,6 +190,7 @@ class Checkbox : public Element
 {
 public:
     explicit Checkbox(std::string text = {});
+    // Программно меняет состояние без события Change.
     void setChecked(bool checked);
     bool checked() const;
     void setText(std::string text);
