@@ -2,6 +2,7 @@
 #include "core/resources.h"
 
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -105,6 +106,15 @@ void writeFile(const std::filesystem::path& path, const std::vector<std::uint8_t
     require(output.good(), "Cannot write the test file.");
 }
 
+float maxAmplitude(const std::vector<float>& samples)
+{
+    float amplitude = 0.0F;
+    for (const float sample : samples) {
+        amplitude = std::fmax(amplitude, std::fabs(sample));
+    }
+    return amplitude;
+}
+
 void checkResources()
 {
     ResourceError error;
@@ -117,19 +127,23 @@ void checkResources()
     check(assets.initialize(error), error);
 
     check(sound.load(assets, ShortSound, error), error);
-    require(sound.loaded() && sound.sampleRate() == 48000 && sound.channelCount() == 2 && sound.frameCount() == 4,
-        "PCM WAV format or length differs from the file.");
+    require(sound.loaded() && sound.sampleRate() == 48000 && sound.channelCount() == 2 && sound.frameCount() == 4
+        && sound.data()->samples.size() == 8, "PCM WAV format or length differs from the file.");
     const SoundResource copy = sound;
-    require(copy.loaded() && copy.frameCount() == 4, "A copy of the resource lost its data.");
+    require(copy.data() == sound.data(), "A copy of the resource does not share its data.");
 
     SoundResource low;
     SoundResource high;
     check(low.load(assets, LowTone, error), error);
     require(low.sampleRate() == 22050 && low.channelCount() == 1 && low.frameCount() == 22050,
         "Mono WAV format or length differs from the file.");
+    const float lowAmplitude = maxAmplitude(low.data()->samples);
+    require(lowAmplitude > 0.49F && lowAmplitude < 0.51F, "Mono WAV samples were not decoded to floating point values.");
     check(high.load(assets, HighTone, error), error);
     require(high.sampleRate() == 44100 && high.channelCount() == 2 && high.frameCount() == 44100,
         "Stereo WAV format or length differs from the file.");
+    const float highAmplitude = maxAmplitude(high.data()->samples);
+    require(highAmplitude > 0.39F && highAmplitude < 0.41F, "Stereo WAV samples were not decoded to floating point values.");
 
     check(low.load(assets, HighTone, error), error);
     require(low.sampleRate() == 44100 && low.channelCount() == 2 && low.frameCount() == 44100,
@@ -170,6 +184,9 @@ void checkOffline()
     SoundInstance instance;
     require(!system.createInstance(low, instance, error) && error.code == ResourceErrorCode::InvalidState,
         "A stopped system created an instance.");
+    require(!system.play(low, error) && error.code == ResourceErrorCode::InvalidState,
+        "A stopped system played a sound.");
+    require(system.update() == 0, "A stopped system released one-shot sounds.");
     exercise(instance);
     require(inert(instance), "An empty instance reports state.");
     system.setMasterVolume(0.5F);
@@ -360,6 +377,25 @@ void checkMoveAndReplace(AudioSystem& system, const SoundResource& low, const So
         && assigned.volume() == 0.5F, "An unloaded resource was accepted or the instance changed.");
 }
 
+// Одноразовые звуки освобождаются по окончании, играющие остаются.
+void checkOneShots(AudioSystem& system, const SoundResource& low, const SoundResource& shortSound)
+{
+    ResourceError error;
+    SoundResource unloaded;
+    require(!system.play(unloaded, error) && error.code == ResourceErrorCode::InvalidState,
+        "An unloaded resource was played.");
+    check(system.play(shortSound, error), error);
+    check(system.play(shortSound, error, 0.5F), error);
+    std::size_t released = 0;
+    require(waitFor([&system, &released] { released += system.update(); return released == 2; }),
+        "One-shot sounds were not released.");
+    require(system.update() == 0, "Released one-shot sounds were counted again.");
+
+    check(system.play(low, error), error);
+    require(system.update() == 0, "A playing one-shot sound was released.");
+    require(waitFor([&system] { return system.update() == 1; }), "A one-shot sound did not finish.");
+}
+
 void checkShutdownAndRestart(AudioSystem& system, const SoundResource& low)
 {
     ResourceError error;
@@ -367,14 +403,18 @@ void checkShutdownAndRestart(AudioSystem& system, const SoundResource& low)
     check(system.createInstance(low, before, error), error);
     before.play();
     require(before.isPlaying(), "An instance did not start.");
+    check(system.play(low, error), error);
 
     system.shutdown();
     require(!system.available() && !before.isPlaying() && !before.isPaused(),
         "An instance of a stopped system reports state.");
     exercise(before);
     require(inert(before), "An instance of a stopped system still acts.");
+    require(!system.play(low, error) && error.code == ResourceErrorCode::InvalidState,
+        "A stopped system played a sound.");
 
     check(system.start(error), error);
+    require(system.update() == 0, "A one-shot sound of the previous run was released again.");
     SoundInstance after;
     check(system.createInstance(low, after, error), error);
     after.play();
@@ -388,7 +428,6 @@ void checkShutdownAndRestart(AudioSystem& system, const SoundResource& low)
 int checkInstances()
 {
     ResourceError error;
-    // Система объявлена раньше экземпляров: экземпляры уничтожаются первыми.
     AudioSystem system;
     if (!startSystem(system)) {
         return 77;
@@ -409,6 +448,7 @@ int checkInstances()
     checkRestart(second);
     checkEndAndLoop(system, shortSound);
     checkMoveAndReplace(system, low, high);
+    checkOneShots(system, low, shortSound);
 
     // Экземпляр хранит данные ресурса, пока звучит.
     SoundInstance orphan;
@@ -422,6 +462,18 @@ int checkInstances()
         "An instance lost the data of its resource.");
 
     checkShutdownAndRestart(system, low);
+
+    // Систему можно уничтожить раньше её экземпляра.
+    SoundInstance late;
+    {
+        AudioSystem temporary;
+        require(startSystem(temporary), "The temporary system did not start.");
+        check(temporary.createInstance(low, late, error), error);
+        late.play();
+        require(late.isPlaying(), "An instance of a temporary system did not start.");
+    }
+    exercise(late);
+    require(inert(late), "An instance outliving its system still acts.");
     return 0;
 }
 }
