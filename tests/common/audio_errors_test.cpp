@@ -3,11 +3,9 @@
 
 #include <miniaudio.h>
 
-#include <chrono>
 #include <iostream>
 #include <stdexcept>
 #include <string>
-#include <thread>
 
 // Принудительно включённый audio_errors_override.h переименовал две функции
 // miniaudio; их настоящие объявления нужны заглушкам ниже.
@@ -87,6 +85,9 @@ void checkSoundFailure(const SoundResource& sound)
         std::cout << "Skipped: sound creation failure, " << error.message << '\n';
         return;
     }
+    // Тест не должен звучать: общая громкость ставится в ноль до запуска первого звука.
+    system.setMasterVolume(0.0F);
+    require(system.masterVolume() == 0.0F, "The test system is not silent.");
     SoundInstance instance;
     require(!system.createInstance(sound, instance, error) && error.code == ResourceErrorCode::Io,
         "A failed sound instance was accepted.");
@@ -99,7 +100,6 @@ void checkSoundFailure(const SoundResource& sound)
     check(system.createInstance(sound, instance, error), error);
     instance.play();
     require(instance.isPlaying(), "The next sound instance was not created.");
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
 }
 }
 

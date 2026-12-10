@@ -47,14 +47,18 @@ void loadSound(const char* file, SoundResource& result)
 }
 
 // Открывает устройство воспроизведения; false — устройство недоступно.
+// Тесты не должны звучать: общая громкость сразу ставится в ноль. Сигнал проходит
+// весь путь до устройства, но на выходе тишина.
 bool startSystem(AudioSystem& system)
 {
     ResourceError error;
-    if (system.start(error)) {
-        return true;
+    if (!system.start(error)) {
+        std::cout << "Skipped: " << error.message << '\n';
+        return false;
     }
-    std::cout << "Skipped: " << error.message << '\n';
-    return false;
+    system.setMasterVolume(0.0F);
+    require(system.masterVolume() == 0.0F, "The test system is not silent.");
+    return true;
 }
 
 bool waitFor(const std::function<bool()>& condition)
@@ -190,7 +194,6 @@ int checkDevice()
 {
     ResourceError error;
     AudioSystem system;
-    system.setMasterVolume(0.5F);
     if (!startSystem(system)) {
         return 77;
     }
@@ -201,7 +204,6 @@ int checkDevice()
         "The device reports no backend or format.");
     std::cout << "Audio backend: " << info.backend << ", " << info.sampleRate << " Hz, "
         << info.channelCount << " channels\n";
-    require(system.masterVolume() == 0.5F, "Master volume set before the start was not applied.");
     system.setMasterVolume(0.25F);
     require(system.masterVolume() == 0.25F, "Master volume was not applied.");
     system.shutdown();
@@ -213,7 +215,8 @@ int checkDevice()
     return 0;
 }
 
-// Слышимая проверка: два звука одновременно, громкость, пауза, остановка и повтор.
+// Проверка воспроизведения на устройстве: два звука одновременно, громкость,
+// пауза, остановка и повтор. Звука на выходе нет: общая громкость равна нулю.
 int checkPlayback()
 {
     ResourceError error;
@@ -230,23 +233,20 @@ int checkPlayback()
     check(system.createInstance(low, lowTone, error), error);
     check(system.createInstance(high, highTone, error), error);
 
-    std::cout << "Playing two sounds together at full volume\n";
+    std::cout << "Playing two sounds together\n";
     lowTone.play();
     highTone.play();
     require(lowTone.isPlaying() && highTone.isPlaying(), "Instances did not start.");
     require(advancesAtRate(lowTone, 22050) && advancesAtRate(highTone, 44100),
         "Playback rate does not match the sound sample rate.");
 
-    std::cout << "Changing volume: the first sound to 0.25, the second to 0.5, master to 0.5\n";
+    std::cout << "Changing volume: the first sound to 0.25, the second to 0.5\n";
     lowTone.restart();
     highTone.restart();
     lowTone.setVolume(0.25F);
     highTone.setVolume(0.5F);
-    system.setMasterVolume(0.5F);
-    require(lowTone.volume() == 0.25F && highTone.volume() == 0.5F && system.masterVolume() == 0.5F,
-        "Volume was not applied.");
+    require(lowTone.volume() == 0.25F && highTone.volume() == 0.5F, "Volume was not applied.");
     std::this_thread::sleep_for(std::chrono::milliseconds(400));
-    system.setMasterVolume(1.0F);
     lowTone.setVolume(1.0F);
     highTone.setVolume(1.0F);
 
