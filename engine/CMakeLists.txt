@@ -37,13 +37,16 @@ add_library(neuexpengine STATIC
     gui/context.cpp
     storage/data_file.cpp
     localization/localization.cpp
+    audio/audio.cpp
     detail/platform_input.cpp
     detail/polygon.cpp
     detail/text_format.cpp
 )
 target_include_directories(neuexpengine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_include_directories(neuexpengine SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/stb")
-target_link_libraries(neuexpengine PRIVATE stb_image project_warnings)
+target_include_directories(neuexpengine SYSTEM PRIVATE
+    "${PROJECT_SOURCE_DIR}/third_party/stb"
+    "${PROJECT_SOURCE_DIR}/third_party/miniaudio")
+target_link_libraries(neuexpengine PRIVATE stb_image miniaudio project_warnings)
 
 # Графический контекст и отрисовка используют OpenGL 1.1.
 if(WIN32)
