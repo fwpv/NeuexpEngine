@@ -1,7 +1,7 @@
 #include "audio/audio.h"
 #include "core/resources.h"
-#include "temp_directory.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -19,6 +19,12 @@ namespace
 {
 using namespace NeuexpEngine;
 
+// Подготовленные звуки для проверки воспроизведения: 440 Гц моно и 660 Гц стерео, по одной секунде.
+constexpr char LowTone[] = "tone_22050_mono.wav";
+constexpr char HighTone[] = "tone_44100_stereo.wav";
+// Четыре кадра: проверка окончания звука.
+constexpr char ShortSound[] = "pcm_s16_stereo.wav";
+
 void require(bool condition, const std::string& message)
 {
     if (!condition) {
@@ -31,77 +37,25 @@ void check(bool success, const ResourceError& error)
     require(success && error.code == ResourceErrorCode::None, error.message);
 }
 
-void putTag(std::vector<std::uint8_t>& bytes, std::size_t offset, const char* tag, std::size_t length)
+// Загружает звук из каталога тестовых ресурсов.
+void loadSound(const char* file, SoundResource& result)
 {
-    for (std::size_t index = 0; index < length; ++index) {
-        bytes[offset + index] = static_cast<std::uint8_t>(tag[index]);
+    ResourceError error;
+    ResourceFiles assets;
+    check(assets.initialize(error), error);
+    check(result.load(assets, file, error), error);
+}
+
+// Открывает устройство воспроизведения; false — устройство недоступно.
+bool startSystem(AudioSystem& system)
+{
+    ResourceError error;
+    if (system.start(error)) {
+        return true;
     }
+    std::cout << "Skipped: " << error.message << '\n';
+    return false;
 }
-
-void put32(std::vector<std::uint8_t>& bytes, std::size_t offset, std::uint32_t value)
-{
-    for (std::size_t index = 0; index < 4; ++index) {
-        bytes[offset + index] = static_cast<std::uint8_t>(value >> (8 * index));
-    }
-}
-
-void put16(std::vector<std::uint8_t>& bytes, std::size_t offset, std::uint16_t value)
-{
-    bytes[offset] = static_cast<std::uint8_t>(value & 0xFFU);
-    bytes[offset + 1] = static_cast<std::uint8_t>(value >> 8);
-}
-
-// PCM WAV 16 бит с синусоидой 440 Гц: заголовок RIFF и отсчёты.
-std::vector<std::uint8_t> makeWav(std::uint32_t sampleRate, std::uint32_t channels, std::uint32_t frames)
-{
-    const std::uint32_t dataBytes = frames * channels * 2;
-    std::vector<std::uint8_t> bytes(44 + dataBytes);
-    putTag(bytes, 0, "RIFF", 4);
-    put32(bytes, 4, 36 + dataBytes);
-    putTag(bytes, 8, "WAVEfmt ", 8);
-    put32(bytes, 16, 16);
-    put16(bytes, 20, 1);
-    put16(bytes, 22, static_cast<std::uint16_t>(channels));
-    put32(bytes, 24, sampleRate);
-    put32(bytes, 28, sampleRate * channels * 2);
-    put16(bytes, 32, static_cast<std::uint16_t>(channels * 2));
-    put16(bytes, 34, 16);
-    putTag(bytes, 36, "data", 4);
-    put32(bytes, 40, dataBytes);
-    for (std::uint32_t frame = 0; frame < frames; ++frame) {
-        const double phase = 2.0 * 3.14159265358979323846 * 440.0 * frame / sampleRate;
-        const auto sample = static_cast<std::uint16_t>(std::lround(std::sin(phase) * 12000.0));
-        for (std::uint32_t channel = 0; channel < channels; ++channel) {
-            put16(bytes, 44 + static_cast<std::size_t>(frame * channels + channel) * 2, sample);
-        }
-    }
-    return bytes;
-}
-
-void writeFile(const std::filesystem::path& path, const std::vector<std::uint8_t>& bytes)
-{
-    std::ofstream output(path, std::ios::binary);
-    output.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-    require(output.good(), "Cannot write the test sound.");
-}
-
-// Каталог с двумя звуками разной частоты и числа каналов.
-class SoundFiles
-{
-public:
-    SoundFiles()
-    {
-        writeFile(directory.path() / "mono_22050.wav", makeWav(22050, 1, 11025));
-        writeFile(directory.path() / "stereo_48000.wav", makeWav(48000, 2, 24000));
-        ResourceError error;
-        check(files.initialize(error, directory.path()), error);
-    }
-
-    ResourceFiles files;
-
-private:
-    TestSupport::TempDirectory directory{"neuexp_audio_"};
-};
 
 bool waitFor(const std::function<bool()>& condition)
 {
@@ -116,78 +70,19 @@ bool waitFor(const std::function<bool()>& condition)
 }
 
 // Позиция экземпляра растёт со скоростью частоты дискретизации ресурса.
-bool advancesAtRate(SoundInstance& instance, std::uint32_t sampleRate)
+bool advancesAtRate(const SoundInstance& instance, std::uint32_t sampleRate)
 {
-    instance.restart();
     const auto begin = std::chrono::steady_clock::now();
     const std::uint64_t start = instance.positionInFrames();
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
     const double advanced = static_cast<double>(instance.positionInFrames() - start);
     return advanced > seconds * sampleRate * 0.5 && advanced < seconds * sampleRate * 1.5;
 }
 
-void checkResources()
+// Вызывает все операции экземпляра: пустой и неактивный экземпляр ничего не делает.
+void exercise(SoundInstance& instance)
 {
-    ResourceError error;
-    ResourceFiles assets;
-    SoundResource sound;
-    require(!sound.loaded() && sound.sampleRate() == 0 && sound.channelCount() == 0 && sound.frameCount() == 0,
-        "An empty resource reports sound data.");
-    require(!sound.load(assets, "pcm_s16_stereo.wav", error) && error.code == ResourceErrorCode::InvalidState,
-        "Uninitialized file system accepted a sound.");
-    check(assets.initialize(error), error);
-    check(sound.load(assets, "pcm_s16_stereo.wav", error), error);
-    require(sound.loaded() && sound.sampleRate() == 48000 && sound.channelCount() == 2 && sound.frameCount() == 4,
-        "PCM WAV format or length differs from the file.");
-    const SoundResource copy = sound;
-    require(copy.loaded() && copy.frameCount() == 4, "A copy of the resource lost its data.");
-
-    const SoundFiles generated;
-    SoundResource tone;
-    check(tone.load(generated.files, "mono_22050.wav", error), error);
-    require(tone.sampleRate() == 22050 && tone.channelCount() == 1 && tone.frameCount() == 11025,
-        "Mono WAV format or length differs from the file.");
-    check(tone.load(generated.files, "stereo_48000.wav", error), error);
-    require(tone.sampleRate() == 48000 && tone.channelCount() == 2 && tone.frameCount() == 24000,
-        "Stereo WAV format or length differs from the file.");
-
-    const std::uint64_t preserved = tone.frameCount();
-    require(!tone.load(assets, "missing.wav", error) && error.code == ResourceErrorCode::Io
-        && tone.frameCount() == preserved, "Missing file accepted or resource overwritten.");
-    require(!tone.load(assets, "truncated.wav", error) && error.code == ResourceErrorCode::InvalidSound
-        && tone.frameCount() == preserved, "Truncated WAV accepted or resource overwritten.");
-    require(!tone.load(assets, "rgba_2x2.png", error) && error.code == ResourceErrorCode::InvalidSound
-        && tone.frameCount() == preserved, "Non-WAV file accepted or resource overwritten.");
-    writeFile(assets.root() / "empty.wav", {});
-    require(!tone.load(assets, "empty.wav", error) && error.code == ResourceErrorCode::InvalidSound
-        && tone.frameCount() == preserved, "Empty file accepted or resource overwritten.");
-    std::filesystem::remove(assets.root() / "empty.wav");
-
-    ResourceLimits limits;
-    limits.fileBytes = 59;
-    require(!tone.load(assets, "pcm_s16_stereo.wav", error, limits) && error.code == ResourceErrorCode::LimitExceeded,
-        "File size limit ignored.");
-    limits = {};
-    limits.decoderBytes = 4 * 2 * sizeof(float) - 1;
-    require(!tone.load(assets, "pcm_s16_stereo.wav", error, limits) && error.code == ResourceErrorCode::LimitExceeded,
-        "Decoded size limit ignored.");
-}
-
-void checkOffline()
-{
-    ResourceError error;
-    const SoundFiles generated;
-    SoundResource tone;
-    check(tone.load(generated.files, "mono_22050.wav", error), error);
-
-    AudioSystem system;
-    AudioDeviceInfo info;
-    require(!system.available() && !system.deviceInfo(info), "A stopped system reports a device.");
-    require(system.masterVolume() == 1.0F, "A new system is not at full volume.");
-    SoundInstance instance;
-    require(!system.createInstance(tone, instance, error) && error.code == ResourceErrorCode::InvalidState,
-        "A stopped system created an instance.");
     instance.play();
     instance.restart();
     instance.pause();
@@ -195,8 +90,97 @@ void checkOffline()
     instance.stop();
     instance.setLooping(true);
     instance.setVolume(0.5F);
-    require(!instance.isPlaying() && !instance.isPaused() && !instance.isLooping() && instance.volume() == 0.0F
-        && instance.positionInFrames() == 0, "An empty instance reports state.");
+}
+
+bool inert(const SoundInstance& instance)
+{
+    return !instance.isPlaying() && !instance.isPaused() && !instance.isLooping() && instance.volume() == 0.0F
+        && instance.positionInFrames() == 0;
+}
+
+void writeFile(const std::filesystem::path& path, const std::vector<std::uint8_t>& bytes)
+{
+    std::ofstream output(path, std::ios::binary);
+    output.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    require(output.good(), "Cannot write the test file.");
+}
+
+float maxAmplitude(const std::vector<float>& samples)
+{
+    float amplitude = 0.0F;
+    for (const float sample : samples) {
+        amplitude = std::fmax(amplitude, std::fabs(sample));
+    }
+    return amplitude;
+}
+
+void checkResources()
+{
+    ResourceError error;
+    ResourceFiles assets;
+    SoundResource sound;
+    require(!sound.loaded() && sound.sampleRate() == 0 && sound.channelCount() == 0 && sound.frameCount() == 0
+        && sound.samples().empty(), "An empty resource reports sound data.");
+    require(!sound.load(assets, ShortSound, error) && error.code == ResourceErrorCode::InvalidState,
+        "Uninitialized file system accepted a sound.");
+    check(assets.initialize(error), error);
+
+    check(sound.load(assets, ShortSound, error), error);
+    require(sound.loaded() && sound.sampleRate() == 48000 && sound.channelCount() == 2 && sound.frameCount() == 4
+        && sound.samples().size() == 8, "PCM WAV format or length differs from the file.");
+    require(!sound.load(assets, LowTone, error) && error.code == ResourceErrorCode::InvalidState
+        && sound.frameCount() == 4, "A loaded resource was loaded again or changed.");
+
+    SoundResource low;
+    SoundResource high;
+    check(low.load(assets, LowTone, error), error);
+    require(low.sampleRate() == 22050 && low.channelCount() == 1 && low.frameCount() == 22050
+        && low.samples().size() == 22050, "Mono WAV format or length differs from the file.");
+    require(maxAmplitude(low.samples()) > 0.49F && maxAmplitude(low.samples()) < 0.51F,
+        "Mono WAV samples were not decoded to floating point values.");
+    check(high.load(assets, HighTone, error), error);
+    require(high.sampleRate() == 44100 && high.channelCount() == 2 && high.frameCount() == 44100
+        && high.samples().size() == 88200, "Stereo WAV format or length differs from the file.");
+    require(maxAmplitude(high.samples()) > 0.39F && maxAmplitude(high.samples()) < 0.41F,
+        "Stereo WAV samples were not decoded to floating point values.");
+
+    SoundResource failed;
+    require(!failed.load(assets, "missing.wav", error) && error.code == ResourceErrorCode::Io && !failed.loaded(),
+        "Missing file accepted.");
+    require(!failed.load(assets, "truncated.wav", error) && error.code == ResourceErrorCode::InvalidSound
+        && !failed.loaded(), "Truncated WAV accepted.");
+    require(!failed.load(assets, "rgba_2x2.png", error) && error.code == ResourceErrorCode::InvalidSound
+        && !failed.loaded(), "Non-WAV file accepted.");
+    writeFile(assets.root() / "empty.wav", {});
+    require(!failed.load(assets, "empty.wav", error) && error.code == ResourceErrorCode::InvalidSound
+        && !failed.loaded(), "Empty file accepted.");
+    std::filesystem::remove(assets.root() / "empty.wav");
+
+    ResourceLimits limits;
+    limits.fileBytes = 59;
+    require(!failed.load(assets, ShortSound, error, limits) && error.code == ResourceErrorCode::LimitExceeded,
+        "File size limit ignored.");
+    limits = {};
+    limits.decoderBytes = 4 * 2 * sizeof(float) - 1;
+    require(!failed.load(assets, ShortSound, error, limits) && error.code == ResourceErrorCode::LimitExceeded,
+        "Decoded size limit ignored.");
+}
+
+void checkOffline()
+{
+    ResourceError error;
+    SoundResource low;
+    loadSound(LowTone, low);
+
+    AudioSystem system;
+    AudioDeviceInfo info;
+    require(!system.available() && !system.deviceInfo(info), "A stopped system reports a device.");
+    require(system.masterVolume() == 1.0F, "A new system is not at full volume.");
+    SoundInstance instance;
+    require(!system.createInstance(low, instance, error) && error.code == ResourceErrorCode::InvalidState,
+        "A stopped system created an instance.");
+    exercise(instance);
+    require(inert(instance), "An empty instance reports state.");
     system.setMasterVolume(0.5F);
     require(system.masterVolume() == 0.5F, "Master volume of a stopped system was not kept.");
     system.shutdown();
@@ -207,8 +191,7 @@ int checkDevice()
     ResourceError error;
     AudioSystem system;
     system.setMasterVolume(0.5F);
-    if (!system.start(error)) {
-        std::cout << "Skipped: " << error.message << '\n';
+    if (!startSystem(system)) {
         return 77;
     }
     require(system.available(), "A started system is not available.");
@@ -230,91 +213,137 @@ int checkDevice()
     return 0;
 }
 
+// Слышимая проверка: два звука одновременно, громкость, пауза, остановка и повтор.
 int checkPlayback()
 {
     ResourceError error;
-    const SoundFiles generated;
-    SoundResource mono;
-    SoundResource stereo;
-    check(mono.load(generated.files, "mono_22050.wav", error), error);
-    check(stereo.load(generated.files, "stereo_48000.wav", error), error);
-
     AudioSystem system;
-    if (!system.start(error)) {
-        std::cout << "Skipped: " << error.message << '\n';
+    if (!startSystem(system)) {
         return 77;
     }
-    system.setMasterVolume(0.5F);
+    SoundResource low;
+    SoundResource high;
+    loadSound(LowTone, low);
+    loadSound(HighTone, high);
+    SoundInstance lowTone;
+    SoundInstance highTone;
+    check(system.createInstance(low, lowTone, error), error);
+    check(system.createInstance(high, highTone, error), error);
 
-    SoundInstance first;
-    SoundInstance second;
-    SoundInstance other;
-    check(system.createInstance(mono, first, error), error);
-    check(system.createInstance(mono, second, error), error);
-    check(system.createInstance(stereo, other, error), error);
-    require(!first.isPlaying() && !first.isPaused() && !first.isLooping() && first.volume() == 1.0F
-        && first.positionInFrames() == 0, "A new instance is not idle.");
-
-    // Один ресурс одновременно воспроизводится независимыми экземплярами.
-    first.play();
-    second.play();
-    other.play();
-    require(first.isPlaying() && second.isPlaying() && other.isPlaying(), "Instances did not start.");
-    require(waitFor([&first] { return first.positionInFrames() > 0; })
-        && waitFor([&second] { return second.positionInFrames() > 0; })
-        && waitFor([&other] { return other.positionInFrames() > 0; }),
-        "Playing instances do not advance.");
-    require(advancesAtRate(first, 22050) && advancesAtRate(other, 48000),
+    std::cout << "Playing two sounds together at full volume\n";
+    lowTone.play();
+    highTone.play();
+    require(lowTone.isPlaying() && highTone.isPlaying(), "Instances did not start.");
+    require(advancesAtRate(lowTone, 22050) && advancesAtRate(highTone, 44100),
         "Playback rate does not match the sound sample rate.");
 
-    // Пауза сохраняет позицию и не влияет на другие экземпляры.
-    first.restart();
-    second.restart();
-    require(waitFor([&first] { return first.positionInFrames() > 0; }), "A restarted instance does not advance.");
-    first.pause();
-    require(first.isPaused() && !first.isPlaying(), "Pause did not stop the instance.");
-    const std::uint64_t pausedAt = first.positionInFrames();
-    const std::uint64_t secondAt = second.positionInFrames();
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    require(first.positionInFrames() == pausedAt, "A paused instance kept playing.");
-    require(second.isPlaying() && second.positionInFrames() > secondAt, "Pausing one instance stopped another.");
-    first.pause();
-    require(first.isPaused() && first.positionInFrames() == pausedAt, "A repeated pause changed the instance.");
-    first.resume();
-    require(!first.isPaused() && first.isPlaying() && first.positionInFrames() >= pausedAt,
-        "Resume did not continue the instance from the pause position.");
-    require(waitFor([&first, pausedAt] { return first.positionInFrames() > pausedAt; }),
-        "A resumed instance does not advance.");
-    first.resume();
-    require(first.isPlaying() && !first.isPaused(), "A repeated resume changed the instance.");
+    std::cout << "Changing volume: the first sound to 0.25, the second to 0.5, master to 0.5\n";
+    lowTone.restart();
+    highTone.restart();
+    lowTone.setVolume(0.25F);
+    highTone.setVolume(0.5F);
+    system.setMasterVolume(0.5F);
+    require(lowTone.volume() == 0.25F && highTone.volume() == 0.5F && system.masterVolume() == 0.5F,
+        "Volume was not applied.");
+    std::this_thread::sleep_for(std::chrono::milliseconds(400));
+    system.setMasterVolume(1.0F);
+    lowTone.setVolume(1.0F);
+    highTone.setVolume(1.0F);
 
-    // Перезапуск возвращает звук в начало.
-    const std::uint64_t beforeRestart = first.positionInFrames();
-    first.restart();
-    require(first.isPlaying() && first.positionInFrames() < beforeRestart, "Restart did not rewind the instance.");
+    std::cout << "Pausing the first sound, the second keeps playing\n";
+    lowTone.restart();
+    highTone.restart();
+    require(waitFor([&lowTone] { return lowTone.positionInFrames() > 0; }), "A restarted sound does not advance.");
+    lowTone.pause();
+    require(lowTone.isPaused() && !lowTone.isPlaying(), "Pause did not stop the sound.");
+    const std::uint64_t pausedAt = lowTone.positionInFrames();
+    const std::uint64_t highAt = highTone.positionInFrames();
+    std::this_thread::sleep_for(std::chrono::milliseconds(400));
+    require(lowTone.positionInFrames() == pausedAt, "A paused sound kept playing.");
+    require(highTone.isPlaying() && highTone.positionInFrames() > highAt, "Pausing one sound stopped another.");
 
-    // Остановка возвращает звук в начало; пауза и продолжение после неё не действуют.
-    first.stop();
-    require(!first.isPlaying() && !first.isPaused() && first.positionInFrames() == 0, "Stop did not reset the instance.");
-    first.resume();
-    require(!first.isPlaying(), "Resume started a stopped instance.");
-    first.pause();
-    require(!first.isPlaying() && !first.isPaused(), "Pause changed a stopped instance.");
+    std::cout << "Resuming the first sound\n";
+    lowTone.resume();
+    require(!lowTone.isPaused() && lowTone.isPlaying() && lowTone.positionInFrames() >= pausedAt,
+        "Resume did not continue the sound from the pause position.");
+    require(waitFor([&lowTone, pausedAt] { return lowTone.positionInFrames() > pausedAt; }),
+        "A resumed sound does not advance.");
+
+    std::cout << "Stopping both sounds\n";
+    lowTone.stop();
+    highTone.stop();
+    require(!lowTone.isPlaying() && !highTone.isPlaying() && lowTone.positionInFrames() == 0
+        && highTone.positionInFrames() == 0, "Stop did not reset the sounds.");
+
+    std::cout << "Playing the first sound in a loop\n";
+    lowTone.setLooping(true);
+    lowTone.play();
+    std::this_thread::sleep_for(std::chrono::milliseconds(1300));
+    require(lowTone.isPlaying() && lowTone.isLooping() && lowTone.positionInFrames() <= low.frameCount(),
+        "A looping sound did not wrap around.");
+    lowTone.stop();
+    return 0;
+}
+
+// Экземпляры одного ресурса воспроизводятся независимо.
+void checkIndependence(SoundInstance& first, SoundInstance& second)
+{
+    require(!first.isPlaying() && !first.isPaused() && !first.isLooping() && first.volume() == 1.0F
+        && first.positionInFrames() == 0, "A new instance is not idle.");
     first.play();
-    require(first.isPlaying() && waitFor([&first] { return first.positionInFrames() > 0; }),
-        "An instance started after stop does not advance.");
+    second.play();
+    require(waitFor([&first, &second] { return first.positionInFrames() > 0 && second.positionInFrames() > 0; }),
+        "Instances of one resource do not advance.");
+    first.pause();
+    const std::uint64_t firstAt = first.positionInFrames();
+    const std::uint64_t secondAt = second.positionInFrames();
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    require(first.isPaused() && first.positionInFrames() == firstAt, "A paused instance kept playing.");
+    require(second.isPlaying() && second.positionInFrames() > secondAt, "Pausing one instance stopped another.");
+    first.stop();
+    second.stop();
+}
 
-    first.setVolume(0.25F);
-    second.setVolume(0.75F);
-    require(first.volume() == 0.25F && second.volume() == 0.75F, "Instance volume was not applied.");
-    first.setLooping(true);
-    require(first.isLooping() && !second.isLooping(), "Looping was not applied per instance.");
+// Пауза и продолжение меняют состояние только по цепочке Playing → Paused → Playing.
+void checkPauseAndResume(SoundInstance& instance)
+{
+    instance.resume();
+    require(!instance.isPlaying(), "Resume started a stopped instance.");
+    instance.pause();
+    require(!instance.isPlaying() && !instance.isPaused(), "Pause changed a stopped instance.");
+    instance.play();
+    require(instance.isPlaying(), "Play did not start the instance.");
+    instance.pause();
+    require(instance.isPaused() && !instance.isPlaying(), "Pause did not stop the instance.");
+    instance.pause();
+    require(instance.isPaused(), "A repeated pause changed the instance.");
+    instance.resume();
+    require(instance.isPlaying() && !instance.isPaused(), "Resume did not continue the instance.");
+    instance.resume();
+    require(instance.isPlaying() && !instance.isPaused(), "A repeated resume changed the instance.");
+    instance.stop();
+    require(!instance.isPlaying() && !instance.isPaused() && instance.positionInFrames() == 0,
+        "Stop did not reset the instance.");
+}
 
-    // Короткий звук без повтора заканчивается, с повтором — играет дальше.
-    ResourceFiles assets;
-    check(assets.initialize(error), error);
-    SoundResource shortSound;
-    check(shortSound.load(assets, "pcm_s16_stereo.wav", error), error);
+// Перезапуск и запуск после остановки начинают звук с начала.
+void checkRestart(SoundInstance& instance)
+{
+    instance.play();
+    require(waitFor([&instance] { return instance.positionInFrames() > 1000; }), "A playing instance does not advance.");
+    const std::uint64_t played = instance.positionInFrames();
+    instance.restart();
+    require(instance.isPlaying() && instance.positionInFrames() < played, "Restart did not rewind the instance.");
+    instance.stop();
+    instance.play();
+    require(instance.isPlaying() && instance.positionInFrames() < 1000, "Play after stop did not start from the beginning.");
+    instance.stop();
+}
+
+// Доигранный звук останавливается, с повтором — играет дальше; повторный запуск начинает сначала.
+void checkEndAndLoop(AudioSystem& system, const SoundResource& shortSound)
+{
+    ResourceError error;
     SoundInstance once;
     SoundInstance forever;
     check(system.createInstance(shortSound, once, error), error);
@@ -322,75 +351,100 @@ int checkPlayback()
     forever.setLooping(true);
     once.play();
     forever.play();
+    require(once.isPlaying() && forever.isPlaying(), "Short sounds did not start.");
     require(waitFor([&once] { return !once.isPlaying(); }), "A short sound did not finish.");
     require(forever.isPlaying() && forever.positionInFrames() <= shortSound.frameCount(),
         "A looping sound did not wrap around.");
     once.play();
     require(once.isPlaying(), "A finished sound did not start again.");
+}
 
-    // Перемещение передаёт экземпляр, а замена уничтожает прежний на лету.
-    second.play();
-    SoundInstance moved = std::move(second);
-    require(!second.isPlaying() && moved.isPlaying(), "Move did not transfer the instance.");
+// Перемещение передаёт экземпляр, замена уничтожает прежний, отказ не меняет результат.
+void checkMoveAndReplace(AudioSystem& system, const SoundResource& low, const SoundResource& high)
+{
+    ResourceError error;
+    SoundInstance playing;
+    check(system.createInstance(low, playing, error), error);
+    playing.play();
+    SoundInstance moved = std::move(playing);
+    require(!playing.isPlaying() && moved.isPlaying(), "Move did not transfer the instance.");
     SoundInstance assigned;
     assigned = std::move(moved);
     require(!moved.isPlaying() && assigned.isPlaying(), "Move assignment did not transfer the instance.");
-    SoundInstance replaced;
-    check(system.createInstance(mono, replaced, error), error);
-    replaced.play();
-    require(waitFor([&replaced] { return replaced.positionInFrames() > 0; }), "A replaced instance does not advance.");
-    check(system.createInstance(stereo, replaced, error), error);
-    require(!replaced.isPlaying() && replaced.positionInFrames() == 0 && replaced.volume() == 1.0F,
-        "A replaced instance kept the state of the previous one.");
-    replaced.setVolume(0.5F);
-    SoundResource unloaded;
-    require(!system.createInstance(unloaded, replaced, error) && error.code == ResourceErrorCode::InvalidState
-        && replaced.volume() == 0.5F, "An unloaded resource was accepted or the instance changed.");
 
-    // Экземпляр хранит данные ресурса, пока звучит.
-    SoundInstance orphan;
+    check(system.createInstance(low, assigned, error), error);
+    assigned.play();
+    require(waitFor([&assigned] { return assigned.positionInFrames() > 0; }), "A replaced instance does not advance.");
+    check(system.createInstance(high, assigned, error), error);
+    require(!assigned.isPlaying() && assigned.positionInFrames() == 0 && assigned.volume() == 1.0F,
+        "A replaced instance kept the state of the previous one.");
+
+    assigned.setVolume(0.5F);
+    SoundResource unloaded;
+    require(!system.createInstance(unloaded, assigned, error) && error.code == ResourceErrorCode::InvalidState
+        && assigned.volume() == 0.5F, "An unloaded resource was accepted or the instance changed.");
+}
+
+// Остановка системы: прежние экземпляры бездействуют, новые работают.
+void checkShutdownAndRestart(AudioSystem& system, const SoundResource& low)
+{
+    ResourceError error;
+    SoundInstance before;
+    check(system.createInstance(low, before, error), error);
+    before.play();
+    require(before.isPlaying(), "An instance did not start.");
+
+    system.shutdown();
+    require(!system.available() && !before.isPlaying() && !before.isPaused(),
+        "An instance of a stopped system reports state.");
+    exercise(before);
+    require(inert(before), "An instance of a stopped system still acts.");
+
+    check(system.start(error), error);
+    SoundInstance after;
+    check(system.createInstance(low, after, error), error);
+    after.play();
+    require(after.isPlaying() && waitFor([&after] { return after.positionInFrames() > 0; }),
+        "The system did not start again.");
+    before.play();
+    require(!before.isPlaying(), "An instance of the previous run started playing.");
+    after.stop();
+}
+
+int checkInstances()
+{
+    ResourceError error;
+    // Система и ресурсы объявлены раньше экземпляров: экземпляры уничтожаются первыми.
+    AudioSystem system;
+    if (!startSystem(system)) {
+        return 77;
+    }
+    SoundResource low;
+    SoundResource high;
+    SoundResource shortSound;
+    loadSound(LowTone, low);
+    loadSound(HighTone, high);
+    loadSound(ShortSound, shortSound);
+
+    SoundInstance first;
+    SoundInstance second;
+    check(system.createInstance(low, first, error), error);
+    check(system.createInstance(low, second, error), error);
+    checkIndependence(first, second);
+    checkPauseAndResume(first);
+    checkRestart(second);
+    checkEndAndLoop(system, shortSound);
+    checkMoveAndReplace(system, low, high);
+
     {
         SoundResource temporary;
-        check(temporary.load(generated.files, "mono_22050.wav", error), error);
-        check(system.createInstance(temporary, orphan, error), error);
+        loadSound(LowTone, temporary);
+        SoundInstance instance;
+        check(system.createInstance(temporary, instance, error), error);
+        instance.play();
+        require(instance.isPlaying(), "An instance of a temporary resource did not start.");
     }
-    orphan.play();
-    require(orphan.isPlaying() && waitFor([&orphan] { return orphan.positionInFrames() > 0; }),
-        "An instance lost the data of its resource.");
-
-    // Остановка системы: прежние экземпляры ничего не делают, новые работают.
-    system.shutdown();
-    require(!system.available(), "A stopped system is available.");
-    require(!first.isPlaying() && !first.isPaused(), "An instance of a stopped system reports state.");
-    first.play();
-    first.restart();
-    first.pause();
-    first.resume();
-    first.stop();
-    first.setLooping(false);
-    first.setVolume(0.1F);
-    require(!first.isPlaying() && !first.isPaused() && !first.isLooping() && first.volume() == 0.0F
-        && first.positionInFrames() == 0, "An instance of a stopped system still acts.");
-    check(system.start(error), error);
-    SoundInstance fresh;
-    check(system.createInstance(mono, fresh, error), error);
-    fresh.play();
-    require(fresh.isPlaying() && waitFor([&fresh] { return fresh.positionInFrames() > 0; }),
-        "The system did not start again.");
-    first.play();
-    require(!first.isPlaying(), "An instance of the previous device started playing.");
-
-    // Система может быть уничтожена раньше своего экземпляра.
-    SoundInstance late;
-    {
-        AudioSystem temporary;
-        check(temporary.start(error), error);
-        check(temporary.createInstance(mono, late, error), error);
-        late.play();
-        require(late.isPlaying(), "An instance of a temporary system did not start.");
-    }
-    late.play();
-    require(!late.isPlaying(), "An instance outliving its system still acts.");
+    checkShutdownAndRestart(system, low);
     return 0;
 }
 }
@@ -398,7 +452,7 @@ int checkPlayback()
 int main(int argumentCount, char* arguments[])
 {
     if (argumentCount != 2) {
-        std::cerr << "Usage: audio_test <resources|offline|device|playback>\n";
+        std::cerr << "Usage: audio_test <resources|offline|device|playback|instances>\n";
         return 1;
     }
     const std::string scenario = arguments[1];
@@ -416,6 +470,9 @@ int main(int argumentCount, char* arguments[])
         }
         if (scenario == "playback") {
             return checkPlayback();
+        }
+        if (scenario == "instances") {
+            return checkInstances();
         }
         std::cerr << "Unknown scenario: " << scenario << '\n';
         return 1;

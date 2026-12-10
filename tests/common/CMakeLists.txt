@@ -107,10 +107,11 @@ add_executable(audio_test audio_test.cpp)
 target_link_libraries(audio_test PRIVATE neuexpengine project_warnings)
 add_custom_command(TARGET audio_test POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${TEST_ASSETS_DIR}" "$<TARGET_FILE_DIR:audio_test>/assets")
-foreach(mode resources offline device playback)
+foreach(mode resources offline device playback instances)
     add_test(NAME audio_${mode} COMMAND audio_test ${mode})
 endforeach()
-set_tests_properties(audio_device audio_playback PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 RUN_SERIAL TRUE)
+set_tests_properties(audio_device audio_playback audio_instances PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 60 RUN_SERIAL TRUE)
 
 # Отказы miniaudio подменяются заглушками: звуковой модуль компилируется в тест
 # с принудительно включённым заголовком.

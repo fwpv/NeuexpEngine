@@ -3,9 +3,11 @@
 
 #include <miniaudio.h>
 
+#include <chrono>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <thread>
 
 // Принудительно включённый audio_errors_override.h переименовал две функции
 // miniaudio; их настоящие объявления нужны заглушкам ниже.
@@ -92,10 +94,12 @@ void checkSoundFailure(const SoundResource& sound)
     instance.stop();
     require(!instance.isPlaying() && instance.volume() == 0.0F && instance.positionInFrames() == 0,
         "A failed sound instance reports state.");
+
     soundAvailable = true;
     check(system.createInstance(sound, instance, error), error);
     instance.play();
     require(instance.isPlaying(), "The next sound instance was not created.");
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
 }
 }
 
@@ -106,7 +110,7 @@ int main()
         ResourceFiles assets;
         check(assets.initialize(error), error);
         SoundResource sound;
-        check(sound.load(assets, "pcm_s16_stereo.wav", error), error);
+        check(sound.load(assets, "tone_22050_mono.wav", error), error);
         checkUnavailableDevice(sound);
         checkSoundFailure(sound);
         return 0;

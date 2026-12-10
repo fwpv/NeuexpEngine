@@ -18,6 +18,8 @@ public:
     void shutdown();
 
 private:
+    // Экземпляры не владеют ресурсами и системой, поэтому объявлены последними:
+    // при уничтожении они освобождаются первыми.
     NeuexpEngine::AudioSystem system;
     std::array<NeuexpEngine::SoundResource, SoundCount> resources;
     std::array<NeuexpEngine::SoundInstance, SoundCount> instances;
