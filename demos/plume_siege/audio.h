@@ -8,8 +8,7 @@
 
 namespace PlumeSiege
 {
-// Звуковые эффекты через звуковую подсистему движка. При отсутствии
-// аудиоустройства демо продолжает работать без звука.
+// При отсутствии аудиоустройства демо продолжает работать без звука.
 class Audio
 {
 public:
@@ -20,8 +19,8 @@ public:
     void shutdown();
 
 private:
-    // Экземпляры не владеют ресурсами и системой, поэтому объявлены последними:
-    // при уничтожении они освобождаются первыми.
+    // Экземпляры не владеют системой, поэтому объявлены после неё: при уничтожении
+    // они освобождаются раньше.
     NeuexpEngine::AudioSystem system;
     std::array<NeuexpEngine::SoundResource, SoundCount> resources;
     std::array<NeuexpEngine::SoundInstance, SoundCount> instances;

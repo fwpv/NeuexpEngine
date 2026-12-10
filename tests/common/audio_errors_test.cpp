@@ -48,7 +48,6 @@ void check(bool success, const ResourceError& error)
     require(success && error.code == ResourceErrorCode::None, error.message);
 }
 
-// Недоступное устройство: система сообщает об ошибке и остаётся пригодной для вызовов.
 void checkUnavailableDevice(const SoundResource& sound)
 {
     ResourceError error;
@@ -73,8 +72,7 @@ void checkUnavailableDevice(const SoundResource& sound)
     system.shutdown();
 }
 
-// Отказ создания звука не оставляет полуготовый экземпляр. Без настоящего
-// устройства часть пропускается: для неё нужен запущенный движок miniaudio.
+// Без настоящего устройства часть пропускается: для неё нужен запущенный движок miniaudio.
 void checkSoundFailure(const SoundResource& sound)
 {
     ResourceError error;

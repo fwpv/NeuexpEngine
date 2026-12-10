@@ -11,6 +11,13 @@
 
 namespace NeuexpEngine
 {
+struct SoundData
+{
+    std::vector<float> frames;
+    std::uint32_t sampleRate = 0;
+    std::uint32_t channelCount = 0;
+};
+
 namespace
 {
 // Декодер освобождается на всех путях выхода, включая исключения выделения памяти.
@@ -24,16 +31,8 @@ struct DecoderGuard
     }
 };
 
-struct DecodedSound
-{
-    std::vector<float> frames;
-    std::uint32_t sampleRate = 0;
-    std::uint32_t channelCount = 0;
-};
-
-// Декодирует WAV в 32-битные отсчёты. При отказе error заменяется.
 bool decodeWav(const std::vector<std::uint8_t>& bytes, const std::string& name,
-    const ResourceLimits& limits, DecodedSound& result, ResourceError& error)
+    const ResourceLimits& limits, SoundData& result, ResourceError& error)
 {
     ma_decoder_config config = ma_decoder_config_init(ma_format_f32, 0, 0);
     config.encodingFormat = ma_encoding_format_wav;
@@ -94,6 +93,7 @@ struct SoundInstance::Impl
     }
 
     AudioEngine* engine;
+    std::shared_ptr<const SoundData> data;
     ma_audio_buffer_ref buffer{};
     ma_sound sound{};
     std::uint64_t generation = 0;
@@ -117,17 +117,18 @@ bool SoundInstance::Impl::open(const SoundResource& resource, ResourceError& err
         error = {ResourceErrorCode::InvalidState, "The audio system is not started."};
         return false;
     }
-    if (!resource.loaded()) {
+    data = resource.data();
+    if (!data) {
         error = {ResourceErrorCode::InvalidState, "The sound resource is not loaded."};
         return false;
     }
-    if (ma_audio_buffer_ref_init(ma_format_f32, resource.channelCount(), resource.samples().data(),
-            resource.frameCount(), &buffer) != MA_SUCCESS) {
+    if (ma_audio_buffer_ref_init(ma_format_f32, data->channelCount, data->frames.data(),
+            data->frames.size() / data->channelCount, &buffer) != MA_SUCCESS) {
         error = {ResourceErrorCode::Io, "Cannot create the sound data source."};
         return false;
     }
     // В этой версии miniaudio частота дискретизации задаётся только полем структуры.
-    buffer.sampleRate = resource.sampleRate();
+    buffer.sampleRate = data->sampleRate;
     if (ma_sound_init_from_data_source(&engine->engine, &buffer,
             MA_SOUND_FLAG_NO_PITCH | MA_SOUND_FLAG_NO_SPATIALIZATION, nullptr, &sound) != MA_SUCCESS) {
         error = {ResourceErrorCode::Io, "Cannot create the sound instance."};
@@ -156,48 +157,42 @@ void SoundInstance::Impl::close()
 bool SoundResource::load(const ResourceFiles& files, const std::string& name, ResourceError& error,
     const ResourceLimits& limits)
 {
-    if (loaded()) {
-        error = {ResourceErrorCode::InvalidState, "The sound resource is already loaded."};
-        return false;
-    }
     std::vector<std::uint8_t> bytes;
     if (!files.readBinary(name, bytes, error, limits.fileBytes)) {
         return false;
     }
-    DecodedSound decoded;
-    if (!decodeWav(bytes, name, limits, decoded, error)) {
+    auto decoded = std::make_shared<SoundData>();
+    if (!decodeWav(bytes, name, limits, *decoded, error)) {
         return false;
     }
-    frames = std::move(decoded.frames);
-    rate = decoded.sampleRate;
-    channels = decoded.channelCount;
+    soundData = std::move(decoded);
     error = {};
     return true;
 }
 
 bool SoundResource::loaded() const
 {
-    return channels != 0;
+    return soundData != nullptr;
 }
 
 std::uint32_t SoundResource::sampleRate() const
 {
-    return rate;
+    return soundData ? soundData->sampleRate : 0;
 }
 
 std::uint32_t SoundResource::channelCount() const
 {
-    return channels;
+    return soundData ? soundData->channelCount : 0;
 }
 
 std::uint64_t SoundResource::frameCount() const
 {
-    return channels == 0 ? 0 : frames.size() / channels;
+    return soundData ? soundData->frames.size() / soundData->channelCount : 0;
 }
 
-const std::vector<float>& SoundResource::samples() const
+const std::shared_ptr<const SoundData>& SoundResource::data() const
 {
-    return frames;
+    return soundData;
 }
 
 AudioSystem::AudioSystem()

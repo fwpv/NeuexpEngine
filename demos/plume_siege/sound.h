@@ -4,7 +4,7 @@
 
 namespace PlumeSiege
 {
-// Звуковые эффекты демо. Порядок совпадает с набором файлов в Audio.
+// Порядок совпадает с набором файлов в Audio.
 enum class Sound
 {
     Stretch,
