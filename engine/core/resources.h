@@ -14,6 +14,7 @@ enum class ResourceErrorCode
     InvalidPath,
     Io,
     InvalidImage,
+    InvalidSound,
     LimitExceeded,
     InvalidState,
     Graphics

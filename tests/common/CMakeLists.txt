@@ -103,6 +103,32 @@ target_include_directories(miniaudio_test SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/
 add_test(NAME miniaudio_samples COMMAND miniaudio_test samples
     "${TEST_ASSETS_DIR}/pcm_s16_stereo.wav")
 
+add_executable(audio_test audio_test.cpp)
+target_link_libraries(audio_test PRIVATE neuexpengine project_warnings)
+add_custom_command(TARGET audio_test POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${TEST_ASSETS_DIR}" "$<TARGET_FILE_DIR:audio_test>/assets")
+foreach(mode resources offline device playback instances)
+    add_test(NAME audio_${mode} COMMAND audio_test ${mode})
+endforeach()
+set_tests_properties(audio_device audio_playback audio_instances PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 60 RUN_SERIAL TRUE)
+
+# Отказы miniaudio подменяются заглушками: звуковой модуль компилируется в тест
+# с принудительно включённым заголовком.
+add_executable(audio_errors_test audio_errors_test.cpp "${PROJECT_SOURCE_DIR}/engine/audio/audio.cpp")
+target_link_libraries(audio_errors_test PRIVATE neuexpengine project_warnings)
+target_include_directories(audio_errors_test SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/miniaudio")
+add_custom_command(TARGET audio_errors_test POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${TEST_ASSETS_DIR}" "$<TARGET_FILE_DIR:audio_errors_test>/assets")
+set(AUDIO_ERRORS_OVERRIDE "${CMAKE_CURRENT_SOURCE_DIR}/audio_errors_override.h")
+if(MSVC)
+    target_compile_options(audio_errors_test PRIVATE "/FI${AUDIO_ERRORS_OVERRIDE}")
+else()
+    target_compile_options(audio_errors_test PRIVATE -include "${AUDIO_ERRORS_OVERRIDE}")
+endif()
+add_test(NAME audio_errors COMMAND audio_errors_test)
+set_tests_properties(audio_errors PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
+
 add_executable(platform_cleanup_test platform_cleanup_test.cpp)
 target_link_libraries(platform_cleanup_test PRIVATE neuexpengine)
 add_test(NAME platform_cleanup COMMAND platform_cleanup_test)

@@ -109,6 +109,7 @@ private:
         for (const Nehopio::Sound sound : game.sounds()) {
             audio.play(sound);
         }
+        audio.update();
         return true;
     }
 
