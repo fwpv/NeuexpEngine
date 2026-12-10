@@ -36,6 +36,17 @@ NeuexpEngine::Vector2 clampedPull(NeuexpEngine::Vector2 anchor, NeuexpEngine::Ve
     }
     return anchor + (delta / dist) * maxPull;
 }
+
+// Позиция снаряда при натяжении: ограничение по длине натяжения и по земле.
+// Правило общее для захвата и перетаскивания, иначе нажатие ниже уровня земли
+// ставит снаряд внутрь земли, и на первом шаге физика выталкивает его вверх.
+NeuexpEngine::Vector2 pulledPosition(NeuexpEngine::Vector2 anchor, NeuexpEngine::Vector2 cursor,
+    float maxPull, float groundY, float radius)
+{
+    NeuexpEngine::Vector2 point = clampedPull(anchor, cursor, maxPull);
+    point.y = std::min(point.y, groundY - radius - 2.0F);
+    return point;
+}
 }
 
 bool BattleWorld::load(const NeuexpEngine::ResourceFiles& files, const Assets& source,
@@ -254,7 +265,8 @@ bool BattleWorld::beginPull(NeuexpEngine::Vector2 worldPoint)
         return false;
     }
     pulling = true;
-    pullPosition = clampedPull(level.slingshotAnchor, worldPoint, MaxPullDistance);
+    pullPosition = pulledPosition(level.slingshotAnchor, worldPoint, MaxPullDistance, level.groundY,
+        bird->radius());
     bird->transform().position = pullPosition;
     soundQueue.push_back(Sound::Stretch);
     return true;
@@ -270,10 +282,8 @@ void BattleWorld::updatePull(NeuexpEngine::Vector2 worldPoint)
         pulling = false;
         return;
     }
-    pullPosition = clampedPull(level.slingshotAnchor, worldPoint, MaxPullDistance);
-    if (pullPosition.y > level.groundY - bird->radius() - 2.0F) {
-        pullPosition.y = level.groundY - bird->radius() - 2.0F;
-    }
+    pullPosition = pulledPosition(level.slingshotAnchor, worldPoint, MaxPullDistance, level.groundY,
+        bird->radius());
     bird->transform().position = pullPosition;
     const NeuexpEngine::Vector2 aimDir = level.slingshotAnchor - pullPosition;
     if (NeuexpEngine::lengthSquared(aimDir) > 4.0F) {
