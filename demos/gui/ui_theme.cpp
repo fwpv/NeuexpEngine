@@ -49,13 +49,6 @@ NE::Size2 buttonSize(const UiResources& resources, float width)
     return NE::Size2{buttonWidth, buttonWidth * imageSize.height / imageSize.width};
 }
 
-// На масштабе 1:1 глиф совпадает с пикселем, сглаживание ничего не меняет,
-// поэтому остаётся Nearest, а переключатель отключается как бесполезный.
-bool textFilteringAvailable(const Settings& settings)
-{
-    return settings.bitmapText && settings.scale != 1;
-}
-
 void resetStyle(UI::Style& style, const Settings& settings, const NE::BitmapFont& font)
 {
     if (settings.bitmapText) {
@@ -63,8 +56,7 @@ void resetStyle(UI::Style& style, const Settings& settings, const NE::BitmapFont
     } else {
         style.font = NE::BitmapFont{};
     }
-    const bool smooth = textFilteringAvailable(settings) && settings.textFiltering;
-    style.textFilter = smooth ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
+    style.textFilter = settings.textFiltering ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
     style.images = {};
     style.checkedImages = {};
     style.foreground = TextColor;

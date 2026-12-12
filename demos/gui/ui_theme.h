@@ -46,11 +46,6 @@ struct UiElements
 // Размер кнопки по запрошенной ширине и пропорциям выбранного скина.
 NE::Size2 buttonSize(const UiResources& resources, float width);
 
-// Сглаживание растрового текста доступно только при масштабе интерфейса, отличном
-// от 1:1: на масштабе 1:1 тексель глифа совпадает с пикселем, и настройка ничего
-// не меняет, поэтому переключатель отключается, чтобы не обещать лишнего.
-bool textFilteringAvailable(const Settings& settings);
-
 // Базовое оформление элемента; спрайты скина добавляются отдельно.
 void resetStyle(UI::Style& style, const Settings& settings, const NE::BitmapFont& font);
 
