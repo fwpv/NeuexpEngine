@@ -49,6 +49,14 @@ NE::Size2 buttonSize(const UiResources& resources, float width)
     return NE::Size2{buttonWidth, buttonWidth * imageSize.height / imageSize.width};
 }
 
+// Сглаживание размывает растровый текст при масштабе 1:1: тексель глифа совпадает
+// с пикселем, но компоновка ставит его на дробные координаты, и Linear смешивает
+// соседние тексели. Поэтому на масштабе 1:1 всегда работает Nearest.
+bool textFilteringAvailable(const Settings& settings)
+{
+    return settings.bitmapText && settings.scale != 1;
+}
+
 void resetStyle(UI::Style& style, const Settings& settings, const NE::BitmapFont& font)
 {
     if (settings.bitmapText) {
@@ -56,7 +64,8 @@ void resetStyle(UI::Style& style, const Settings& settings, const NE::BitmapFont
     } else {
         style.font = NE::BitmapFont{};
     }
-    style.textFilter = settings.textFiltering ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
+    const bool smooth = textFilteringAvailable(settings) && settings.textFiltering;
+    style.textFilter = smooth ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
     style.images = {};
     style.checkedImages = {};
     style.foreground = TextColor;

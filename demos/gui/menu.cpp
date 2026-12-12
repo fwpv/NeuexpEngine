@@ -375,7 +375,7 @@ void Menu::buildPausePage()
 
 void Menu::applyStyle()
 {
-    textFiltering_->setEnabled(draft_.bitmapText);
+    textFiltering_->setEnabled(GuiDemo::textFilteringAvailable(draft_));
     GuiDemo::applyStyle(resources_, draft_, elements_);
 }
 
@@ -423,6 +423,8 @@ void Menu::changeScale(float delta)
 {
     draft_.scale = std::clamp(draft_.scale + delta, MinScale, MaxScale);
     scaleValue_->setValue(draft_.scale, 2);
+    // Доступность сглаживания зависит от масштаба: на 1:1 текст рисуется без него.
+    applyStyle();
 }
 
 void Menu::changeSpinSpeed(float delta)
