@@ -49,9 +49,8 @@ NE::Size2 buttonSize(const UiResources& resources, float width)
     return NE::Size2{buttonWidth, buttonWidth * imageSize.height / imageSize.width};
 }
 
-// Сглаживание размывает растровый текст при масштабе 1:1: тексель глифа совпадает
-// с пикселем, но компоновка ставит его на дробные координаты, и Linear смешивает
-// соседние тексели. Поэтому на масштабе 1:1 всегда работает Nearest.
+// На масштабе 1:1 глиф совпадает с пикселем, сглаживание ничего не меняет,
+// поэтому остаётся Nearest, а переключатель отключается как бесполезный.
 bool textFilteringAvailable(const Settings& settings)
 {
     return settings.bitmapText && settings.scale != 1;

@@ -1070,6 +1070,59 @@ void textRendering(Renderer2D& renderer, const ResourceFiles& files)
     check(renderer.endFrame(renderError), renderError);
     // Подготовленная отдельно картинка тоже хранит только белую альфа-маску.
     pixel(25, 25, Color{128.0F / 255, 128.0F / 255, 128.0F / 255});
+    // Начало строки привязано к целому пикселю: дробный сдвиг меньше половины пикселя
+    // не меняет картинку, поэтому межбуквенный шаг остаётся равным вёрстке и буквы
+    // не перескакивают по одной при движении текста.
+    const auto readArea = [](int x, int y) {
+        std::vector<std::uint8_t> region(24 * 16 * 4);
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glReadPixels(x, WindowSize - y - 16, 24, 16, GL_RGBA, GL_UNSIGNED_BYTE, region.data());
+        require(glGetError() == GL_NO_ERROR, "Cannot read text pixels.");
+        return region;
+    };
+    TextLayout pair;
+    check(measuredFont.layout("AB", pair, error), error);
+    // Сглаживание: без привязки дробное начало размывает глифы, с привязкой картинка
+    // совпадает с целой позицией.
+    frame(renderer);
+    renderer.drawText(pair, Vector2{40, 60}, DrawOptions{}, TextureFilter::Linear);
+    check(renderer.endFrame(renderError), renderError);
+    const auto wholePixel = readArea(36, 58);
+    frame(renderer);
+    renderer.drawText(pair, Vector2{40.2F, 60.2F}, DrawOptions{}, TextureFilter::Linear);
+    check(renderer.endFrame(renderError), renderError);
+    require(readArea(36, 58) == wholePixel, "A fractional text origin was not aligned to a whole pixel.");
+    frame(renderer);
+    renderer.drawText(pair, Vector2{41, 60}, DrawOptions{}, TextureFilter::Linear);
+    check(renderer.endFrame(renderError), renderError);
+    const auto nextPixel = readArea(36, 58);
+    frame(renderer);
+    renderer.drawText(pair, Vector2{40.6F, 60.2F}, DrawOptions{}, TextureFilter::Linear);
+    check(renderer.endFrame(renderError), renderError);
+    require(readArea(36, 58) == nextPixel, "Text did not move by a whole pixel.");
+    // Дробный масштаб раскладки: буквы двигаются вместе, а не по одной.
+    TextLayoutOptions scaledOptions;
+    scaledOptions.scale = 1.25F;
+    TextLayout scaledPair;
+    check(measuredFont.layout("AB", scaledPair, error, scaledOptions), error);
+    frame(renderer);
+    renderer.drawText(scaledPair, Vector2{40, 90}, DrawOptions{}, TextureFilter::Nearest);
+    check(renderer.endFrame(renderError), renderError);
+    const auto scaledWholePixel = readArea(36, 88);
+    frame(renderer);
+    renderer.drawText(scaledPair, Vector2{40.3F, 90.3F}, DrawOptions{}, TextureFilter::Nearest);
+    check(renderer.endFrame(renderError), renderError);
+    require(readArea(36, 88) == scaledWholePixel,
+        "Letters of fractionally scaled text did not move together.");
+    // Встроенный шрифт подписей привязывается так же: HUD не дрожит при движении.
+    frame(renderer);
+    renderer.drawDebugText("A", Vector2{40, 120}, White, 1.5F);
+    check(renderer.endFrame(renderError), renderError);
+    const auto debugWholePixel = readArea(36, 118);
+    frame(renderer);
+    renderer.drawDebugText("A", Vector2{40.3F, 120.3F}, White, 1.5F);
+    check(renderer.endFrame(renderError), renderError);
+    require(readArea(36, 118) == debugWholePixel, "A fractional debug text origin was not aligned.");
     Texture missingImage;
     require(!renderer.loadFontImage(files, "fonts/missing_image.fnt", missingImage, fontDescription, error),
         "Missing font image accepted.");

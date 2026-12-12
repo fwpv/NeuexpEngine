@@ -203,6 +203,10 @@ private:
         std::optional<TextLayout> text;
     };
 
+    // Сдвиг точки текста к целому пикселю клиентской области; общий для всех глифов,
+    // поэтому межбуквенные расстояния не меняются.
+    static Vector2 pixelShift(const Affine2& transform, Vector2 origin);
+
     bool selectView(const Viewport& area, const Affine2& transform, Stage next);
     bool prepareDraw(const DrawOptions& options);
     bool submit(Primitive primitive, const Vector2* vertices, std::size_t count,

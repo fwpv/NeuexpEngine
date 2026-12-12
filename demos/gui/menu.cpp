@@ -423,7 +423,7 @@ void Menu::changeScale(float delta)
 {
     draft_.scale = std::clamp(draft_.scale + delta, MinScale, MaxScale);
     scaleValue_->setValue(draft_.scale, 2);
-    // Доступность сглаживания зависит от масштаба: на 1:1 текст рисуется без него.
+    // Доступность сглаживания зависит от масштаба: на 1:1 настройка ничего не меняет.
     applyStyle();
 }
 
