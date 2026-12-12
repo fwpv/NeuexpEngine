@@ -6,11 +6,23 @@
 #include <windows.h>
 #endif
 #include <GL/gl.h>
+#include <cmath>
 #include <filesystem>
 #include <utility>
 
 namespace NeuexpEngine
 {
+// Сдвиг, привязывающий начало строки к целому пикселю клиентской области. Сдвиг
+// общий для всех глифов, поэтому расстояния между буквами остаются точно такими,
+// как в раскладке, а строка двигается целыми пикселями. Без него дробная позиция
+// размывает текст при сглаживании и заставляет буквы перескакивать по одной:
+// дробная часть позиции у каждого глифа своя.
+Vector2 Renderer2D::pixelShift(const Affine2& transform, Vector2 origin)
+{
+    const Vector2 point = transform.transformPoint(origin);
+    return Vector2{std::round(point.x) - point.x, std::round(point.y) - point.y};
+}
+
 bool Renderer2D::loadFont(const ResourceFiles& files, const std::string& name,
     BitmapFont& result, ResourceError& error)
 {
@@ -77,10 +89,11 @@ void Renderer2D::drawText(const TextLayout& text, Vector2 position, const DrawOp
     sampling.filter = filter;
     translated.transform = viewTransform * translated.transform;
     const auto& mesh = text.vertices(filter);
+    const Vector2 shift = pixelShift(translated.transform, Vector2{});
     std::vector<Vector2> positions;
     positions.reserve(mesh.size());
     for (const auto& vertex : mesh) {
-        positions.push_back(translated.transform.transformPoint(vertex.position));
+        positions.push_back(translated.transform.transformPoint(vertex.position) + shift);
     }
     commands.push_back(Command{Primitive::Quads, std::move(positions), translated, clip, std::nullopt,
         texture, sampling, std::nullopt, text});

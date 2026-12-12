@@ -254,6 +254,19 @@ void Renderer2D::drawDebugText(std::string_view message, Vector2 position, const
         begin = found + 1;
     }
     if (!quads.empty()) {
+        // Начало подписи привязывается к целому пикселю так же, как текст раскладки:
+        // иначе подпись, которую двигают дробными шагами, дрожит по пикселю на букву.
+        const Affine2 screen = viewTransform * options.transform;
+        // Подпись строится в локальных координатах от position, поэтому привязывается
+        // позиция самой подписи, а не начало преобразования.
+        const Vector2 shift = pixelShift(screen, position);
+        Affine2 inverse;
+        if ((shift.x != 0 || shift.y != 0) && screen.inverse(inverse)) {
+            const Vector2 local = inverse.transformVector(shift);
+            for (Vector2& corner : quads) {
+                corner += local;
+            }
+        }
         submit(Primitive::Quads, quads.data(), quads.size(), options);
     }
 }
