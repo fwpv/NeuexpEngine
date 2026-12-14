@@ -42,8 +42,8 @@ int NeuexpEngine::applicationMain()
     Vitrage::Game game(profile, profilePath, std::move(startupProblem), profileWritable);
     NeuexpEngine::ApplicationOptions options;
     options.window.title = WindowTitle;
-    options.window.width = profile.windowWidth;
-    options.window.height = profile.windowHeight;
+    options.window.width = Vitrage::DefaultWindowWidth;
+    options.window.height = Vitrage::DefaultWindowHeight;
     options.window.minimumWidth = Vitrage::MinimumWindowWidth;
     options.window.minimumHeight = Vitrage::MinimumWindowHeight;
     options.fixedStepTime = FixedStep;

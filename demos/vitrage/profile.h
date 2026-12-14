@@ -32,10 +32,9 @@ struct Progress
     std::array<int, LevelCount> bestScores{};
 };
 
+// Размер и положение окна в профиль не входят: окно открывается с размерами по умолчанию.
 struct Profile
 {
-    int windowWidth = DefaultWindowWidth;
-    int windowHeight = DefaultWindowHeight;
     Settings settings;
     Progress progress;
 };

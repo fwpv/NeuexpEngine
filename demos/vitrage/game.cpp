@@ -210,18 +210,7 @@ bool Game::persistProfile(Profile& candidate, std::string& error)
         error = localization.text("menu.saveUnavailable");
         return false;
     }
-    Platform::WindowState state;
-    Platform::Error stateError;
-    if (!Platform::windowState(state, stateError)) {
-        std::cerr << stateError.message << '\n';
-    } else if (!state.minimized && state.width >= MinimumWindowWidth && state.height >= MinimumWindowHeight) {
-        candidate.windowWidth = state.width;
-        candidate.windowHeight = state.height;
-    }
-    if (!saveProfile(profilePath, candidate, error)) {
-        return false;
-    }
-    return true;
+    return saveProfile(profilePath, candidate, error);
 }
 
 MenuCallbacks Game::makeCallbacks()

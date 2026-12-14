@@ -12,8 +12,6 @@ namespace Vitrage
 {
 namespace
 {
-constexpr int MaximumWindowSize = 65535;
-
 std::string scoreKey(int level)
 {
     return "best_" + std::to_string(level);
@@ -36,11 +34,7 @@ bool loadProfile(const std::filesystem::path& path, Profile& profile, std::strin
     }
 
     Profile candidate;
-    if (!file.readInteger("window", "width", candidate.windowWidth, MinimumWindowWidth,
-            MaximumWindowSize, storageError)
-        || !file.readInteger("window", "height", candidate.windowHeight, MinimumWindowHeight,
-            MaximumWindowSize, storageError)
-        || !file.readInteger("settings", "soundVolume", candidate.settings.soundVolume, 0, 100,
+    if (!file.readInteger("settings", "soundVolume", candidate.settings.soundVolume, 0, 100,
             storageError)
         || !file.readFlag("settings", "vsync", candidate.settings.vsync, storageError)
         || !file.readFlag("settings", "screenShake", candidate.settings.screenShake, storageError)
@@ -78,9 +72,7 @@ bool loadProfile(const std::filesystem::path& path, Profile& profile, std::strin
 bool saveProfile(const std::filesystem::path& path, const Profile& profile, std::string& error)
 {
     error.clear();
-    if (profile.windowWidth < MinimumWindowWidth || profile.windowWidth > MaximumWindowSize
-        || profile.windowHeight < MinimumWindowHeight || profile.windowHeight > MaximumWindowSize
-        || profile.settings.soundVolume < 0 || profile.settings.soundVolume > 100
+    if (profile.settings.soundVolume < 0 || profile.settings.soundVolume > 100
         || !validLanguage(profile.settings.language)
         || profile.progress.unlockedLevel < 1 || profile.progress.unlockedLevel > LevelCount) {
         error = "The profile contains invalid values.";
@@ -94,9 +86,7 @@ bool saveProfile(const std::filesystem::path& path, const Profile& profile, std:
     }
 
     NeuexpEngine::DataFile file;
-    if (!file.setNumber("window", "width", profile.windowWidth)
-        || !file.setNumber("window", "height", profile.windowHeight)
-        || !file.setNumber("settings", "soundVolume", profile.settings.soundVolume)
+    if (!file.setNumber("settings", "soundVolume", profile.settings.soundVolume)
         || !file.setFlag("settings", "vsync", profile.settings.vsync)
         || !file.setFlag("settings", "screenShake", profile.settings.screenShake)
         || !file.setText("settings", "language", profile.settings.language)
