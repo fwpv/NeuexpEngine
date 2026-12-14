@@ -95,6 +95,7 @@ void Menu::stylePanel(UI::Container& panel) const
 
 void Menu::styleAll()
 {
+    textElements.clear();
     auto label = [this](const std::shared_ptr<UI::Label>& element, const NE::BitmapFont& font,
         NE::Color color, NE::TextAlignment alignment = NE::TextAlignment::Center) {
         UI::Style& style = element->style();
@@ -105,6 +106,7 @@ void Menu::styleAll()
         style.padding = 4;
         style.images = {};
         style.checkedImages = {};
+        textElements.push_back(element);
     };
     auto button = [this](const std::shared_ptr<UI::Button>& element, bool small = false) {
         UI::Style& style = element->style();
@@ -119,6 +121,7 @@ void Menu::styleAll()
         style.textAlignment = NE::TextAlignment::Center;
         style.textFilter = NE::TextureFilter::Nearest;
         style.padding = 8;
+        textElements.push_back(element);
     };
     auto checkbox = [this](const std::shared_ptr<UI::Checkbox>& element) {
         UI::Style& style = element->style();
@@ -133,6 +136,7 @@ void Menu::styleAll()
         style.textAlignment = NE::TextAlignment::Left;
         style.textFilter = NE::TextureFilter::Nearest;
         style.padding = 6;
+        textElements.push_back(element);
     };
 
     for (const std::shared_ptr<UI::Container>& frame : frames) {
@@ -221,7 +225,7 @@ void Menu::buildLevelSelectScreen()
     levelScreen = makeScreen(frames, levelFrame);
     levelPanel = makePanel(levelFrame, NE::Size2{900, 610}, NE::Vector2{190, 55}, 24, 12);
 
-    levelTitle = levelPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{760, 40}));
+    levelTitle = levelPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{760, 50}));
     auto grid = levelPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{750, 398}));
     grid->layout() = UI::Layout{UI::Flow::Manual, 0, 0, UI::Align::Start};
     for (int index = 0; index < LevelCount; ++index) {
@@ -246,17 +250,17 @@ void Menu::buildLevelSelectScreen()
 void Menu::buildSettingsScreen()
 {
     settingsScreen = makeScreen(frames, settingsFrame);
-    settingsPanel = makePanel(settingsFrame, NE::Size2{740, 452}, NE::Vector2{270, 134}, 24, 8);
+    settingsPanel = makePanel(settingsFrame, NE::Size2{740, 500}, NE::Vector2{270, 110}, 24, 8);
 
-    settingsTitle = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{660, 40}));
+    settingsTitle = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{660, 50}));
 
-    languageLabel = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{672, 20}));
+    languageLabel = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{672, 24}));
     auto languageRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{360, 34}));
     languageRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
     languageRu = languageRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 170, false)));
     languageEn = languageRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 170, false)));
 
-    soundLabel = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{672, 20}));
+    soundLabel = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{672, 24}));
     auto soundRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{300, 42}));
     soundRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
     volumeMinus = soundRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 72, true)), "-");
@@ -270,7 +274,7 @@ void Menu::buildSettingsScreen()
     actionRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
     saveSettingsButton = actionRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 220, false)));
     settingsBackButton = actionRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 220, false)));
-    settingsInfo = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{680, 64}));
+    settingsInfo = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{680, 96}));
 
     subscriptions.push_back(languageRu->subscribe(UI::EventType::Click, [this] {
         click();
@@ -307,10 +311,10 @@ void Menu::buildSettingsScreen()
 void Menu::buildPauseScreen()
 {
     pauseScreen = makeScreen(frames, pauseFrame);
-    pausePanel = makePanel(pauseFrame, NE::Size2{380, 420}, NE::Vector2{450, 150}, 26, 12);
+    pausePanel = makePanel(pauseFrame, NE::Size2{380, 440}, NE::Vector2{450, 140}, 26, 12);
 
-    pauseTitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 40}));
-    pauseSubtitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 22}));
+    pauseTitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 50}));
+    pauseSubtitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
     resumeButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
     restartButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
     pauseSettingsButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
@@ -339,9 +343,9 @@ void Menu::buildResultScreen()
     resultScreen = makeScreen(frames, resultFrame);
     resultPanel = makePanel(resultFrame, NE::Size2{540, 404}, NE::Vector2{370, 158}, 28, 12);
 
-    resultTitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 40}));
-    resultSubtitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 22}));
-    resultStats = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 72}));
+    resultTitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 50}));
+    resultSubtitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 24}));
+    resultStats = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 96}));
     resultPrimary = resultPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
     resultSecondary = resultPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
 
@@ -375,6 +379,14 @@ bool Menu::setViewport(const NE::Viewport& viewport, float scale)
         std::max(0.0F, (logicalHeight - ReferenceHeight) * 0.5F)};
     for (const std::shared_ptr<UI::Container>& frame : frames) {
         frame->setPlacement(UI::Placement::sized(NE::Size2{ReferenceWidth, ReferenceHeight}, origin));
+    }
+    // Контекст масштабирует и геометрию, и глифы. Чтобы растр шрифта не попадал
+    // на дробные пиксели, масштаб глифов приводится к целому числу пикселей
+    // (1x, 2x, 3x...), а textScale компенсирует масштаб интерфейса.
+    const float pixelScale = std::max(1.0F, std::floor(scale + 0.5F));
+    const float textScale = pixelScale / scale;
+    for (const std::shared_ptr<UI::Element>& element : textElements) {
+        element->style().textScale = textScale;
     }
     return true;
 }

@@ -169,6 +169,7 @@ private:
     std::shared_ptr<NeuexpEngine::Gui::Button> resultSecondary;
 
     std::vector<NeuexpEngine::Gui::Subscription> subscriptions;
+    std::vector<std::shared_ptr<NeuexpEngine::Gui::Element>> textElements;
 
     Settings appliedSettings;
     Settings draft;
