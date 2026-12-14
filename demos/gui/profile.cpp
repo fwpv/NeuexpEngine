@@ -2,90 +2,14 @@
 
 #include "storage/data_file.h"
 
-#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace GuiDemo
 {
-namespace
-{
 constexpr int MaximumWindowSize = 65535;
-
-std::string valueName(std::string_view section, std::string_view key)
-{
-    return std::string(section) + "." + std::string(key);
-}
-
-bool readInteger(const NE::DataFile& file, std::string_view section, std::string_view key,
-    int minimum, int maximum, int& value, std::string& error)
-{
-    double number = static_cast<double>(value);
-    const NE::ValueStatus status = file.readNumber(section, key, number);
-    if (status == NE::ValueStatus::Missing) {
-        return true;
-    }
-    if (status == NE::ValueStatus::WrongType || !std::isfinite(number)
-        || std::floor(number) != number) {
-        error = "Invalid profile value: " + valueName(section, key) + ".";
-        return false;
-    }
-    // Границы — текущие допустимые значения интерфейса, а не формат файла:
-    // смена ограничений не должна делать сохранённый профиль негодным.
-    value = static_cast<int>(std::clamp(number, static_cast<double>(minimum),
-        static_cast<double>(maximum)));
-    return true;
-}
-
-bool readNumber(const NE::DataFile& file, std::string_view section, std::string_view key,
-    double minimum, double maximum, double& value, std::string& error)
-{
-    double number = value;
-    const NE::ValueStatus status = file.readNumber(section, key, number);
-    if (status == NE::ValueStatus::Missing) {
-        return true;
-    }
-    if (status == NE::ValueStatus::WrongType || !std::isfinite(number)) {
-        error = "Invalid profile value: " + valueName(section, key) + ".";
-        return false;
-    }
-    value = std::clamp(number, minimum, maximum);
-    return true;
-}
-
-bool readFlag(const NE::DataFile& file, std::string_view section, std::string_view key,
-    bool& value, std::string& error)
-{
-    const NE::ValueStatus status = file.readFlag(section, key, value);
-    if (status == NE::ValueStatus::Missing) {
-        return true;
-    }
-    if (status == NE::ValueStatus::WrongType) {
-        error = "Invalid profile value: " + valueName(section, key) + ".";
-        return false;
-    }
-    return true;
-}
-
-bool readText(const NE::DataFile& file, std::string_view section, std::string_view key,
-    std::string& value, std::string& error)
-{
-    std::string text = value;
-    const NE::ValueStatus status = file.readText(section, key, text);
-    if (status == NE::ValueStatus::Missing) {
-        return true;
-    }
-    if (status == NE::ValueStatus::WrongType || text.empty()) {
-        error = "Invalid profile value: " + valueName(section, key) + ".";
-        return false;
-    }
-    value = std::move(text);
-    return true;
-}
-}
 
 bool loadProfile(const std::filesystem::path& path, Profile& profile, std::string& error)
 {
@@ -98,23 +22,29 @@ bool loadProfile(const std::filesystem::path& path, Profile& profile, std::strin
     }
 
     Profile candidate;
-    if (!readInteger(file, "window", "width", MinimumWindowWidth, MaximumWindowSize,
-            candidate.window.width, error)
-        || !readInteger(file, "window", "height", MinimumWindowHeight, MaximumWindowSize,
-            candidate.window.height, error)) {
+    if (!file.readInteger("window", "width", candidate.window.width, MinimumWindowWidth,
+            MaximumWindowSize, storageError)
+        || !file.readInteger("window", "height", candidate.window.height, MinimumWindowHeight,
+            MaximumWindowSize, storageError)) {
+        error = storageError.message;
         return false;
     }
 
     double scale = candidate.settings.scale;
     double spinSpeed = candidate.settings.spinSpeed;
-    if (!readNumber(file, "settings", "scale", MinScale, MaxScale, scale, error)
-        || !readFlag(file, "settings", "vsync", candidate.settings.vsync, error)
-        || !readFlag(file, "settings", "images", candidate.settings.images, error)
-        || !readFlag(file, "settings", "bitmapText", candidate.settings.bitmapText, error)
-        || !readFlag(file, "settings", "textFiltering", candidate.settings.textFiltering, error)
-        || !readText(file, "settings", "language", candidate.settings.language, error)
-        || !readNumber(file, "settings", "spinSpeed", MinSpinSpeed, MaxSpinSpeed,
-            spinSpeed, error)) {
+    if (!file.readNumber("settings", "scale", scale, MinScale, MaxScale, storageError)
+        || !file.readFlag("settings", "vsync", candidate.settings.vsync, storageError)
+        || !file.readFlag("settings", "images", candidate.settings.images, storageError)
+        || !file.readFlag("settings", "bitmapText", candidate.settings.bitmapText, storageError)
+        || !file.readFlag("settings", "textFiltering", candidate.settings.textFiltering, storageError)
+        || !file.readText("settings", "language", candidate.settings.language, storageError)
+        || !file.readNumber("settings", "spinSpeed", spinSpeed, MinSpinSpeed, MaxSpinSpeed,
+            storageError)) {
+        error = storageError.message;
+        return false;
+    }
+    if (candidate.settings.language.empty()) {
+        error = "Invalid profile value: settings.language.";
         return false;
     }
     candidate.settings.scale = static_cast<float>(scale);
@@ -122,8 +52,9 @@ bool loadProfile(const std::filesystem::path& path, Profile& profile, std::strin
 
     std::string resetName = NE::keyName(candidate.controls.resetFlight);
     std::string orbitName = NE::keyName(candidate.controls.orbit);
-    if (!readText(file, "controls", "resetFlight", resetName, error)
-        || !readText(file, "controls", "orbit", orbitName, error)) {
+    if (!file.readText("controls", "resetFlight", resetName, storageError)
+        || !file.readText("controls", "orbit", orbitName, storageError)) {
+        error = storageError.message;
         return false;
     }
     if (!NE::keyFromName(resetName, candidate.controls.resetFlight)
@@ -141,8 +72,9 @@ bool loadProfile(const std::filesystem::path& path, Profile& profile, std::strin
         return false;
     }
 
-    if (!readNumber(file, "records", "bestFlightTime", 0,
-            std::numeric_limits<double>::max(), candidate.bestFlightTime, error)) {
+    if (!file.readNumber("records", "bestFlightTime", candidate.bestFlightTime, 0,
+            std::numeric_limits<double>::max(), storageError)) {
+        error = storageError.message;
         return false;
     }
 

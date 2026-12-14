@@ -2,11 +2,8 @@
 
 #include "storage/data_file.h"
 
-#include <algorithm>
-#include <cmath>
 #include <limits>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace Vitrage
@@ -14,59 +11,6 @@ namespace Vitrage
 namespace
 {
 constexpr int MaximumWindowSize = 65535;
-
-std::string valueName(std::string_view section, std::string_view key)
-{
-    return std::string(section) + "." + std::string(key);
-}
-
-bool readInteger(const NeuexpEngine::DataFile& file, std::string_view section, std::string_view key,
-    int minimum, int maximum, int& value, std::string& error)
-{
-    double number = static_cast<double>(value);
-    const NeuexpEngine::ValueStatus status = file.readNumber(section, key, number);
-    if (status == NeuexpEngine::ValueStatus::Missing) {
-        return true;
-    }
-    if (status == NeuexpEngine::ValueStatus::WrongType || !std::isfinite(number)
-        || std::floor(number) != number) {
-        error = "Invalid profile value: " + valueName(section, key) + ".";
-        return false;
-    }
-    value = static_cast<int>(std::clamp(number, static_cast<double>(minimum),
-        static_cast<double>(maximum)));
-    return true;
-}
-
-bool readFlag(const NeuexpEngine::DataFile& file, std::string_view section, std::string_view key,
-    bool& value, std::string& error)
-{
-    const NeuexpEngine::ValueStatus status = file.readFlag(section, key, value);
-    if (status == NeuexpEngine::ValueStatus::Missing) {
-        return true;
-    }
-    if (status == NeuexpEngine::ValueStatus::WrongType) {
-        error = "Invalid profile value: " + valueName(section, key) + ".";
-        return false;
-    }
-    return true;
-}
-
-bool readText(const NeuexpEngine::DataFile& file, std::string_view section, std::string_view key,
-    std::string& value, std::string& error)
-{
-    std::string text = value;
-    const NeuexpEngine::ValueStatus status = file.readText(section, key, text);
-    if (status == NeuexpEngine::ValueStatus::Missing) {
-        return true;
-    }
-    if (status == NeuexpEngine::ValueStatus::WrongType || text.empty()) {
-        error = "Invalid profile value: " + valueName(section, key) + ".";
-        return false;
-    }
-    value = std::move(text);
-    return true;
-}
 
 std::string scoreKey(int level)
 {
@@ -90,15 +34,20 @@ bool loadProfile(const std::filesystem::path& path, Profile& profile, std::strin
     }
 
     Profile candidate;
-    if (!readInteger(file, "window", "width", MinimumWindowWidth, MaximumWindowSize,
-            candidate.windowWidth, error)
-        || !readInteger(file, "window", "height", MinimumWindowHeight, MaximumWindowSize,
-            candidate.windowHeight, error)
-        || !readInteger(file, "settings", "soundVolume", 0, 100,
-            candidate.settings.soundVolume, error)
-        || !readFlag(file, "settings", "vsync", candidate.settings.vsync, error)
-        || !readFlag(file, "settings", "screenShake", candidate.settings.screenShake, error)
-        || !readText(file, "settings", "language", candidate.settings.language, error)) {
+    if (!file.readInteger("window", "width", candidate.windowWidth, MinimumWindowWidth,
+            MaximumWindowSize, storageError)
+        || !file.readInteger("window", "height", candidate.windowHeight, MinimumWindowHeight,
+            MaximumWindowSize, storageError)
+        || !file.readInteger("settings", "soundVolume", candidate.settings.soundVolume, 0, 100,
+            storageError)
+        || !file.readFlag("settings", "vsync", candidate.settings.vsync, storageError)
+        || !file.readFlag("settings", "screenShake", candidate.settings.screenShake, storageError)
+        || !file.readText("settings", "language", candidate.settings.language, storageError)) {
+        error = storageError.message;
+        return false;
+    }
+    if (candidate.settings.language.empty()) {
+        error = "Invalid profile value: settings.language.";
         return false;
     }
     if (!validLanguage(candidate.settings.language)) {
@@ -106,14 +55,17 @@ bool loadProfile(const std::filesystem::path& path, Profile& profile, std::strin
         candidate.settings.language = "en";
     }
 
-    if (!readInteger(file, "progress", "unlockedLevel", 1, LevelCount,
-            candidate.progress.unlockedLevel, error)
-        || !readFlag(file, "progress", "completedAll", candidate.progress.completedAll, error)) {
+    if (!file.readInteger("progress", "unlockedLevel", candidate.progress.unlockedLevel, 1,
+            LevelCount, storageError)
+        || !file.readFlag("progress", "completedAll", candidate.progress.completedAll, storageError)) {
+        error = storageError.message;
         return false;
     }
     for (int level = 1; level <= LevelCount; ++level) {
-        if (!readInteger(file, "progress", scoreKey(level), 0, std::numeric_limits<int>::max(),
-                candidate.progress.bestScores[static_cast<std::size_t>(level - 1)], error)) {
+        if (!file.readInteger("progress", scoreKey(level),
+                candidate.progress.bestScores[static_cast<std::size_t>(level - 1)], 0,
+                std::numeric_limits<int>::max(), storageError)) {
+            error = storageError.message;
             return false;
         }
     }
