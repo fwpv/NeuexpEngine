@@ -4,6 +4,7 @@
 
 #include "core/resources.h"
 #include "core/texture.h"
+#include "graphics/animation.h"
 #include "graphics/atlas.h"
 #include "graphics/font.h"
 #include "graphics/sprite.h"
@@ -42,7 +43,7 @@ struct Assets
     NeuexpEngine::Texture field;
 
     std::array<BlockVisual, 6> blocks;
-    std::array<NeuexpEngine::Sprite, UpgradeKindCount> upgrades;
+    std::array<NeuexpEngine::Animation, UpgradeKindCount> upgrades;
     UiSkin skin;
 
     NeuexpEngine::BitmapFont smallFont;

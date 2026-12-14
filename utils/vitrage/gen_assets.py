@@ -332,7 +332,7 @@ def draw_upgrade_icon(draw, kind: str, style, scale: int) -> None:
     _ = dark
 
 
-def make_upgrade(kind: str) -> Image.Image:
+def make_upgrade(kind: str, phase: int) -> Image.Image:
     style = UPGRADE_STYLES[kind]
     final = 40
     scale = 3
@@ -365,6 +365,15 @@ def make_upgrade(kind: str) -> Image.Image:
                         fill=rgba(lighter(style["light"], 0.25), 70))
     accent_draw.ellipse([center - 17 * scale, center - 17 * scale, center + 17 * scale, center + 17 * scale],
                         outline=rgba(style["light"], 30), width=max(1, scale))
+    # Три искры на орбите: четыре фазы образуют бесшовную анимацию вращения.
+    for index in range(3):
+        angle = -math.pi / 2.0 + phase * math.pi / 2.0 + index * 2.0 * math.pi / 3.0
+        orbit = 18.2 * scale
+        dot_x = center + math.cos(angle) * orbit
+        dot_y = center + math.sin(angle) * orbit
+        radius = 1.35 * scale
+        accent_draw.ellipse([dot_x - radius, dot_y - radius, dot_x + radius, dot_y + radius],
+                            fill=rgba(lighter(style["light"], 0.35), 240))
     body = Image.alpha_composite(body, accents)
     sprite = Image.alpha_composite(sprite, body)
     # Иконка рисуется в системе координат 56×56 вокруг центра 28×28.
@@ -604,7 +613,11 @@ def build_assets() -> None:
             blocks[f"{kind}_{stage}"] = make_block(kind, stage)
     pack_atlas("blocks", blocks, pad=2, max_width=1024)
 
-    upgrades = {f"upgrade_{kind}": make_upgrade(kind) for kind in UPGRADE_STYLES}
+    upgrades = {
+        f"upgrade_{kind}_{phase}": make_upgrade(kind, phase)
+        for kind in UPGRADE_STYLES
+        for phase in range(4)
+    }
     pack_atlas("upgrades", upgrades, pad=3, max_width=512)
 
     interface = {}

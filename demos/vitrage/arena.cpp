@@ -253,15 +253,19 @@ private:
 class UpgradeObject final : public NE::GameObject
 {
 public:
-    UpgradeObject(UpgradeKind kind, const NE::Sprite& frame)
+    UpgradeObject(UpgradeKind kind, const NE::Animation& art)
         : pickupKind(kind)
+        , animation(art)
         , tint(upgradeColor(kind))
     {
         setGroup("upgrade");
         setDrawLayer(5);
-        visual() = frame;
-        visual().size = NE::Size2{34, 34};
-        visual().transform.origin = NE::Vector2{17, 17};
+        animation.size = NE::Size2{34, 34};
+        animation.transform.origin = NE::Vector2{17, 17};
+        animation.transform.rotation = 0;
+        animation.setMode(NE::AnimationMode::Loop);
+        animation.filter = NE::TextureFilter::Linear;
+        animation.play();
         NE::Collider collision(NE::Circle{NE::Vector2{}, 15});
         collision.layer = UpgradeLayer;
         collision.mask = PaddleLayer;
@@ -280,8 +284,7 @@ public:
     void update(float deltaTime) override
     {
         age += deltaTime;
-        spin += deltaTime * 1.7F;
-        visual().transform.rotation = spin;
+        animation.update(deltaTime);
     }
 
     void draw(NE::Renderer2D& renderer) const override
@@ -292,14 +295,17 @@ public:
         glowOptions.layer = 4;
         glowOptions.order = 2;
         renderer.drawCircle(NE::Circle{transform().position, 22}, glowOptions, NE::ShapeFill::Filled, 24);
-        NE::GameObject::draw(renderer);
+        NE::DrawOptions options;
+        options.transform = transform().toAffine();
+        options.layer = 5;
+        renderer.drawSprite(animation, options);
     }
 
 private:
     UpgradeKind pickupKind;
+    NE::Animation animation;
     NE::Color tint;
     float age = 0;
-    float spin = 0;
 };
 
 struct Ball

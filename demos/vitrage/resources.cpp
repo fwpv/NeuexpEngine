@@ -83,9 +83,18 @@ bool Assets::load(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Resour
         return false;
     }
     for (std::size_t index = 0; index < upgrades.size(); ++index) {
-        if (!loadRegion(upgradeAtlas, UpgradeNames[index], upgrades[index], error)) {
+        const std::string base = UpgradeNames[index];
+        const std::string frame0 = base + "_0";
+        const std::string frame1 = base + "_1";
+        const std::string frame2 = base + "_2";
+        const std::string frame3 = base + "_3";
+        const std::initializer_list<std::string_view> frames{frame0, frame1, frame2, frame3};
+        if (!upgrades[index].load(upgradeAtlas, frames, 0.12, error)) {
             return false;
         }
+        upgrades[index].setMode(NeuexpEngine::AnimationMode::Loop);
+        upgrades[index].filter = NeuexpEngine::TextureFilter::Linear;
+        upgrades[index].play();
     }
 
     NeuexpEngine::Texture uiTexture;
