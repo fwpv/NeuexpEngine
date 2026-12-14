@@ -8,8 +8,7 @@
 
 namespace Vitrage
 {
-constexpr char ApplicationDirectory[] = "vitrage";
-constexpr char ProfileFileName[] = "profile.neuexp";
+constexpr char ProfileFileName[] = "vitrage.neuexp";
 
 constexpr int DefaultWindowWidth = 1280;
 constexpr int DefaultWindowHeight = 720;

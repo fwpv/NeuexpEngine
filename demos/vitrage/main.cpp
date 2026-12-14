@@ -4,8 +4,7 @@
 #include "app/application.h"
 #include "app/entry_point.h"
 #include "app/platform.h"
-#include "storage/storage_error.h"
-#include "storage/user_data.h"
+#include "core/resources.h"
 
 #include <filesystem>
 #include <string>
@@ -26,13 +25,13 @@ int NeuexpEngine::applicationMain()
     std::string startupProblem;
     bool profileWritable = true;
 
-    std::filesystem::path dataDirectory;
-    NeuexpEngine::StorageError storageError;
-    if (!NeuexpEngine::userDataDirectory(Vitrage::ApplicationDirectory, dataDirectory, storageError)) {
-        startupProblem = storageError.message;
+    std::filesystem::path executableDir;
+    NeuexpEngine::ResourceError pathError;
+    if (!NeuexpEngine::executableDirectory(executableDir, pathError)) {
+        startupProblem = pathError.message;
         profileWritable = false;
     } else {
-        profilePath = dataDirectory / Vitrage::ProfileFileName;
+        profilePath = executableDir / Vitrage::ProfileFileName;
         std::string error;
         if (!Vitrage::loadProfile(profilePath, profile, error)) {
             startupProblem = error;
