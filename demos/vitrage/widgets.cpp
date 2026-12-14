@@ -19,10 +19,12 @@ bool MenuPanel::paint(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Re
     renderer.drawRectangle(NeuexpEngine::Rect{bounds.position.x, bounds.position.y, bounds.size.width, 1},
         look.border);
     const NeuexpEngine::Polygon sheen{
-        {bounds.position.x + bounds.size.width * 0.55F, bounds.position.y + 2},
-        {bounds.position.x + bounds.size.width - 2, bounds.position.y + 2},
-        {bounds.position.x + bounds.size.width - 2, bounds.position.y + bounds.size.height * 0.30F},
-        {bounds.position.x + bounds.size.width * 0.78F, bounds.position.y + bounds.size.height * 0.30F},
+        NeuexpEngine::Vector2{bounds.position.x + bounds.size.width * 0.55F, bounds.position.y + 2},
+        NeuexpEngine::Vector2{bounds.position.x + bounds.size.width - 2, bounds.position.y + 2},
+        NeuexpEngine::Vector2{bounds.position.x + bounds.size.width - 2,
+            bounds.position.y + bounds.size.height * 0.30F},
+        NeuexpEngine::Vector2{bounds.position.x + bounds.size.width * 0.78F,
+            bounds.position.y + bounds.size.height * 0.30F},
     };
     NeuexpEngine::DrawOptions sheenOptions;
     sheenOptions.color = NeuexpEngine::Color{1, 1, 1, 0.022F};

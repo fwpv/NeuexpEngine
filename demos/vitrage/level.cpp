@@ -1,10 +1,12 @@
 #include "level.h"
 
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace Vitrage
 {
@@ -56,6 +58,11 @@ bool parseFloat(std::string_view text, float& value)
     value = parsed;
     return true;
 }
+}
+
+std::string levelNameKey(int number)
+{
+    return "level" + std::to_string(number) + ".name";
 }
 
 bool LevelSet::load(const NeuexpEngine::ResourceFiles& files, NeuexpEngine::ResourceError& error)

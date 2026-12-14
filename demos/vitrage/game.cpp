@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <filesystem>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -206,7 +207,8 @@ bool Game::applyVSync(bool enabled, std::string& error)
 bool Game::persistProfile(Profile& candidate, std::string& error)
 {
     if (!profileWritable || profilePath.empty()) {
-        return true;
+        error = localization.text("menu.saveUnavailable");
+        return false;
     }
     Platform::WindowState state;
     Platform::Error stateError;
@@ -249,17 +251,38 @@ MenuCallbacks Game::makeCallbacks()
 
 bool Game::applySettings(const Settings& settings, std::string& error)
 {
-    if (settings.language != localization.language()
-        && !localization.setLanguage(settings.language)) {
+    const std::string appliedLanguage = profile.settings.language;
+    auto restoreAppliedState = [this, &appliedLanguage, &error]() {
+        audio.setVolume(profile.settings.soundVolume);
+        if (localization.language() != appliedLanguage && !localization.setLanguage(appliedLanguage)) {
+            error += " / Cannot restore the interface language.";
+        }
+    };
+
+    if (!localization.hasLanguage(settings.language)) {
         error = "The selected language is not available.";
+        restoreAppliedState();
         return false;
     }
     if (settings.vsync && !vsyncAvailable) {
         error = localization.text("settings.vsyncUnavailable");
+        restoreAppliedState();
         return false;
     }
     const bool vsyncChanged = settings.vsync != profile.settings.vsync;
     if (vsyncChanged && !applyVSync(settings.vsync, error)) {
+        restoreAppliedState();
+        return false;
+    }
+    if (localization.language() != settings.language && !localization.setLanguage(settings.language)) {
+        error = "The selected language is not available.";
+        if (vsyncChanged) {
+            std::string rollbackError;
+            if (!applyVSync(profile.settings.vsync, rollbackError)) {
+                error += " / " + rollbackError;
+            }
+        }
+        restoreAppliedState();
         return false;
     }
     Profile candidate = profile;
@@ -271,6 +294,7 @@ bool Game::applySettings(const Settings& settings, std::string& error)
                 error += " / " + rollbackError;
             }
         }
+        restoreAppliedState();
         return false;
     }
     profile = std::move(candidate);
@@ -458,7 +482,7 @@ void Game::pauseGame()
     }
     mode = Mode::Paused;
     setPaused(true);
-    menu->showPause(localization.text(levelNameKey(currentLevel)));
+    menu->showPause(levelNameKey(currentLevel));
 }
 
 void Game::resumeGame()
@@ -489,22 +513,24 @@ void Game::finishLevelCleared()
 
     Profile candidate = profile;
     std::string saveError;
+    bool saved = false;
     if (!persistProfile(candidate, saveError)) {
         std::cerr << saveError << '\n';
     } else {
         profile = std::move(candidate);
+        saved = true;
     }
 
     LevelResultView view;
-    view.levelNumber = levelNumber;
     view.levelScore = levelScore;
     view.clearBonus = clearBonus;
     view.bestScore = best;
     view.newRecord = newRecord;
     view.campaignComplete = levelNumber == LevelCount;
+    view.saveFailed = !saved || !profileWritable;
 
     menu->setProgress(profile.progress);
-    menu->showLevelClear(view, localization.text(levelNameKey(levelNumber)));
+    menu->showLevelClear(view, levelNameKey(levelNumber));
     mode = Mode::LevelClear;
     setPaused(true);
     audio.play(levelNumber == LevelCount ? SoundId::Victory : SoundId::LevelClear);
@@ -516,11 +542,10 @@ void Game::finishLevelLost()
         return;
     }
     LevelResultView view;
-    view.levelNumber = currentLevel;
     view.levelScore = arena->levelScore();
     view.bestScore = profile.progress.bestScores[static_cast<std::size_t>(currentLevel - 1)];
     menu->setProgress(profile.progress);
-    menu->showGameOver(view, localization.text(levelNameKey(currentLevel)));
+    menu->showGameOver(view, levelNameKey(currentLevel));
     mode = Mode::GameOver;
     setPaused(true);
     audio.play(SoundId::LevelFail);
@@ -542,11 +567,11 @@ bool Game::drawMenuWorld(NE::Renderer2D& renderer, NE::ResourceError& error)
         float alpha;
     };
     const std::array<FloatingBlock, 5> floating{{
-        {BlockKind::Crystal, {548, 530}, 2.15F, -0.20F, 0.83F},
-        {BlockKind::Hard, {690, 596}, 1.45F, 0.34F, 0.68F},
-        {BlockKind::Gift, {156, 604}, 1.50F, 0.12F, 0.65F},
-        {BlockKind::Core, {404, 636}, 1.25F, -0.42F, 0.62F},
-        {BlockKind::Explosive, {688, 472}, 0.92F, 0.50F, 0.68F},
+        FloatingBlock{BlockKind::Crystal, NE::Vector2{548, 530}, 2.15F, -0.20F, 0.83F},
+        FloatingBlock{BlockKind::Hard, NE::Vector2{690, 596}, 1.45F, 0.34F, 0.68F},
+        FloatingBlock{BlockKind::Gift, NE::Vector2{156, 604}, 1.50F, 0.12F, 0.65F},
+        FloatingBlock{BlockKind::Core, NE::Vector2{404, 636}, 1.25F, -0.42F, 0.62F},
+        FloatingBlock{BlockKind::Explosive, NE::Vector2{688, 472}, 0.92F, 0.50F, 0.68F},
     }};
     for (std::size_t index = 0; index < floating.size(); ++index) {
         const FloatingBlock& item = floating[index];

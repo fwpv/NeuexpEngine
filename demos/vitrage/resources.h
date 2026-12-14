@@ -10,6 +10,7 @@
 #include "graphics/sprite.h"
 
 #include <array>
+#include <cstddef>
 
 namespace NeuexpEngine
 {

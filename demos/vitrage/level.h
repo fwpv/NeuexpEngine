@@ -26,10 +26,7 @@ struct LevelData
     std::vector<LevelBlock> blocks;
 };
 
-inline std::string levelNameKey(int number)
-{
-    return "level" + std::to_string(number) + ".name";
-}
+std::string levelNameKey(int number);
 
 // Уровни читаются из простого текстового файла:
 // level N / speed X / rows / строки раскладки / end. Проверяются ширина,
@@ -41,7 +38,6 @@ public:
     // Разбор текста без обращения к файлам; при ошибке набор не меняется.
     bool parse(std::string_view text, NeuexpEngine::ResourceError& error);
 
-    const std::vector<LevelData>& levels() const { return levelList; }
     const LevelData* find(int number) const;
 
 private:

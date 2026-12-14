@@ -60,8 +60,10 @@ void drawCapsule(NE::Renderer2D& renderer, NE::Vector2 center, float width, floa
     const float radius = height * 0.5F;
     const float half = width * 0.5F;
     renderer.drawRectangle(NE::Rect{center.x - half + radius, center.y - radius, width - 2 * radius, height}, options);
-    renderer.drawCircle(NE::Circle{{center.x - half + radius, center.y}, radius}, options, NE::ShapeFill::Filled, 24);
-    renderer.drawCircle(NE::Circle{{center.x + half - radius, center.y}, radius}, options, NE::ShapeFill::Filled, 24);
+    renderer.drawCircle(NE::Circle{NE::Vector2{center.x - half + radius, center.y}, radius}, options,
+        NE::ShapeFill::Filled, 24);
+    renderer.drawCircle(NE::Circle{NE::Vector2{center.x + half - radius, center.y}, radius}, options,
+        NE::ShapeFill::Filled, 24);
 }
 
 class BlockObject final : public NE::GameObject
@@ -86,8 +88,15 @@ public:
         collider() = collision;
     }
 
-    BlockKind kind() const { return blockKind; }
-    bool isAnchor() const { return blockKind == BlockKind::Anchor; }
+    BlockKind kind() const
+    {
+        return blockKind;
+    }
+
+    bool isAnchor() const
+    {
+        return blockKind == BlockKind::Anchor;
+    }
 
     // false, если блок разрушен; опора не получает повреждений.
     bool damage(int amount)
@@ -168,9 +177,20 @@ public:
         collider().shape = NE::Box{NE::Vector2{}, NE::Size2{width, PaddleHeight}, 0};
     }
 
-    float widthValue() const { return width; }
-    void setLaser(bool active) { laser = active; }
-    void pulse() { pulseStrength = 1; }
+    float widthValue() const
+    {
+        return width;
+    }
+
+    void setLaser(bool active)
+    {
+        laser = active;
+    }
+
+    void pulse()
+    {
+        pulseStrength = 1;
+    }
 
     void update(float deltaTime) override
     {
@@ -243,7 +263,10 @@ public:
         enablePhysics(settings);
     }
 
-    UpgradeKind kind() const { return pickupKind; }
+    UpgradeKind kind() const
+    {
+        return pickupKind;
+    }
 
     void update(float deltaTime) override
     {
@@ -1201,16 +1224,18 @@ void Arena::Impl::drawFieldFrame(NE::Renderer2D& renderer) const
     corner.color = NE::Color{0.72F, 0.96F, 1.0F, 0.88F};
     corner.layer = 1;
     corner.order = -10;
-    constexpr float length = 22;
-    constexpr float thickness = 2;
-    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldTop - 3, length, thickness}, corner);
-    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldTop - 3, thickness, length}, corner);
-    renderer.drawRectangle(NE::Rect{FieldRight - length + 3, FieldTop - 3, length, thickness}, corner);
-    renderer.drawRectangle(NE::Rect{FieldRight - thickness + 3, FieldTop - 3, thickness, length}, corner);
-    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldBottom - thickness + 3, length, thickness}, corner);
-    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldBottom - length + 3, thickness, length}, corner);
-    renderer.drawRectangle(NE::Rect{FieldRight - length + 3, FieldBottom - thickness + 3, length, thickness}, corner);
-    renderer.drawRectangle(NE::Rect{FieldRight - thickness + 3, FieldBottom - length + 3, thickness, length}, corner);
+    constexpr float Length = 22;
+    constexpr float Thickness = 2;
+    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldTop - 3, Length, Thickness}, corner);
+    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldTop - 3, Thickness, Length}, corner);
+    renderer.drawRectangle(NE::Rect{FieldRight - Length + 3, FieldTop - 3, Length, Thickness}, corner);
+    renderer.drawRectangle(NE::Rect{FieldRight - Thickness + 3, FieldTop - 3, Thickness, Length}, corner);
+    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldBottom - Thickness + 3, Length, Thickness}, corner);
+    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldBottom - Length + 3, Thickness, Length}, corner);
+    renderer.drawRectangle(NE::Rect{FieldRight - Length + 3, FieldBottom - Thickness + 3, Length, Thickness},
+        corner);
+    renderer.drawRectangle(NE::Rect{FieldRight - Thickness + 3, FieldBottom - Length + 3, Thickness, Length},
+        corner);
 }
 
 void Arena::Impl::drawBalls(NE::Renderer2D& renderer) const

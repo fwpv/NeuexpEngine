@@ -5,9 +5,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace Vitrage
 {
@@ -19,7 +21,6 @@ namespace
 constexpr NE::Color TextMain{0.92F, 0.96F, 1.0F, 1};
 constexpr NE::Color TextSoft{0.58F, 0.73F, 0.86F, 1};
 constexpr NE::Color Accent{0.64F, 0.94F, 1.0F, 1};
-constexpr NE::Color Warm{1.0F, 0.83F, 0.48F, 1};
 constexpr NE::Color ErrorWarm{1.0F, 0.58F, 0.50F, 1};
 
 NE::Size2 buttonSize(const Assets& assets, float width, bool small)
@@ -72,8 +73,7 @@ void Menu::build()
     buildPauseScreen();
     buildResultScreen();
     styleAll();
-    // Без этого настройки при первом открытии оставались с пустыми подписями:
-    // их текст заполняется только в retranslate().
+    // Текст подписей заполняется только в retranslate(), поэтому он нужен сразу после построения экранов.
     retranslate();
     gui.setScreen(mainScreen);
 }
@@ -176,8 +176,9 @@ void Menu::styleAll()
 
 void Menu::buildMainScreen()
 {
-    mainScreen = makeScreen(frames, mainFrame);
-    mainPanel = makePanel(mainFrame, NE::Size2{404, 456}, NE::Vector2{762, 132}, 28, 12);
+    std::shared_ptr<UI::Container> frame;
+    mainScreen = makeScreen(frames, frame);
+    mainPanel = makePanel(frame, NE::Size2{404, 456}, NE::Vector2{762, 132}, 28, 12);
 
     mainHeading = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{330, 26}));
     playButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
@@ -206,8 +207,9 @@ void Menu::buildMainScreen()
 
 void Menu::buildLevelSelectScreen()
 {
-    levelScreen = makeScreen(frames, levelFrame);
-    levelPanel = makePanel(levelFrame, NE::Size2{900, 610}, NE::Vector2{190, 55}, 24, 12);
+    std::shared_ptr<UI::Container> frame;
+    levelScreen = makeScreen(frames, frame);
+    levelPanel = makePanel(frame, NE::Size2{900, 610}, NE::Vector2{190, 55}, 24, 12);
 
     levelTitle = levelPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{760, 50}));
     auto grid = levelPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{750, 398}));
@@ -233,8 +235,9 @@ void Menu::buildLevelSelectScreen()
 
 void Menu::buildSettingsScreen()
 {
-    settingsScreen = makeScreen(frames, settingsFrame);
-    settingsPanel = makePanel(settingsFrame, NE::Size2{740, 500}, NE::Vector2{270, 110}, 24, 8);
+    std::shared_ptr<UI::Container> frame;
+    settingsScreen = makeScreen(frames, frame);
+    settingsPanel = makePanel(frame, NE::Size2{740, 500}, NE::Vector2{270, 110}, 24, 8);
 
     settingsTitle = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{660, 50}));
 
@@ -294,8 +297,9 @@ void Menu::buildSettingsScreen()
 
 void Menu::buildPauseScreen()
 {
-    pauseScreen = makeScreen(frames, pauseFrame);
-    pausePanel = makePanel(pauseFrame, NE::Size2{380, 440}, NE::Vector2{450, 140}, 26, 12);
+    std::shared_ptr<UI::Container> frame;
+    pauseScreen = makeScreen(frames, frame);
+    pausePanel = makePanel(frame, NE::Size2{380, 440}, NE::Vector2{450, 140}, 26, 12);
 
     pauseTitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 50}));
     pauseSubtitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
@@ -324,8 +328,9 @@ void Menu::buildPauseScreen()
 
 void Menu::buildResultScreen()
 {
-    resultScreen = makeScreen(frames, resultFrame);
-    resultPanel = makePanel(resultFrame, NE::Size2{540, 404}, NE::Vector2{370, 158}, 28, 12);
+    std::shared_ptr<UI::Container> frame;
+    resultScreen = makeScreen(frames, frame);
+    resultPanel = makePanel(frame, NE::Size2{540, 404}, NE::Vector2{370, 158}, 28, 12);
 
     resultTitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 50}));
     resultSubtitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 24}));
@@ -402,11 +407,6 @@ bool Menu::needsDim() const
     return gui.screen() != mainScreen;
 }
 
-bool Menu::settingsOpen() const
-{
-    return gui.screen() == settingsScreen;
-}
-
 void Menu::setProgress(const Progress& progressValue)
 {
     progress = progressValue;
@@ -431,9 +431,9 @@ void Menu::showMain()
     gui.setScreen(mainScreen);
 }
 
-void Menu::showPause(const std::string& levelName)
+void Menu::showPause(const std::string& levelKey)
 {
-    pauseLevelName = levelName;
+    pauseLevelKey = levelKey;
     refreshPauseText();
     gui.setScreen(pauseScreen);
 }
@@ -444,19 +444,19 @@ void Menu::showLevelSelect()
     gui.setScreen(levelScreen);
 }
 
-void Menu::showLevelClear(const LevelResultView& result, const std::string& levelName)
+void Menu::showLevelClear(const LevelResultView& result, const std::string& levelKey)
 {
     lastResult = result;
-    resultLevelName = levelName;
+    resultLevelKey = levelKey;
     resultMode = result.campaignComplete ? ResultMode::FinalVictory : ResultMode::Cleared;
     refreshResultText();
     gui.setScreen(resultScreen);
 }
 
-void Menu::showGameOver(const LevelResultView& result, const std::string& levelName)
+void Menu::showGameOver(const LevelResultView& result, const std::string& levelKey)
 {
     lastResult = result;
-    resultLevelName = levelName;
+    resultLevelKey = levelKey;
     resultMode = ResultMode::Lost;
     refreshResultText();
     gui.setScreen(resultScreen);
@@ -526,7 +526,7 @@ void Menu::refreshLevelButtons()
 void Menu::refreshPauseText()
 {
     pauseTitle->setText(localizationRef.text("pause.title"));
-    pauseSubtitle->setText(pauseLevelName);
+    pauseSubtitle->setText(pauseLevelKey.empty() ? std::string{} : localizationRef.text(pauseLevelKey));
     resumeButton->setText(localizationRef.text("pause.resume"));
     restartButton->setText(localizationRef.text("pause.restart"));
     pauseSettingsButton->setText(localizationRef.text("pause.settings"));
@@ -542,20 +542,29 @@ void Menu::refreshResultText()
     const std::string bestLine = localizationRef.text("result.best") + ": "
         + formatNumber(lastResult.bestScore);
     const std::string recordLine = localizationRef.text("result.newRecord");
+    const std::string subtitle = resultLevelKey.empty() ? std::string{} : localizationRef.text(resultLevelKey);
 
     if (resultMode == ResultMode::Lost) {
         resultTitle->setText(localizationRef.text("result.lost"));
-        resultSubtitle->setText(resultLevelName);
-        resultStats->setText(levelLine + "\n" + bestLine + "\n");
+        resultSubtitle->setText(subtitle);
+        std::string stats = levelLine + "\n" + bestLine;
+        if (lastResult.saveFailed) {
+            stats += "\n" + localizationRef.text("menu.saveUnavailable");
+        }
+        resultStats->setText(std::move(stats));
         resultPrimary->setText(localizationRef.text("result.retry"));
         resultSecondary->setText(localizationRef.text("result.toMain"));
         resultSecondary->setVisible(true);
     } else {
         resultTitle->setText(localizationRef.text(resultMode == ResultMode::FinalVictory
             ? "result.victory" : "result.cleared"));
-        resultSubtitle->setText(resultLevelName);
-        resultStats->setText(levelLine + "\n" + bonusLine + "\n"
-            + (lastResult.newRecord ? recordLine : bestLine));
+        resultSubtitle->setText(subtitle);
+        std::string stats = levelLine + "\n" + bonusLine + "\n"
+            + (lastResult.newRecord ? recordLine : bestLine);
+        if (lastResult.saveFailed) {
+            stats += "\n" + localizationRef.text("menu.saveUnavailable");
+        }
+        resultStats->setText(std::move(stats));
         resultSecondary->setText(localizationRef.text("result.toMain"));
         if (resultMode == ResultMode::FinalVictory) {
             resultPrimary->setText(localizationRef.text("result.toMain"));
@@ -615,7 +624,7 @@ void Menu::applySettings()
     std::string error;
     if (!callbackSet.applySettings(draft, error)) {
         settingsNotice = error;
-        refreshSettingsInfo();
+        retranslate();
         callbackSet.showMessage(error);
         return;
     }

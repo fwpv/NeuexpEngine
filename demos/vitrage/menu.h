@@ -19,12 +19,12 @@ namespace Vitrage
 {
 struct LevelResultView
 {
-    int levelNumber = 1;
     int levelScore = 0;
     int clearBonus = 0;
     int bestScore = 0;
     bool newRecord = false;
     bool campaignComplete = false;
+    bool saveFailed = false;
 };
 
 struct MenuCallbacks
@@ -66,13 +66,12 @@ public:
     void retranslate();
 
     void showMain();
-    void showPause(const std::string& levelName);
+    void showPause(const std::string& levelKey);
     void showLevelSelect();
-    void showLevelClear(const LevelResultView& result, const std::string& levelName);
-    void showGameOver(const LevelResultView& result, const std::string& levelName);
+    void showLevelClear(const LevelResultView& result, const std::string& levelKey);
+    void showGameOver(const LevelResultView& result, const std::string& levelKey);
 
     bool needsDim() const;
-    bool settingsOpen() const;
 
 private:
     enum class ResultMode
@@ -116,11 +115,6 @@ private:
     std::shared_ptr<NeuexpEngine::Gui::Screen> pauseScreen;
     std::shared_ptr<NeuexpEngine::Gui::Screen> resultScreen;
     std::vector<std::shared_ptr<NeuexpEngine::Gui::Container>> frames;
-    std::shared_ptr<NeuexpEngine::Gui::Container> mainFrame;
-    std::shared_ptr<NeuexpEngine::Gui::Container> levelFrame;
-    std::shared_ptr<NeuexpEngine::Gui::Container> settingsFrame;
-    std::shared_ptr<NeuexpEngine::Gui::Container> pauseFrame;
-    std::shared_ptr<NeuexpEngine::Gui::Container> resultFrame;
 
     // Главное меню.
     std::shared_ptr<NeuexpEngine::Gui::Container> mainPanel;
@@ -178,8 +172,8 @@ private:
     Progress progress;
     bool settingsFromPause = false;
     std::string settingsNotice;
-    std::string pauseLevelName;
-    std::string resultLevelName;
+    std::string pauseLevelKey;
+    std::string resultLevelKey;
     LevelResultView lastResult;
     ResultMode resultMode = ResultMode::Cleared;
 };

@@ -2,6 +2,8 @@
 
 #include "storage/data_file.h"
 
+#include <cstddef>
+#include <filesystem>
 #include <limits>
 #include <string>
 #include <utility>

@@ -133,6 +133,7 @@ add_executable(vitrage
     vitrage/profile.cpp
     vitrage/resources.cpp
     vitrage/audio.cpp
+    vitrage/types.cpp
     vitrage/widgets.cpp
 )
 if(WIN32)
