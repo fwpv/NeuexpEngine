@@ -602,6 +602,7 @@ void Menu::cancelSettings()
     if (!callbackSet.previewLanguage(appliedSettings.language, error)) {
         callbackSet.showMessage(error);
     }
+    callbackSet.previewVolume(appliedSettings.soundVolume);
     retranslate();
     gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
 }
@@ -647,6 +648,7 @@ void Menu::changeVolume(int delta)
     settingsNotice.clear();
     updateVolumeLabel();
     refreshSettingsInfo();
+    callbackSet.previewVolume(draft.soundVolume);
 }
 
 void Menu::updateLanguageButtons()

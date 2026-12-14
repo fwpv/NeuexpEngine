@@ -41,6 +41,8 @@ struct MenuCallbacks
     std::function<bool(const Settings&, std::string&)> applySettings;
     // Показывает язык в интерфейсе без записи профиля.
     std::function<bool(const std::string&, std::string&)> previewLanguage;
+    // Применяет громкость звука в интерфейсе без записи профиля.
+    std::function<void(int)> previewVolume;
     std::function<void(const std::string&)> showMessage;
     std::function<void()> uiClick;
 };

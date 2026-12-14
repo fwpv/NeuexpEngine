@@ -241,6 +241,7 @@ MenuCallbacks Game::makeCallbacks()
     callbacks.previewLanguage = [this](const std::string& code, std::string& error) {
         return previewLanguage(code, error);
     };
+    callbacks.previewVolume = [this](int percent) { audio.setVolume(percent); };
     callbacks.showMessage = [](const std::string& text) { std::cerr << text << '\n'; };
     callbacks.uiClick = [this] { audio.play(SoundId::UiClick); };
     return callbacks;
