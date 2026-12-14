@@ -5,7 +5,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <memory>
 #include <string>
 #include <utility>
@@ -102,7 +101,7 @@ void Menu::styleAll()
         style.font = font;
         style.foreground = color;
         style.textAlignment = alignment;
-        style.textFilter = NE::TextureFilter::Nearest;
+        style.textFilter = NE::TextureFilter::Linear;
         style.padding = 4;
         style.images = {};
         style.checkedImages = {};
@@ -119,7 +118,7 @@ void Menu::styleAll()
             style.images[index] = images[index];
         }
         style.textAlignment = NE::TextAlignment::Center;
-        style.textFilter = NE::TextureFilter::Nearest;
+        style.textFilter = NE::TextureFilter::Linear;
         style.padding = 8;
         textElements.push_back(element);
     };
@@ -134,7 +133,7 @@ void Menu::styleAll()
             style.checkedImages[index] = assetStore.skin.checkOn[index];
         }
         style.textAlignment = NE::TextAlignment::Left;
-        style.textFilter = NE::TextureFilter::Nearest;
+        style.textFilter = NE::TextureFilter::Linear;
         style.padding = 6;
         textElements.push_back(element);
     };
@@ -380,11 +379,9 @@ bool Menu::setViewport(const NE::Viewport& viewport, float scale)
     for (const std::shared_ptr<UI::Container>& frame : frames) {
         frame->setPlacement(UI::Placement::sized(NE::Size2{ReferenceWidth, ReferenceHeight}, origin));
     }
-    // Контекст масштабирует и геометрию, и глифы. Чтобы растр шрифта не попадал
-    // на дробные пиксели, масштаб глифов приводится к целому числу пикселей
-    // (1x, 2x, 3x...), а textScale компенсирует масштаб интерфейса.
-    const float pixelScale = std::max(1.0F, std::floor(scale + 0.5F));
-    const float textScale = pixelScale / scale;
+    // Глифы масштабируются плавно вместе с интерфейсом, но не мельче исходного
+    // размера шрифта: при уменьшении окна текст остаётся в масштабе 1:1.
+    const float textScale = std::max(1.0F, scale) / scale;
     for (const std::shared_ptr<UI::Element>& element : textElements) {
         element->style().textScale = textScale;
     }

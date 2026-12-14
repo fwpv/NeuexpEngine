@@ -92,9 +92,7 @@ bool drawText(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_
     draw.color = color;
     draw.layer = layer;
     draw.order = order;
-    // Растровые шрифты при дробном масштабе UI должны оставаться чёткими:
-    // линейная фильтрация размывает глифы, поэтому используем ближайший пиксель.
-    renderer.drawText(layout, position, draw, NE::TextureFilter::Nearest);
+    renderer.drawText(layout, position, draw, NE::TextureFilter::Linear);
     return true;
 }
 
@@ -614,12 +612,11 @@ bool Game::drawMenuWorld(NE::Renderer2D& renderer, NE::ResourceError& error)
         renderer.drawSprite(sprite, spriteOptions);
     }
 
-    // Каждый шрифт заголовка масштабируется целым числом пикселей растра,
-    // поэтому блок собирается по фактическим высотам строк, а не по фиксированным Y.
+    // Глифы заголовка масштабируются плавно вместе с окном, но не мельче
+    // исходных размеров, поэтому блок собирается по фактическим высотам строк.
     const float viewScale = std::max(0.25F, uiScale);
     auto scaledFont = [viewScale](float desired, int minimum) {
-        const int pixels = std::max(minimum, static_cast<int>(std::lround(desired * viewScale)));
-        return static_cast<float>(pixels) / viewScale;
+        return std::max(desired * viewScale, static_cast<float>(minimum)) / viewScale;
     };
     const float kickerScale = scaledFont(0.86F, 1);
     const float titleScale = scaledFont(1.95F, 2);
@@ -687,10 +684,9 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
     const float originX = std::max(0.0F, (hudView.size.width - ReferenceWidth) * 0.5F);
     const float originY = std::max(0.0F, (hudView.size.height - ReferenceHeight) * 0.5F);
     auto at = [originX, originY](float x, float y) { return NE::Vector2{originX + x, originY + y}; };
-    // Как и в меню, растр шрифта масштабируется только целым числом пикселей.
-    // textScale переводит этот масштаб в логические единицы HUD.
-    const float pixelScale = std::max(1.0F, std::floor(uiScale + 0.5F));
-    const float textScale = pixelScale / uiScale;
+    // Как и в меню, текст масштабируется плавно, но не мельче исходного размера.
+    // textScale переводит масштаб текста в логические единицы HUD.
+    const float textScale = std::max(1.0F, uiScale) / uiScale;
     const float bodyHeight = assets.bodyFont.lineHeight() * textScale;
 
     drawPanel(renderer, originX + 28, originY + HudPanelTop, HudPanelWidth, HudPanelHeight, 0);
