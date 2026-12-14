@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/math2d.h"
+
 #include <string>
 
 namespace Vitrage
@@ -142,6 +144,48 @@ enum class UpgradeKind
 
 constexpr int UpgradeKindCount = static_cast<int>(UpgradeKind::Count);
 
+constexpr const char* upgradeNameKey(UpgradeKind kind)
+{
+    switch (kind) {
+    case UpgradeKind::Wide:
+        return "powerup.wide";
+    case UpgradeKind::Laser:
+        return "powerup.laser";
+    case UpgradeKind::Multiball:
+        return "powerup.multiball";
+    case UpgradeKind::Slow:
+        return "powerup.slow";
+    case UpgradeKind::Shield:
+        return "powerup.shield";
+    case UpgradeKind::Life:
+        return "powerup.life";
+    case UpgradeKind::Count:
+        break;
+    }
+    return "powerup.wide";
+}
+
+constexpr NeuexpEngine::Color upgradeColor(UpgradeKind kind)
+{
+    switch (kind) {
+    case UpgradeKind::Wide:
+        return {0.34F, 0.90F, 1.0F, 1};
+    case UpgradeKind::Laser:
+        return {1.0F, 0.40F, 0.88F, 1};
+    case UpgradeKind::Multiball:
+        return {1.0F, 0.82F, 0.38F, 1};
+    case UpgradeKind::Slow:
+        return {0.56F, 0.70F, 1.0F, 1};
+    case UpgradeKind::Shield:
+        return {0.40F, 1.0F, 0.78F, 1};
+    case UpgradeKind::Life:
+        return {1.0F, 0.50F, 0.62F, 1};
+    case UpgradeKind::Count:
+        break;
+    }
+    return {1, 1, 1, 1};
+}
+
 constexpr float upgradeDuration(UpgradeKind kind)
 {
     switch (kind) {
@@ -180,6 +224,11 @@ enum class SoundId
 };
 
 constexpr int SoundCount = static_cast<int>(SoundId::Count);
+
+inline std::string twoDigits(int value)
+{
+    return (value < 10 ? "0" : "") + std::to_string(value);
+}
 
 inline std::string formatNumber(int value)
 {

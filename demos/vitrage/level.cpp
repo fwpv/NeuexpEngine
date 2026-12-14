@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace Vitrage
@@ -147,6 +148,7 @@ bool LevelSet::parse(std::string_view text, NeuexpEngine::ResourceError& error)
         level.ballSpeed = speed;
         bool finished = false;
         int destructible = 0;
+        int rowIndex = 0;
         while (index < lines.size()) {
             const std::string_view row = lines[index];
             if (row == "end") {
@@ -159,21 +161,23 @@ bool LevelSet::parse(std::string_view text, NeuexpEngine::ResourceError& error)
                     + ": every layout row must contain exactly " + std::to_string(BlockColumns)
                     + " cells.");
             }
-            for (char symbol : row) {
-                BlockKind kind = BlockKind::Crystal;
+            for (std::size_t column = 0; column < row.size(); ++column) {
+                const char symbol = row[column];
                 if (symbol == '.') {
                     continue;
                 }
+                BlockKind kind = BlockKind::Crystal;
                 if (!blockFromSymbol(symbol, kind)) {
                     return fail("Levels file, line " + std::to_string(index + 1)
                         + ": unknown block symbol '" + std::string(1, symbol) + "'.");
                 }
+                level.blocks.push_back(LevelBlock{static_cast<int>(column), rowIndex, kind});
                 if (blockIsDestructible(kind)) {
                     ++destructible;
                 }
             }
-            level.rows.emplace_back(row);
-            if (level.rows.size() > static_cast<std::size_t>(MaxBlockRows)) {
+            ++rowIndex;
+            if (rowIndex > MaxBlockRows) {
                 return fail("Levels file: level " + std::to_string(number) + " has more than "
                     + std::to_string(MaxBlockRows) + " rows.");
             }
@@ -182,7 +186,7 @@ bool LevelSet::parse(std::string_view text, NeuexpEngine::ResourceError& error)
         if (!finished) {
             return fail("Levels file: level " + std::to_string(number) + " has no 'end' line.");
         }
-        if (level.rows.empty()) {
+        if (rowIndex == 0) {
             return fail("Levels file: level " + std::to_string(number) + " has no layout.");
         }
         if (destructible == 0) {

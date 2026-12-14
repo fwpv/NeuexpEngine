@@ -19,10 +19,10 @@
 
 namespace Vitrage
 {
-namespace
-{
 namespace NE = NeuexpEngine;
 
+namespace
+{
 constexpr float KeyboardPaddleSpeed = 900;
 constexpr float PointerPaddleFollow = 30;
 constexpr float LaserInterval = 0.34F;
@@ -46,50 +46,13 @@ NE::Color lighten(NE::Color color, float amount)
     return color;
 }
 
-NE::Color upgradeColor(UpgradeKind kind)
-{
-    switch (kind) {
-    case UpgradeKind::Wide:
-        return {0.34F, 0.90F, 1.0F, 1};
-    case UpgradeKind::Laser:
-        return {1.0F, 0.40F, 0.88F, 1};
-    case UpgradeKind::Multiball:
-        return {1.0F, 0.82F, 0.38F, 1};
-    case UpgradeKind::Slow:
-        return {0.56F, 0.70F, 1.0F, 1};
-    case UpgradeKind::Shield:
-        return {0.40F, 1.0F, 0.78F, 1};
-    case UpgradeKind::Life:
-        return {1.0F, 0.50F, 0.62F, 1};
-    case UpgradeKind::Count:
-        break;
-    }
-    return {1, 1, 1, 1};
-}
-
 void drawCapsule(NE::Renderer2D& renderer, NE::Vector2 center, float width, float height, NE::Color color,
-    int layer, float order, float glow = 0)
+    int layer, float order)
 {
     NE::DrawOptions options;
     options.color = color;
     options.layer = layer;
     options.order = order;
-    NE::Color halo = color;
-    halo.alpha = glow;
-    if (halo.alpha > 0) {
-        NE::DrawOptions glowOptions;
-        glowOptions.color = halo;
-        glowOptions.layer = layer;
-        glowOptions.order = order - 0.5F;
-        const float radius = (height + 10) * 0.5F;
-        const float half = (width + 14) * 0.5F;
-        renderer.drawRectangle(NE::Rect{center.x - half + radius, center.y - radius, width + 14 - 2 * radius,
-            height + 10}, glowOptions);
-        renderer.drawCircle(NE::Circle{{center.x - half + radius, center.y}, radius}, glowOptions,
-            NE::ShapeFill::Filled, 24);
-        renderer.drawCircle(NE::Circle{{center.x + half - radius, center.y}, radius}, glowOptions,
-            NE::ShapeFill::Filled, 24);
-    }
     if (width <= height) {
         renderer.drawCircle(NE::Circle{center, std::min(width, height) * 0.5F}, options, NE::ShapeFill::Filled, 24);
         return;
@@ -109,7 +72,7 @@ public:
         , frames(art.frames)
         , glow(art.glow)
         , maximumHitPoints(blockHitPoints(kind))
-        , hitPoints(blockHitPoints(kind))
+        , hitPoints(maximumHitPoints)
     {
         setGroup("block");
         setDrawLayer(2);
@@ -149,21 +112,21 @@ public:
         NE::DrawOptions glowOptions;
         glowOptions.color = glow;
         glowOptions.color.alpha = 0.08F + 0.18F * flash;
-        glowOptions.layer = 1;
+        glowOptions.layer = drawLayer() - 1;
         glowOptions.order = -1;
         renderer.drawRectangle(NE::Rect{center.x - BlockWidth * 0.5F - 3, center.y - BlockHeight * 0.5F - 3,
             BlockWidth + 6, BlockHeight + 6}, glowOptions);
 
         NE::DrawOptions options;
         options.transform = transform().toAffine();
-        options.layer = 2;
+        options.layer = drawLayer();
         NE::Sprite sprite = frames[static_cast<std::size_t>(stage)];
         renderer.drawSprite(sprite, options);
 
         if (flash > 0) {
             NE::DrawOptions flashOptions;
             flashOptions.color = NE::Color{1, 1, 1, flash * 0.45F};
-            flashOptions.layer = 2;
+            flashOptions.layer = drawLayer();
             flashOptions.order = 1;
             renderer.drawRectangle(NE::Rect{center.x - BlockWidth * 0.5F, center.y - BlockHeight * 0.5F,
                 BlockWidth, BlockHeight}, flashOptions);
@@ -187,6 +150,8 @@ public:
         setGroup("paddle");
         setDrawLayer(4);
         setPose(NE::Vector2{(InteriorLeft + InteriorRight) * 0.5F, PaddleY});
+        // Сенсор платформы ловит улучшения через физику сцены. Отскок шара
+        // рассчитывается отдельно, чтобы угол вылета зависел от точки удара.
         NE::Collider collision(NE::Box{NE::Vector2{}, NE::Size2{width, PaddleHeight}, 0});
         collision.layer = PaddleLayer;
         collision.mask = UpgradeLayer;
@@ -217,13 +182,13 @@ public:
         const NE::Vector2 center = transform().position;
         const NE::Color glow = NE::Color{0.32F, 0.86F, 1.0F, 1};
         drawCapsule(renderer, center, width + 18, PaddleHeight + 12,
-            NE::Color{glow.red, glow.green, glow.blue, 0.10F + 0.12F * pulseStrength}, 3, 0, 0);
-        drawCapsule(renderer, center, width, PaddleHeight, NE::Color{0.05F, 0.14F, 0.27F, 1}, 4, 0, 0);
+            NE::Color{glow.red, glow.green, glow.blue, 0.10F + 0.12F * pulseStrength}, drawLayer() - 1, 0);
+        drawCapsule(renderer, center, width, PaddleHeight, NE::Color{0.05F, 0.14F, 0.27F, 1}, drawLayer(), 0);
         drawCapsule(renderer, center, width - 8, PaddleHeight - 5,
-            NE::Color{0.18F + 0.16F * pulseStrength, 0.60F, 0.80F + 0.10F * pulseStrength, 0.96F}, 4, 1, 0);
+            NE::Color{0.18F + 0.16F * pulseStrength, 0.60F, 0.80F + 0.10F * pulseStrength, 0.96F}, drawLayer(), 1);
         NE::DrawOptions highlight;
         highlight.color = NE::Color{0.84F, 0.98F, 1.0F, 0.55F + 0.25F * pulseStrength};
-        highlight.layer = 4;
+        highlight.layer = drawLayer();
         highlight.order = 2;
         renderer.drawRectangle(NE::Rect{center.x - width * 0.5F + 11, center.y - PaddleHeight * 0.5F + 2.5F,
             width - 22, 2}, highlight);
@@ -232,12 +197,12 @@ public:
                 const NE::Vector2 cannon{center.x + direction * (width * 0.5F - 11), center.y - PaddleHeight * 0.5F - 2};
                 NE::DrawOptions glowOptions;
                 glowOptions.color = NE::Color{1.0F, 0.40F, 0.88F, 0.28F};
-                glowOptions.layer = 4;
+                glowOptions.layer = drawLayer();
                 glowOptions.order = 3;
                 renderer.drawCircle(NE::Circle{cannon, 7}, glowOptions, NE::ShapeFill::Filled, 20);
                 NE::DrawOptions coreOptions;
                 coreOptions.color = NE::Color{1.0F, 0.78F, 0.95F, 1};
-                coreOptions.layer = 4;
+                coreOptions.layer = drawLayer();
                 coreOptions.order = 4;
                 renderer.drawCircle(NE::Circle{cannon, 2.6F}, coreOptions, NE::ShapeFill::Filled, 16);
             }
@@ -253,7 +218,7 @@ private:
 class UpgradeObject final : public NE::GameObject
 {
 public:
-    UpgradeObject(UpgradeKind kind, const NE::Animation& art)
+    UpgradeObject(UpgradeKind kind, const NE::Animation& art, NE::Vector2 velocity)
         : pickupKind(kind)
         , animation(art)
         , tint(upgradeColor(kind))
@@ -263,9 +228,8 @@ public:
         animation.size = NE::Size2{34, 34};
         animation.transform.origin = NE::Vector2{17, 17};
         animation.transform.rotation = 0;
-        animation.setMode(NE::AnimationMode::Loop);
-        animation.filter = NE::TextureFilter::Linear;
         animation.play();
+        // Улучшение падает под действием физики сцены и ловится сенсором платформы.
         NE::Collider collision(NE::Circle{NE::Vector2{}, 15});
         collision.layer = UpgradeLayer;
         collision.mask = PaddleLayer;
@@ -275,7 +239,7 @@ public:
         settings.linearDamping = 1.0F;
         settings.angularDamping = 1.0F;
         settings.gravityScale = 0.55F;
-        settings.velocity = NE::Vector2{0, 40};
+        settings.velocity = velocity;
         enablePhysics(settings);
     }
 
@@ -292,12 +256,12 @@ public:
         NE::DrawOptions glowOptions;
         glowOptions.color = tint;
         glowOptions.color.alpha = 0.10F + 0.05F * std::sin(age * 5.0F);
-        glowOptions.layer = 4;
+        glowOptions.layer = drawLayer() - 1;
         glowOptions.order = 2;
         renderer.drawCircle(NE::Circle{transform().position, 22}, glowOptions, NE::ShapeFill::Filled, 24);
         NE::DrawOptions options;
         options.transform = transform().toAffine();
-        options.layer = 5;
+        options.layer = drawLayer();
         renderer.drawSprite(animation, options);
     }
 
@@ -389,7 +353,7 @@ struct Arena::Impl
     void addPopup(NE::Vector2 position, int points, NE::Color color);
     void addParticle(const Particle& particle);
     void updateEffects(float deltaTime);
-    void damageBlock(NE::ObjectId id, int amount, bool direct);
+    void damageBlock(BlockObject* block, int amount, bool direct);
     void resolveExplosions();
     void loseLife();
     void finalizeClear();
@@ -399,6 +363,9 @@ struct Arena::Impl
     float currentBallSpeed() const;
     float randomUnit();
     NE::Vector2 attachedBallPosition() const;
+    float paddleCenterX() const;
+    float paddleWidthValue() const;
+    void clearTimedEffects();
 
     void draw(NE::Renderer2D& renderer) const;
     void drawFieldFrame(NE::Renderer2D& renderer) const;
@@ -411,7 +378,7 @@ struct Arena::Impl
     NE::Scene scene;
     PaddleObject* paddle = nullptr;
     NE::ObjectId paddleId = 0;
-    std::vector<NE::ObjectId> blockIds;
+    std::vector<BlockObject*> blocks;
     std::vector<Ball> balls;
     std::vector<Bullet> bullets;
     std::vector<Particle> particles;
@@ -439,15 +406,12 @@ struct Arena::Impl
     float slowTimer = 0;
     float shieldTimer = 0;
     float shieldSoundCooldown = 0;
-    float paddleX = (InteriorLeft + InteriorRight) * 0.5F;
-    float paddleWidth = PaddleBaseWidth;
     float paddleTargetWidth = PaddleBaseWidth;
     float paddleVelocity = 0;
     float pointerX = (InteriorLeft + InteriorRight) * 0.5F;
     float keyboardAxis = 0;
     bool pointerActive = false;
     bool launchRequested = false;
-    bool slowActive = false;
 
     std::mt19937 rng{2026};
     std::uniform_real_distribution<float> unit{0.0F, 1.0F};
@@ -460,14 +424,35 @@ float Arena::Impl::randomUnit()
 
 NE::Vector2 Arena::Impl::attachedBallPosition() const
 {
-    return NE::Vector2{paddleX, PaddleY - PaddleHeight * 0.5F - BallRadius - 1.0F};
+    return NE::Vector2{paddleCenterX(), PaddleY - PaddleHeight * 0.5F - BallRadius - 1.0F};
+}
+
+float Arena::Impl::paddleCenterX() const
+{
+    return paddle != nullptr ? paddle->transform().position.x : (InteriorLeft + InteriorRight) * 0.5F;
+}
+
+float Arena::Impl::paddleWidthValue() const
+{
+    return paddle != nullptr ? paddle->widthValue() : PaddleBaseWidth;
+}
+
+void Arena::Impl::clearTimedEffects()
+{
+    wideTimer = 0;
+    laserTimer = 0;
+    laserCooldown = 0;
+    slowTimer = 0;
+    shieldTimer = 0;
+    shieldSoundCooldown = 0;
+    bullets.clear();
 }
 
 float Arena::Impl::currentBallSpeed() const
 {
     const int destroyed = totalBlocks - remainingBlocks;
     const float speed = std::min(MaxBallSpeed, level.ballSpeed + static_cast<float>(destroyed) * 3.0F);
-    return speed * (slowActive ? SlowScale : 1.0F);
+    return speed * (slowTimer > 0 ? SlowScale : 1.0F);
 }
 
 void Arena::Impl::start(const LevelData& data, int startLives, int startScore, std::uint32_t seed)
@@ -485,25 +470,17 @@ void Arena::Impl::start(const LevelData& data, int startLives, int startScore, s
     elapsed = 0;
     trauma = 0;
     clearTimer = -1;
-    wideTimer = 0;
-    laserTimer = 0;
-    laserCooldown = 0;
-    slowTimer = 0;
-    shieldTimer = 0;
-    shieldSoundCooldown = 0;
-    slowActive = false;
+    clearTimedEffects();
     launchRequested = false;
     pointerActive = false;
     keyboardAxis = 0;
-    paddleX = (InteriorLeft + InteriorRight) * 0.5F;
-    pointerX = paddleX;
-    paddleWidth = PaddleBaseWidth;
-    paddleTargetWidth = paddleWidth;
+    pointerX = (InteriorLeft + InteriorRight) * 0.5F;
+    paddleTargetWidth = PaddleBaseWidth;
     paddleVelocity = 0;
 
     scene.clear();
     scene.physics().gravity = NE::Vector2{0, 520};
-    blockIds.clear();
+    blocks.clear();
     balls.clear();
     bullets.clear();
     particles.clear();
@@ -514,31 +491,23 @@ void Arena::Impl::start(const LevelData& data, int startLives, int startScore, s
     paddle = nullptr;
     paddleId = 0;
 
-    for (std::size_t rowIndex = 0; rowIndex < level.rows.size(); ++rowIndex) {
-        const std::string& row = level.rows[rowIndex];
-        for (std::size_t column = 0; column < row.size(); ++column) {
-            BlockKind kind = BlockKind::Crystal;
-            if (!blockFromSymbol(row[column], kind)) {
-                continue;
-            }
-            auto block = std::make_unique<BlockObject>(kind, assets.blocks[blockVisualIndex(kind)]);
-            block->setPose(NE::Vector2{
-                BlockGridLeft + static_cast<float>(column) * BlockCellWidth + BlockCellWidth * 0.5F,
-                BlockGridTop + static_cast<float>(rowIndex) * BlockCellHeight + BlockCellHeight * 0.5F});
-            const NE::ObjectId id = scene.add(std::move(block));
-            blockIds.push_back(id);
-            if (blockIsDestructible(kind)) {
-                ++totalBlocks;
-                ++remainingBlocks;
-            }
+    for (const LevelBlock& cell : level.blocks) {
+        auto block = std::make_unique<BlockObject>(cell.kind, assets.blocks[blockVisualIndex(cell.kind)]);
+        block->setPose(NE::Vector2{
+            BlockGridLeft + static_cast<float>(cell.column) * BlockCellWidth + BlockCellWidth * 0.5F,
+            BlockGridTop + static_cast<float>(cell.row) * BlockCellHeight + BlockCellHeight * 0.5F});
+        BlockObject* created = block.get();
+        scene.add(std::move(block));
+        blocks.push_back(created);
+        if (blockIsDestructible(cell.kind)) {
+            ++totalBlocks;
+            ++remainingBlocks;
         }
     }
 
     auto paddleObject = std::make_unique<PaddleObject>();
-    paddleObject->setPose(NE::Vector2{paddleX, PaddleY});
-    const NE::ObjectId createdPaddle = scene.add(std::move(paddleObject));
-    paddleId = createdPaddle;
-    paddle = dynamic_cast<PaddleObject*>(scene.find(paddleId));
+    paddle = paddleObject.get();
+    paddleId = scene.add(std::move(paddleObject));
     respawnBall();
 }
 
@@ -566,15 +535,16 @@ void Arena::Impl::updateTimers(float deltaTime)
 {
     wideTimer = std::max(0.0F, wideTimer - deltaTime);
     laserTimer = std::max(0.0F, laserTimer - deltaTime);
-    slowTimer = std::max(0.0F, slowTimer - deltaTime);
     shieldTimer = std::max(0.0F, shieldTimer - deltaTime);
     shieldSoundCooldown = std::max(0.0F, shieldSoundCooldown - deltaTime);
-    if (slowActive && slowTimer <= 0) {
-        slowActive = false;
-        const float inverse = 1.0F / SlowScale;
-        for (Ball& ball : balls) {
-            if (!ball.attached) {
-                ball.velocity *= inverse;
+    if (slowTimer > 0) {
+        slowTimer = std::max(0.0F, slowTimer - deltaTime);
+        if (slowTimer <= 0) {
+            const float inverse = 1.0F / SlowScale;
+            for (Ball& ball : balls) {
+                if (!ball.attached) {
+                    ball.velocity *= inverse;
+                }
             }
         }
     }
@@ -586,26 +556,28 @@ void Arena::Impl::updateTimers(float deltaTime)
 
 void Arena::Impl::updatePaddle(float deltaTime)
 {
-    const float previousX = paddleX;
+    const float previousX = paddleCenterX();
+    float centerX = previousX;
     if (keyboardAxis != 0) {
         pointerActive = false;
-        paddleX += keyboardAxis * KeyboardPaddleSpeed * deltaTime;
+        centerX += keyboardAxis * KeyboardPaddleSpeed * deltaTime;
     } else if (pointerActive) {
         const float amount = 1.0F - std::exp(-PointerPaddleFollow * deltaTime);
-        paddleX += (pointerX - paddleX) * amount;
+        centerX += (pointerX - centerX) * amount;
     }
-    const float half = paddleWidth * 0.5F;
-    paddleX = std::clamp(paddleX, InteriorLeft + half, InteriorRight - half);
-    paddleVelocity = deltaTime > 0 ? (paddleX - previousX) / deltaTime : 0;
+    const float half = paddleWidthValue() * 0.5F;
+    centerX = std::clamp(centerX, InteriorLeft + half, InteriorRight - half);
+    paddleVelocity = deltaTime > 0 ? (centerX - previousX) / deltaTime : 0;
 
     const float widthAmount = std::min(1.0F, deltaTime * 12.0F);
-    paddleWidth += (paddleTargetWidth - paddleWidth) * widthAmount;
+    const float width = paddleWidthValue();
+    const float newWidth = width + (paddleTargetWidth - width) * widthAmount;
     // После сужения платформа не должна выйти за стену.
-    const float newHalf = paddleWidth * 0.5F;
-    paddleX = std::clamp(paddleX, InteriorLeft + newHalf, InteriorRight - newHalf);
+    const float newHalf = newWidth * 0.5F;
+    centerX = std::clamp(centerX, InteriorLeft + newHalf, InteriorRight - newHalf);
     if (paddle != nullptr) {
-        paddle->transform().position.x = paddleX;
-        paddle->setWidth(paddleWidth);
+        paddle->transform().position.x = centerX;
+        paddle->setWidth(newWidth);
         paddle->setLaser(laserTimer > 0);
     }
 }
@@ -641,11 +613,12 @@ void Arena::Impl::bounceWalls(Ball& ball)
 
 bool Arena::Impl::bouncePaddle(Ball& ball)
 {
-    const NE::Rect paddleRect{paddleX - paddleWidth * 0.5F, PaddleY - PaddleHeight * 0.5F,
-        paddleWidth, PaddleHeight};
+    if (paddle == nullptr) {
+        return false;
+    }
     NE::Manifold manifold;
     if (!NE::collide(NE::CollisionShape{NE::Circle{ball.position, BallRadius}},
-            NE::CollisionShape{paddleRect}, manifold)) {
+            paddle->collider().worldShape(paddle->transform()), manifold)) {
         return false;
     }
     if (NE::dot(ball.velocity, manifold.normal) <= 0) {
@@ -654,7 +627,8 @@ bool Arena::Impl::bouncePaddle(Ball& ball)
     ball.position -= manifold.normal * (manifold.depth + 0.2F);
     if (manifold.normal.y > 0.35F) {
         // Верхняя грань: угол зависит от точки удара и движения платформы.
-        const float offset = std::clamp((ball.position.x - paddleX) / (paddleWidth * 0.5F), -1.0F, 1.0F);
+        const float offset = std::clamp((ball.position.x - paddleCenterX()) / (paddleWidthValue() * 0.5F),
+            -1.0F, 1.0F);
         const float influence = std::clamp(paddleVelocity / 1600.0F, -0.22F, 0.22F);
         const float angle = std::clamp(offset * NE::degreesToRadians(62.0F) + influence,
             -1.15F, 1.15F);
@@ -665,9 +639,7 @@ bool Arena::Impl::bouncePaddle(Ball& ball)
         ball.velocity -= 2.0F * approach * manifold.normal;
     }
     combo = 0;
-    if (paddle != nullptr) {
-        paddle->pulse();
-    }
+    paddle->pulse();
     sounds.push_back(SoundId::Paddle);
     trauma = std::min(1.0F, trauma + 0.025F);
     spawnSparks(NE::Vector2{ball.position.x, PaddleY - PaddleHeight * 0.5F}, NE::Color{0.58F, 0.94F, 1.0F, 1}, 4);
@@ -676,12 +648,7 @@ bool Arena::Impl::bouncePaddle(Ball& ball)
 
 bool Arena::Impl::bounceBlocks(Ball& ball)
 {
-    for (std::size_t index = 0; index < blockIds.size(); ++index) {
-        const NE::ObjectId id = blockIds[index];
-        BlockObject* block = dynamic_cast<BlockObject*>(scene.find(id));
-        if (block == nullptr) {
-            continue;
-        }
+    for (BlockObject* block : blocks) {
         NE::Manifold manifold;
         if (!NE::collide(NE::CollisionShape{NE::Circle{ball.position, BallRadius}},
                 block->collider().worldShape(block->transform()), manifold)
@@ -695,7 +662,7 @@ bool Arena::Impl::bounceBlocks(Ball& ball)
             sounds.push_back(SoundId::BlockHit);
             spawnSparks(block->transform().position, assets.blocks[blockVisualIndex(BlockKind::Anchor)].glow, 4);
         } else {
-            damageBlock(id, 1, true);
+            damageBlock(block, 1, true);
             resolveExplosions();
         }
         return true;
@@ -753,13 +720,14 @@ void Arena::Impl::fireLaser()
     if (paddle == nullptr) {
         return;
     }
-    const float offset = paddleWidth * 0.5F - 11;
+    const float centerX = paddleCenterX();
+    const float offset = paddleWidthValue() * 0.5F - 11;
     const float y = PaddleY - PaddleHeight * 0.5F - 5;
-    bullets.push_back(Bullet{NE::Vector2{paddleX - offset, y}});
-    bullets.push_back(Bullet{NE::Vector2{paddleX + offset, y}});
+    bullets.push_back(Bullet{NE::Vector2{centerX - offset, y}});
+    bullets.push_back(Bullet{NE::Vector2{centerX + offset, y}});
     sounds.push_back(SoundId::Laser);
-    spawnSparks(NE::Vector2{paddleX - offset, y}, NE::Color{1.0F, 0.5F, 0.9F, 1}, 2);
-    spawnSparks(NE::Vector2{paddleX + offset, y}, NE::Color{1.0F, 0.5F, 0.9F, 1}, 2);
+    spawnSparks(NE::Vector2{centerX - offset, y}, NE::Color{1.0F, 0.5F, 0.9F, 1}, 2);
+    spawnSparks(NE::Vector2{centerX + offset, y}, NE::Color{1.0F, 0.5F, 0.9F, 1}, 2);
 }
 
 void Arena::Impl::updateBullets(float deltaTime)
@@ -783,12 +751,7 @@ void Arena::Impl::updateBullets(float deltaTime)
             bullet.dead = true;
             continue;
         }
-        for (std::size_t index = 0; index < blockIds.size(); ++index) {
-            const NE::ObjectId id = blockIds[index];
-            BlockObject* block = dynamic_cast<BlockObject*>(scene.find(id));
-            if (block == nullptr) {
-                continue;
-            }
+        for (BlockObject* block : blocks) {
             NE::Manifold manifold;
             if (!NE::collide(NE::CollisionShape{NE::Circle{bullet.position, BulletRadius}},
                     block->collider().worldShape(block->transform()), manifold)) {
@@ -799,7 +762,7 @@ void Arena::Impl::updateBullets(float deltaTime)
                 sounds.push_back(SoundId::BlockHit);
                 spawnSparks(bullet.position, assets.blocks[blockVisualIndex(BlockKind::Anchor)].glow, 3);
             } else {
-                damageBlock(id, 1, true);
+                damageBlock(block, 1, true);
                 resolveExplosions();
             }
             break;
@@ -825,10 +788,10 @@ UpgradeKind Arena::Impl::chooseUpgrade()
 
 void Arena::Impl::spawnUpgrade(UpgradeKind kind, NE::Vector2 position)
 {
-    auto upgrade = std::make_unique<UpgradeObject>(kind, assets.upgrades[upgradeVisualIndex(kind)]);
     const float x = std::clamp(position.x, InteriorLeft + 24, InteriorRight - 24);
-    upgrade->transform().position = NE::Vector2{x, position.y + 4};
-    upgrade->body().velocity = NE::Vector2{(randomUnit() - 0.5F) * 70.0F, 30};
+    const NE::Vector2 velocity{(randomUnit() - 0.5F) * 70.0F, 30};
+    auto upgrade = std::make_unique<UpgradeObject>(kind, assets.upgrades[upgradeVisualIndex(kind)], velocity);
+    upgrade->setPose(NE::Vector2{x, position.y + 4});
     scene.add(std::move(upgrade));
     sounds.push_back(SoundId::Drop);
 }
@@ -848,8 +811,7 @@ void Arena::Impl::collectUpgrade(UpgradeKind kind, NE::Vector2 position)
         laserCooldown = std::min(laserCooldown, 0.06F);
         break;
     case UpgradeKind::Slow:
-        if (!slowActive) {
-            slowActive = true;
+        if (slowTimer <= 0) {
             for (Ball& ball : balls) {
                 if (!ball.attached) {
                     ball.velocity *= SlowScale;
@@ -1022,17 +984,13 @@ void Arena::Impl::spawnSparks(NE::Vector2 position, NE::Color color, int count)
     }
 }
 
-void Arena::Impl::addPopup(NE::Vector2 position, int points, NE::Color color)
+void Arena::Impl::addPopup(NE::Vector2 position, int points, NE::Color tint)
 {
     Popup popup;
     popup.position = position + NE::Vector2{0, -6};
     popup.text = "+" + std::to_string(points);
-    popup.color = NE::Color{1.0F, 0.90F, 0.60F, 1};
-    if (color.red > color.blue) {
-        popup.color = NE::Color{1.0F, 0.82F, 0.48F, 1};
-    } else {
-        popup.color = NE::Color{0.74F, 0.96F, 1.0F, 1};
-    }
+    popup.color = tint.red > tint.blue ? NE::Color{1.0F, 0.82F, 0.48F, 1}
+        : NE::Color{0.74F, 0.96F, 1.0F, 1};
     popup.maximumLife = 0.85F;
     popup.life = popup.maximumLife;
     popups.push_back(popup);
@@ -1041,29 +999,16 @@ void Arena::Impl::addPopup(NE::Vector2 position, int points, NE::Color color)
     }
 }
 
-void Arena::Impl::damageBlock(NE::ObjectId id, int amount, bool direct)
+void Arena::Impl::damageBlock(BlockObject* block, int amount, bool direct)
 {
-    BlockObject* block = dynamic_cast<BlockObject*>(scene.find(id));
     if (block == nullptr || block->isAnchor()) {
         return;
     }
     const BlockKind kind = block->kind();
     const NE::Vector2 position = block->transform().position;
-    NE::Color color = assets.blocks[blockVisualIndex(kind)].glow;
+    const NE::Color color = assets.blocks[blockVisualIndex(kind)].glow;
+    const NE::ObjectId id = block->id();
     const bool destroyed = block->damage(amount);
-    if (!destroyed) {
-        int points = blockScore(kind);
-        if (direct) {
-            combo = std::min(combo + 1, 9);
-            points *= combo;
-        }
-        totalScore += points;
-        addPopup(position, points, color);
-        sounds.push_back(SoundId::BlockHit);
-        spawnSparks(position, color, 3);
-        return;
-    }
-
     int points = blockScore(kind);
     if (direct) {
         combo = std::min(combo + 1, 9);
@@ -1071,13 +1016,19 @@ void Arena::Impl::damageBlock(NE::ObjectId id, int amount, bool direct)
     }
     totalScore += points;
     addPopup(position, points, color);
+    if (!destroyed) {
+        sounds.push_back(SoundId::BlockHit);
+        spawnSparks(position, color, 3);
+        return;
+    }
+
     sounds.push_back(SoundId::BlockBreak);
     spawnBlockBurst(position, color);
     trauma = std::min(1.0F, trauma + (kind == BlockKind::Explosive ? 0.24F : 0.07F));
 
-    const auto found = std::find(blockIds.begin(), blockIds.end(), id);
-    if (found != blockIds.end()) {
-        blockIds.erase(found);
+    const auto found = std::find(blocks.begin(), blocks.end(), block);
+    if (found != blocks.end()) {
+        blocks.erase(found);
     }
     --remainingBlocks;
     scene.destroy(id);
@@ -1098,19 +1049,20 @@ void Arena::Impl::damageBlock(NE::ObjectId id, int amount, bool direct)
 
 void Arena::Impl::resolveExplosions()
 {
+    // Очередь разрывает цепочку взрывов: новые взрывы добавляются в неё
+    // во время обхода и обрабатываются следующими проходами.
     while (!pendingExplosions.empty()) {
         const NE::Vector2 center = pendingExplosions.front();
         pendingExplosions.pop_front();
         sounds.push_back(SoundId::Explode);
         spawnExplosionBurst(center);
-        const std::vector<NE::ObjectId> snapshot = blockIds;
-        for (NE::ObjectId id : snapshot) {
-            BlockObject* block = dynamic_cast<BlockObject*>(scene.find(id));
+        const std::vector<BlockObject*> snapshot = blocks;
+        for (BlockObject* block : snapshot) {
             if (block == nullptr || block->isAnchor()) {
                 continue;
             }
             if (NE::distance(block->transform().position, center) <= ExplosionRadius) {
-                damageBlock(id, 1, false);
+                damageBlock(block, 1, false);
             }
         }
     }
@@ -1125,13 +1077,7 @@ void Arena::Impl::loseLife()
         return;
     }
     combo = 0;
-    wideTimer = 0;
-    laserTimer = 0;
-    laserCooldown = 0;
-    slowTimer = 0;
-    shieldTimer = 0;
-    slowActive = false;
-    bullets.clear();
+    clearTimedEffects();
     sounds.push_back(SoundId::BallLost);
     trauma = std::min(1.0F, trauma + 0.55F);
 
@@ -1164,12 +1110,10 @@ void Arena::Impl::finalizeClear()
     totalScore += clearBonus;
     clearTimer = -1;
     result = LevelOutcome::Cleared;
-    wideTimer = 0;
-    laserTimer = 0;
-    slowTimer = 0;
-    shieldTimer = 0;
-    slowActive = false;
-    bullets.clear();
+    clearTimedEffects();
+    if (paddle != nullptr) {
+        paddle->setLaser(false);
+    }
 }
 
 void Arena::Impl::updateEffects(float deltaTime)
@@ -1210,8 +1154,6 @@ void Arena::Impl::update(float deltaTime)
     if (clearTimer < 0) {
         updatePaddle(deltaTime);
     } else if (paddle != nullptr) {
-        paddle->transform().position.x = paddleX;
-        paddle->setWidth(paddleWidth);
         paddle->setLaser(false);
     }
 

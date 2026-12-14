@@ -22,11 +22,6 @@ constexpr NE::Color Accent{0.64F, 0.94F, 1.0F, 1};
 constexpr NE::Color Warm{1.0F, 0.83F, 0.48F, 1};
 constexpr NE::Color ErrorWarm{1.0F, 0.58F, 0.50F, 1};
 
-std::string twoDigits(int value)
-{
-    return (value < 10 ? "0" : "") + std::to_string(value);
-}
-
 NE::Size2 buttonSize(const Assets& assets, float width, bool small)
 {
     const NE::Size2 image = (small ? assets.skin.smallButton : assets.skin.wideButton)[0].size;
@@ -95,47 +90,37 @@ void Menu::stylePanel(UI::Container& panel) const
 void Menu::styleAll()
 {
     textElements.clear();
-    auto label = [this](const std::shared_ptr<UI::Label>& element, const NE::BitmapFont& font,
-        NE::Color color, NE::TextAlignment alignment = NE::TextAlignment::Center) {
+    auto prepareText = [this](const std::shared_ptr<UI::Element>& element, const NE::BitmapFont& font,
+        NE::Color color, NE::TextAlignment alignment, float padding) {
         UI::Style& style = element->style();
         style.font = font;
         style.foreground = color;
         style.textAlignment = alignment;
         style.textFilter = NE::TextureFilter::Linear;
-        style.padding = 4;
+        style.padding = padding;
         style.images = {};
         style.checkedImages = {};
         textElements.push_back(element);
     };
-    auto button = [this](const std::shared_ptr<UI::Button>& element, bool small = false) {
+    auto label = [&](const std::shared_ptr<UI::Label>& element, const NE::BitmapFont& font,
+        NE::Color color, NE::TextAlignment alignment = NE::TextAlignment::Center) {
+        prepareText(element, font, color, alignment, 4);
+    };
+    auto button = [&](const std::shared_ptr<UI::Button>& element, bool small = false) {
+        prepareText(element, assetStore.bodyFont, TextMain, NE::TextAlignment::Center, 8);
         UI::Style& style = element->style();
-        style.font = assetStore.bodyFont;
-        style.foreground = TextMain;
-        style.images = {};
-        style.checkedImages = {};
         const std::array<NE::Sprite, 4>& images = small ? assetStore.skin.smallButton : assetStore.skin.wideButton;
         for (std::size_t index = 0; index < images.size(); ++index) {
             style.images[index] = images[index];
         }
-        style.textAlignment = NE::TextAlignment::Center;
-        style.textFilter = NE::TextureFilter::Linear;
-        style.padding = 8;
-        textElements.push_back(element);
     };
-    auto checkbox = [this](const std::shared_ptr<UI::Checkbox>& element) {
+    auto checkbox = [&](const std::shared_ptr<UI::Checkbox>& element) {
+        prepareText(element, assetStore.bodyFont, TextMain, NE::TextAlignment::Left, 6);
         UI::Style& style = element->style();
-        style.font = assetStore.bodyFont;
-        style.foreground = TextMain;
-        style.images = {};
-        style.checkedImages = {};
         for (std::size_t index = 0; index < 4; ++index) {
             style.images[index] = assetStore.skin.checkOff[index];
             style.checkedImages[index] = assetStore.skin.checkOn[index];
         }
-        style.textAlignment = NE::TextAlignment::Left;
-        style.textFilter = NE::TextureFilter::Linear;
-        style.padding = 6;
-        textElements.push_back(element);
     };
 
     for (const std::shared_ptr<UI::Container>& frame : frames) {
@@ -516,7 +501,7 @@ void Menu::refreshMainText()
 
 void Menu::refreshLevelButtons()
 {
-    const std::string dash = "вЂ”";
+    const std::string dash = "—";
     for (int index = 0; index < LevelCount; ++index) {
         const int level = index + 1;
         const bool unlocked = level <= progress.unlockedLevel;

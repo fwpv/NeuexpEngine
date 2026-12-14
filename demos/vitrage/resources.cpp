@@ -94,7 +94,6 @@ bool Assets::load(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Resour
         }
         upgrades[index].setMode(NeuexpEngine::AnimationMode::Loop);
         upgrades[index].filter = NeuexpEngine::TextureFilter::Linear;
-        upgrades[index].play();
     }
 
     NeuexpEngine::Texture uiTexture;

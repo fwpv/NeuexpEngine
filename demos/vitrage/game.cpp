@@ -8,7 +8,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace Vitrage
 {
@@ -27,53 +26,6 @@ constexpr float HudPanelTop = 90;
 constexpr float HudPanelHeight = 600;
 constexpr std::array<UpgradeKind, 4> TimedUpgrades{
     UpgradeKind::Wide, UpgradeKind::Laser, UpgradeKind::Slow, UpgradeKind::Shield};
-
-std::string twoDigits(int value)
-{
-    return (value < 10 ? "0" : "") + std::to_string(value);
-}
-
-const char* upgradeNameKey(UpgradeKind kind)
-{
-    switch (kind) {
-    case UpgradeKind::Wide:
-        return "powerup.wide";
-    case UpgradeKind::Laser:
-        return "powerup.laser";
-    case UpgradeKind::Multiball:
-        return "powerup.multiball";
-    case UpgradeKind::Slow:
-        return "powerup.slow";
-    case UpgradeKind::Shield:
-        return "powerup.shield";
-    case UpgradeKind::Life:
-        return "powerup.life";
-    case UpgradeKind::Count:
-        break;
-    }
-    return "powerup.wide";
-}
-
-NE::Color upgradeTint(UpgradeKind kind)
-{
-    switch (kind) {
-    case UpgradeKind::Wide:
-        return {0.34F, 0.90F, 1.0F, 1};
-    case UpgradeKind::Laser:
-        return {1.0F, 0.40F, 0.88F, 1};
-    case UpgradeKind::Multiball:
-        return {1.0F, 0.82F, 0.38F, 1};
-    case UpgradeKind::Slow:
-        return {0.56F, 0.70F, 1.0F, 1};
-    case UpgradeKind::Shield:
-        return {0.40F, 1.0F, 0.78F, 1};
-    case UpgradeKind::Life:
-        return {1.0F, 0.50F, 0.62F, 1};
-    case UpgradeKind::Count:
-        break;
-    }
-    return {1, 1, 1, 1};
-}
 
 bool drawText(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_view text,
     NE::Vector2 position, float scale, NE::Color color, NE::TextAlignment alignment,
@@ -352,8 +304,7 @@ bool Game::updateViews(const NE::FrameInfo& frame, Platform::Error& error)
     }
     // Масштаб UI берётся из фактического масштаба камеры. В режиме Fit он может
     // чуть отличаться от min(ширина/1280, высота/720) из-за целочисленного
-    // viewport; общий масштаб нужен, чтобы пиксели шрифтов оставались целыми
-    // и одновременно совпадали у мира, HUD и меню.
+    // viewport; общий масштаб держит мир, HUD и меню в одной системе координат.
     uiScale = std::max(0.25F, baseView.worldToScreenTransform.m00);
     NE::UiCanvas canvas;
     canvas.scale = uiScale;
@@ -766,7 +717,7 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
         const float remaining = arena->effectRemaining(kind);
         const bool active = remaining > 0;
         const float rowY = 136.0F + static_cast<float>(index) * 62.0F;
-        const NE::Color tint = upgradeTint(kind);
+        const NE::Color tint = upgradeColor(kind);
         const NE::Color iconColor = active ? NE::Color{1, 1, 1, 1} : NE::Color{0.55F, 0.65F, 0.76F, 0.38F};
         drawSpriteInRect(renderer, assets.upgrades[upgradeVisualIndex(kind)],
             NE::Rect{originX + 1072, originY + rowY, 24, 24}, iconColor, 2, 0);

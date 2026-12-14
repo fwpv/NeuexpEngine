@@ -37,16 +37,16 @@ struct MenuCallbacks
     std::function<void()> retryLevel;
     std::function<void()> toMainMenu;
     std::function<void()> exitApplication;
-    // РџСЂРѕРІРµСЂСЏРµС‚ Рё СЃРѕС…СЂР°РЅСЏРµС‚ РЅР°СЃС‚СЂРѕР№РєРё, РїСЂРёРјРµРЅСЏРµС‚ VSync, РіСЂРѕРјРєРѕСЃС‚СЊ Рё С‚СЂСЏСЃРєСѓ.
+    // Проверяет и сохраняет настройки, применяет VSync, громкость и тряску.
     std::function<bool(const Settings&, std::string&)> applySettings;
-    // РџРѕРєР°Р·С‹РІР°РµС‚ СЏР·С‹Рє РІ РёРЅС‚РµСЂС„РµР№СЃРµ Р±РµР· Р·Р°РїРёСЃРё РїСЂРѕС„РёР»СЏ.
+    // Показывает язык в интерфейсе без записи профиля.
     std::function<bool(const std::string&, std::string&)> previewLanguage;
     std::function<void(const std::string&)> showMessage;
     std::function<void()> uiClick;
 };
 
-// Р­РєСЂР°РЅС‹ РјРµРЅСЋ, РІС‹Р±РѕСЂР° СѓСЂРѕРІРЅСЏ, РЅР°СЃС‚СЂРѕРµРє, РїР°СѓР·С‹ Рё РёС‚РѕРіРѕРІ. РљР»Р°СЃСЃ РІР»Р°РґРµРµС‚
-// GUI-РєРѕРЅС‚РµРєСЃС‚РѕРј, С‡РµСЂРЅРѕРІРёРєРѕРј РЅР°СЃС‚СЂРѕРµРє Рё СЃРѕРѕР±С‰Р°РµС‚ Рѕ РґРµР№СЃС‚РІРёСЏС… С‡РµСЂРµР· callbacks.
+// Экраны меню, выбора уровня, настроек, паузы и итогов. Класс владеет
+// GUI-контекстом, черновиком настроек и сообщает о действиях через callbacks.
 class Menu
 {
 public:
@@ -120,7 +120,7 @@ private:
     std::shared_ptr<NeuexpEngine::Gui::Container> pauseFrame;
     std::shared_ptr<NeuexpEngine::Gui::Container> resultFrame;
 
-    // Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ.
+    // Главное меню.
     std::shared_ptr<NeuexpEngine::Gui::Container> mainPanel;
     std::shared_ptr<NeuexpEngine::Gui::Label> mainHeading;
     std::shared_ptr<NeuexpEngine::Gui::Button> playButton;
@@ -129,13 +129,13 @@ private:
     std::shared_ptr<NeuexpEngine::Gui::Button> exitButton;
     std::shared_ptr<NeuexpEngine::Gui::Label> progressLabel;
 
-    // Р’С‹Р±РѕСЂ СѓСЂРѕРІРЅСЏ.
+    // Выбор уровня.
     std::shared_ptr<NeuexpEngine::Gui::Container> levelPanel;
     std::shared_ptr<NeuexpEngine::Gui::Label> levelTitle;
     std::array<std::shared_ptr<NeuexpEngine::Gui::Button>, LevelCount> levelButtons;
     std::shared_ptr<NeuexpEngine::Gui::Button> levelsBackButton;
 
-    // РќР°СЃС‚СЂРѕР№РєРё.
+    // Настройки.
     std::shared_ptr<NeuexpEngine::Gui::Container> settingsPanel;
     std::shared_ptr<NeuexpEngine::Gui::Label> settingsTitle;
     std::shared_ptr<NeuexpEngine::Gui::Label> languageLabel;
@@ -151,7 +151,7 @@ private:
     std::shared_ptr<NeuexpEngine::Gui::Button> settingsBackButton;
     std::shared_ptr<NeuexpEngine::Gui::Label> settingsInfo;
 
-    // РџР°СѓР·Р°.
+    // Пауза.
     std::shared_ptr<NeuexpEngine::Gui::Container> pausePanel;
     std::shared_ptr<NeuexpEngine::Gui::Label> pauseTitle;
     std::shared_ptr<NeuexpEngine::Gui::Label> pauseSubtitle;
@@ -160,7 +160,7 @@ private:
     std::shared_ptr<NeuexpEngine::Gui::Button> pauseSettingsButton;
     std::shared_ptr<NeuexpEngine::Gui::Button> pauseMainMenuButton;
 
-    // РС‚РѕРіРё СѓСЂРѕРІРЅСЏ Рё РїРѕСЂР°Р¶РµРЅРёРµ.
+    // Итоги уровня и поражение.
     std::shared_ptr<NeuexpEngine::Gui::Container> resultPanel;
     std::shared_ptr<NeuexpEngine::Gui::Label> resultTitle;
     std::shared_ptr<NeuexpEngine::Gui::Label> resultSubtitle;

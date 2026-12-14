@@ -1,7 +1,6 @@
 #include "widgets.h"
 
 #include <algorithm>
-#include <array>
 
 namespace Vitrage
 {

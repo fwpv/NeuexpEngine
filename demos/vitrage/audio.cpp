@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <cstdio>
+#include <iostream>
 
 namespace Vitrage
 {
@@ -34,7 +34,7 @@ bool Audio::load(const NeuexpEngine::ResourceFiles& files, NeuexpEngine::Resourc
         }
     }
     if (!system.start(error)) {
-        std::fprintf(stderr, "Vitrage: %s Continuing without sound.\n", error.message.c_str());
+        std::cerr << "Vitrage: " << error.message << ". Continuing without sound.\n";
     }
     system.setMasterVolume(volume);
     return true;
@@ -53,7 +53,7 @@ void Audio::play(SoundId sound)
     }
     NeuexpEngine::ResourceError error;
     if (!system.play(resources[static_cast<std::size_t>(sound)], error)) {
-        std::fprintf(stderr, "Vitrage: cannot play a sound: %s\n", error.message.c_str());
+        std::cerr << "Vitrage: cannot play a sound: " << error.message << '\n';
     }
 }
 
