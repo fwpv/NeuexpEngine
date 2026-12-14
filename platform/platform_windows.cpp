@@ -49,7 +49,7 @@ constexpr const wchar_t* WindowClassName = L"EngineWindow";
 bool windowClassRegistered = false;
 bool closeRequested = false;
 bool initialized = false;
-WindowState windowState;
+WindowState currentWindowState;
 bool viewportNeedsUpdate = false;
 std::array<bool, static_cast<std::size_t>(Key::Count)> heldKeys = {};
 unsigned int heldMouseButtons = 0;
@@ -220,10 +220,10 @@ NeuexpEngine::Modifiers readModifiers()
 
 void changeFocus(bool focused)
 {
-    if (windowState.focused == focused) {
+    if (currentWindowState.focused == focused) {
         return;
     }
-    windowState.focused = focused;
+    currentWindowState.focused = focused;
     NeuexpEngine::Event event;
     event.type = focused ? NeuexpEngine::EventType::FocusGained : NeuexpEngine::EventType::FocusLost;
     if (!focused) {
@@ -277,7 +277,7 @@ bool handleInput(HWND handle, UINT message, WPARAM wParam, LPARAM lParam)
     using NeuexpEngine::EventType;
     using NeuexpEngine::MouseButton;
     if (message == WM_KEYDOWN || message == WM_SYSKEYDOWN || message == WM_KEYUP || message == WM_SYSKEYUP) {
-        if (windowState.focused) {
+        if (currentWindowState.focused) {
             NeuexpEngine::Event event;
             const bool down = message == WM_KEYDOWN || message == WM_SYSKEYDOWN;
             event.type = down ? EventType::KeyPressed : EventType::KeyReleased;
@@ -290,7 +290,7 @@ bool handleInput(HWND handle, UINT message, WPARAM wParam, LPARAM lParam)
         return message == WM_KEYDOWN || message == WM_KEYUP;
     }
     if (message == WM_CHAR || message == WM_UNICHAR) {
-        if (windowState.focused) {
+        if (currentWindowState.focused) {
             const auto code = static_cast<std::uint32_t>(wParam);
             if (message == WM_UNICHAR) {
                 if (highSurrogate != 0) {
@@ -346,7 +346,7 @@ bool handleInput(HWND handle, UINT message, WPARAM wParam, LPARAM lParam)
     event.modifiers = readModifiers();
     if (message == WM_MOUSEMOVE) {
         const bool inside = event.x >= 0 && event.y >= 0
-            && event.x < windowState.width && event.y < windowState.height;
+            && event.x < currentWindowState.width && event.y < currentWindowState.height;
         if (inside != mouseInside) {
             mouseInside = inside;
             event.type = inside ? EventType::MouseEntered : EventType::MouseLeft;
@@ -388,7 +388,7 @@ bool handleInput(HWND handle, UINT message, WPARAM wParam, LPARAM lParam)
                 break;
             default: return false;
         }
-        if (!windowState.focused) {
+        if (!currentWindowState.focused) {
             return true;
         }
         const unsigned int bit = 1U << static_cast<unsigned int>(event.button);
@@ -464,8 +464,8 @@ LRESULT CALLBACK windowProcedure(HWND handle, UINT message, WPARAM wParam, LPARA
             return 0;
         }
         const float scale = static_cast<float>(dpi) / 96;
-        if (windowState.systemScale != scale) {
-            windowState.systemScale = scale;
+        if (currentWindowState.systemScale != scale) {
+            currentWindowState.systemScale = scale;
             NeuexpEngine::Event event;
             event.type = NeuexpEngine::EventType::WindowDpiChanged;
             event.systemScale = scale;
@@ -481,8 +481,8 @@ LRESULT CALLBACK windowProcedure(HWND handle, UINT message, WPARAM wParam, LPARA
     if (message == WM_SIZE) {
         const int width = static_cast<int>(LOWORD(lParam));
         const int height = static_cast<int>(HIWORD(lParam));
-        viewportNeedsUpdate = viewportNeedsUpdate || width != windowState.width || height != windowState.height;
-        if (width != windowState.width || height != windowState.height) {
+        viewportNeedsUpdate = viewportNeedsUpdate || width != currentWindowState.width || height != currentWindowState.height;
+        if (width != currentWindowState.width || height != currentWindowState.height) {
             NeuexpEngine::Event event;
             event.type = NeuexpEngine::EventType::WindowResized;
             event.width = width;
@@ -490,19 +490,19 @@ LRESULT CALLBACK windowProcedure(HWND handle, UINT message, WPARAM wParam, LPARA
             Detail::queueEvent(event);
         }
         const bool minimized = wParam == SIZE_MINIMIZED;
-        if (minimized != windowState.minimized) {
+        if (minimized != currentWindowState.minimized) {
             Detail::queueEvent(minimized ? NeuexpEngine::EventType::WindowMinimized : NeuexpEngine::EventType::WindowRestored);
         }
-        windowState.width = width;
-        windowState.height = height;
-        windowState.minimized = wParam == SIZE_MINIMIZED;
-        if (windowState.minimized) {
+        currentWindowState.width = width;
+        currentWindowState.height = height;
+        currentWindowState.minimized = wParam == SIZE_MINIMIZED;
+        if (currentWindowState.minimized) {
             changeFocus(false);
         }
         return 0;
     }
     if (message == WM_SETFOCUS || message == WM_KILLFOCUS) {
-        changeFocus(message == WM_SETFOCUS && !windowState.minimized);
+        changeFocus(message == WM_SETFOCUS && !currentWindowState.minimized);
         return 0;
     }
 
@@ -523,7 +523,7 @@ LRESULT CALLBACK windowProcedure(HWND handle, UINT message, WPARAM wParam, LPARA
             window = nullptr;
             deviceContext = nullptr; // При внешнем уничтожении окна его частный DC уже недоступен.
             closeRequested = true;
-            windowState = {};
+            currentWindowState = {};
         }
         PostQuitMessage(0);
         return 0;
@@ -549,7 +549,7 @@ bool initializeWindows(const WindowOptions& options, Error& error)
     }
     windowOptions = options;
     Detail::resetInput();
-    windowState = {};
+    currentWindowState = {};
     if (!enableDpiAwareness(error)) {
         return false;
     }
@@ -673,7 +673,7 @@ bool initializeWindows(const WindowOptions& options, Error& error)
         error = windowsError("GetClientRect", "Could not read the initial client dimensions.", GetLastError());
         return false;
     }
-    windowState = {static_cast<int>(clientBounds.right - clientBounds.left),
+    currentWindowState = {static_cast<int>(clientBounds.right - clientBounds.left),
         static_cast<int>(clientBounds.bottom - clientBounds.top), GetFocus() == window, IsIconic(window) != FALSE,
         static_cast<float>(dpi) / 96};
     viewportNeedsUpdate = true;
@@ -722,13 +722,13 @@ bool initialize(const WindowOptions& options, Error& error)
     return rollback.committed;
 }
 
-bool getWindowState(WindowState& state, Error& error)
+bool windowState(WindowState& state, Error& error)
 {
     if (!initialized) {
-        error = {"getWindowState", "The platform is not initialized.", std::nullopt};
+        error = {"windowState", "The platform is not initialized.", std::nullopt};
         return false;
     }
-    state = windowState;
+    state = currentWindowState;
     return true;
 }
 
@@ -826,7 +826,7 @@ bool processEvents(Error& error)
 
     // Область вывода занимает клиентскую область; матрицы игрового мира не меняются.
     if (window && viewportNeedsUpdate) {
-        glViewport(0, 0, windowState.width, windowState.height);
+        glViewport(0, 0, currentWindowState.width, currentWindowState.height);
         viewportNeedsUpdate = false;
     }
     Detail::finishInputFrame();
@@ -843,7 +843,7 @@ bool present(Error& error)
     if (!requireWindow("present", error)) {
         return false;
     }
-    if (windowState.minimized) {
+    if (currentWindowState.minimized) {
         return true;
     }
     if (!SwapBuffers(deviceContext)) {
@@ -922,7 +922,7 @@ bool shutdown(Error& result)
     }
     closeRequested = false;
     initialized = false;
-    windowState = {};
+    currentWindowState = {};
     viewportNeedsUpdate = false;
     heldKeys = {};
     heldMouseButtons = 0;

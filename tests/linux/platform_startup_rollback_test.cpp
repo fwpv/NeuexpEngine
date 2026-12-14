@@ -87,7 +87,7 @@ int main()
         || failure.operation != "XGetICValues"
         || failure.message.find(XNFilterEvents) == std::string::npos
         || destroyedContexts != 1 || closedMethods != 1 || mapRequests != 0
-        || Platform::getWindowState(filterState, filterError) || glXGetCurrentContext()) {
+        || Platform::windowState(filterState, filterError) || glXGetCurrentContext()) {
         std::cerr << "XGetICValues failure must release XIC/XIM and report the failed attribute.\n";
         PlatformTest::reportError(failure);
         Platform::shutdown(failure);
@@ -117,7 +117,7 @@ int main()
         }
         Platform::WindowState state;
         Platform::Error error;
-        if (Platform::getWindowState(state, error) || Platform::isCloseRequested()
+        if (Platform::windowState(state, error) || Platform::isCloseRequested()
             || glXGetCurrentContext() != nullptr) {
             std::cerr << "Failed initialization must leave no usable platform state.\n";
             PlatformTest::reportError(failure);
@@ -132,7 +132,7 @@ int main()
         }
         // Повторный запуск без shutdown после отказа инициализации.
         const bool restarted = Platform::initialize(options, failure);
-        const bool stateRead = restarted && Platform::getWindowState(state, error);
+        const bool stateRead = restarted && Platform::windowState(state, error);
         if (restarted && !stateRead) {
             Platform::reportError(error, false);
         }

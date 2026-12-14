@@ -91,7 +91,7 @@ private:
                 + std::to_string(static_cast<int>(cameraError)), std::nullopt};
             return false;
         }
-        NE::Renderer2D& drawing = getRenderer();
+        NE::Renderer2D& drawing = renderer();
         beginFrame(frame.window.width, frame.window.height, Background);
         drawing.setWorldView(view);
         board.draw(drawing, view);

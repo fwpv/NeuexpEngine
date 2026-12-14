@@ -122,10 +122,10 @@ private:
 protected:
     // Рендерер принадлежит приложению. initialize() вызывается из onStart(); после
     // onStop() цикл автоматически вызывает shutdown(), пока контекст ещё существует.
-    Renderer2D& getRenderer();
+    Renderer2D& renderer();
     // Инициализация и завершение кадра переводят RenderError в ошибку приложения.
     bool initializeRenderer(Platform::Error& error);
-    // Пара beginFrame/endFrame управляет кадром getRenderer(); показ выполняет цикл.
+    // Пара beginFrame/endFrame управляет кадром renderer(); показ выполняет цикл.
     // Ошибки начала и рисования возвращаются при завершении кадра.
     void beginFrame(int width, int height, Color clear);
     bool endFrame(Platform::Error& error);

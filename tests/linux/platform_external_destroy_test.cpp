@@ -84,7 +84,7 @@ int main()
         }
         Platform::Error error;
         Platform::WindowState state;
-        if (Platform::getWindowState(state, error) || Platform::isCloseRequested()
+        if (Platform::windowState(state, error) || Platform::isCloseRequested()
             || glXGetCurrentContext() != nullptr || destroyDuringRequest || injectUnrelatedError) {
             std::cerr << "Shutdown left usable state or did not execute the injected request.\n";
             exitCode = 1;

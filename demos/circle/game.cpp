@@ -108,7 +108,7 @@ private:
         }
 
         const float time = static_cast<float>(frame.elapsedTime);
-        NeuexpEngine::Renderer2D& drawing = getRenderer();
+        NeuexpEngine::Renderer2D& drawing = renderer();
         beginFrame(frame.window.width, frame.window.height, NeuexpEngine::Color{0.004f, 0.008f, 0.025f, 1.0f});
         drawing.setWorldView(worldView);
         scene.drawWorld(drawing, time);

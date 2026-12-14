@@ -29,8 +29,8 @@ private:
 
     bool onInput(const NeuexpEngine::FrameInfo& frame, Platform::Error&) override
     {
-        const auto& input = Platform::getInput();
-        for (const auto& event : Platform::getEvents()) {
+        const auto& input = Platform::input();
+        for (const auto& event : Platform::events()) {
             events.dispatch(event);
         }
         // Вспышки используют реальные часы, а переходы сохраняются
@@ -45,13 +45,13 @@ private:
                 releasedUntil[index] = frame.realTime + FlashDurationSeconds;
             }
         }
-        titleDirty = titleDirty || !Platform::getEvents().empty();
+        titleDirty = titleDirty || !Platform::events().empty();
         return true;
     }
 
     bool onPrepareFrame(const NeuexpEngine::FrameInfo& frame, Platform::Error& error) override
     {
-        const auto& input = Platform::getInput();
+        const auto& input = Platform::input();
         const auto& mouse = input.mouse();
         if (titleDirty || frame.fpsUpdated) {
             std::ostringstream title;
@@ -70,7 +70,7 @@ private:
     bool onRender(const NeuexpEngine::FrameInfo& frame, Platform::Error& error) override
     {
         const auto& window = frame.window;
-        const auto& input = Platform::getInput();
+        const auto& input = Platform::input();
         const auto& mouse = input.mouse();
         const double now = frame.realTime;
         if (window.width > 0 && window.height > 0) {
@@ -113,7 +113,7 @@ private:
         return true;
     }
 
-    NeuexpEngine::Renderer2D& drawing = getRenderer();
+    NeuexpEngine::Renderer2D& drawing = renderer();
     std::array<double, static_cast<std::size_t>(NeuexpEngine::Key::Count)> pressedUntil = {};
     std::array<double, static_cast<std::size_t>(NeuexpEngine::Key::Count)> releasedUntil = {};
     std::string text;

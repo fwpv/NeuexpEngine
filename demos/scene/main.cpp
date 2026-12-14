@@ -85,7 +85,7 @@ private:
             return false;
         }
         NE::ResourceError resourceError;
-        if (!getRenderer().createTexture(SceneDemo::makeArtImage(), art, resourceError)) {
+        if (!renderer().createTexture(SceneDemo::makeArtImage(), art, resourceError)) {
             error = Platform::Error{"Renderer2D::createTexture", resourceError.message, std::nullopt};
             return false;
         }
@@ -145,7 +145,7 @@ private:
             return false;
         }
 
-        NE::Renderer2D& drawing = getRenderer();
+        NE::Renderer2D& drawing = renderer();
         beginFrame(frame.window.width, frame.window.height, Background);
         drawing.setWorldView(worldView);
         world.scene.draw(drawing);
@@ -198,7 +198,7 @@ private:
     // Верхний объект проверяется первым, как и рисуется.
     void selectByClick(World& world, const NE::FrameInfo& frame)
     {
-        if (!Platform::getInput().button(NE::MouseButton::Left).pressed) {
+        if (!Platform::input().button(NE::MouseButton::Left).pressed) {
             return;
         }
         NE::CameraView view;
@@ -206,7 +206,7 @@ private:
         if (!world.scene.createView(frame.window.width, frame.window.height, view, cameraError)) {
             return;
         }
-        const NE::MouseState& mouse = Platform::getInput().mouse();
+        const NE::MouseState& mouse = Platform::input().mouse();
         NE::Vector2 point;
         if (!view.screenToWorld(NE::Vector2{static_cast<float>(mouse.x), static_cast<float>(mouse.y)}, point)) {
             return;

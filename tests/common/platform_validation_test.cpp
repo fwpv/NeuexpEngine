@@ -10,7 +10,7 @@ int main()
     Platform::Error error;
     const auto checkUnavailable = [&]() {
         Platform::WindowState state = {123, 456, true, true};
-        if (Platform::getWindowState(state, error) || error.operation != "getWindowState"
+        if (Platform::windowState(state, error) || error.operation != "windowState"
             || error.message.empty() || state.width != 123 || state.height != 456
             || !state.focused || !state.minimized || Platform::isCloseRequested()) {
             return false;

@@ -110,7 +110,7 @@ bool runTest()
         Platform::WindowState state;
         do {
             if (!PlatformTest::checkOperation(Platform::processEvents(error), error)
-                || !PlatformTest::checkOperation(Platform::getWindowState(state, error), error)) {
+                || !PlatformTest::checkOperation(Platform::windowState(state, error), error)) {
                 return false;
             }
             if (state.width == size[0] && state.height == size[1]) {

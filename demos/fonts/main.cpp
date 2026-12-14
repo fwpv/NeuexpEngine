@@ -66,7 +66,7 @@ private:
             return false;
         }
         for (std::size_t index = 0; index < fonts.size(); ++index) {
-            if (!getRenderer().loadFont(files, FontFiles[index], fonts[index], failure)) {
+            if (!renderer().loadFont(files, FontFiles[index], fonts[index], failure)) {
                 error = {"Font demo", failure.message, {}};
                 return false;
             }
@@ -171,7 +171,7 @@ private:
 
     bool onInput(const FrameInfo&, Platform::Error&) override
     {
-        const auto& input = Platform::getInput();
+        const auto& input = Platform::input();
         if (input.key(Key::Escape).pressed) {
             requestExit();
         }
@@ -197,7 +197,7 @@ private:
 
     void draw(const TextLayout& text, Vector2 position, const DrawOptions& options)
     {
-        auto& renderer = getRenderer();
+        auto& renderer = this->renderer();
         renderer.drawText(text, position, options, nearest ? TextureFilter::Nearest : TextureFilter::Linear);
         if (!bounds) {
             return;
@@ -230,7 +230,7 @@ private:
             return false;
         }
         beginFrame(frame.window.width, frame.window.height, Color{0.035F, 0.055F, 0.09F});
-        auto& renderer = getRenderer();
+        auto& renderer = this->renderer();
         renderer.setUiView(view);
         for (const auto& sample : samples) {
             DrawOptions options;

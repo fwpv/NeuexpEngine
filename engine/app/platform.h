@@ -65,7 +65,7 @@ bool initialize(const WindowOptions& options, Error& error);
 // Начальный снимок создаётся при initialize(), затем обновляется обработчиками событий ОС
 // (обычно во время processEvents()). До обработки новых событий возвращается прежний снимок.
 // При ошибке state не меняется; после уничтожения окна возвращается пустой снимок до shutdown().
-bool getWindowState(WindowState& state, Error& error);
+bool windowState(WindowState& state, Error& error);
 
 // Меняет заголовок окна. UTF-8 без встроенных нулей; некорректная строка отклоняется.
 bool setWindowTitle(const std::string& title, Error& error);
@@ -104,8 +104,8 @@ bool isKeyReleased(Key key);
 // следующего processEvents/initialize/shutdown. Один вызов processEvents — один кадр ввода.
 // pressed/released, текст, движение и колесо очищаются каждый кадр, down сохраняется.
 // До запуска и после shutdown возвращаются пустые данные. Читать можно многократно.
-const NeuexpEngine::InputState& getInput();
-const std::vector<NeuexpEngine::Event>& getEvents();
+const NeuexpEngine::InputState& input();
+const std::vector<NeuexpEngine::Event>& events();
 
 // Показывает нарисованный кадр из заднего буфера окна.
 // Для свёрнутого окна пропускает обмен буферов и возвращает true.

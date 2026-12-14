@@ -130,7 +130,7 @@ bool PlumeSiegeApplication::onStart(Platform::Error& error)
     }
     NE::ResourceError resourceError;
     if (!files.initialize(resourceError)
-        || !assets.load(getRenderer(), files, resourceError)
+        || !assets.load(renderer(), files, resourceError)
         || !world.load(files, assets, resourceError, Levels[currentLevel].file)
         || !audio.load(files, resourceError)) {
         error = Platform::Error{WindowTitle, resourceError.message, std::nullopt};
@@ -537,7 +537,7 @@ bool PlumeSiegeApplication::onInput(const NE::FrameInfo& frame, Platform::Error&
         world.prepareView(frame.window.width, frame.window.height, camErr);
     }
 
-    const auto& input = Platform::getInput();
+    const auto& input = Platform::input();
     for (const NE::Event& ev : input.events()) {
         if (ev.type == NE::EventType::KeyPressed && !ev.repeat) {
             if (ev.key == NE::Key::V) {
@@ -674,7 +674,7 @@ bool PlumeSiegeApplication::onPrepareFrame(const NE::FrameInfo& frame, Platform:
 
 bool PlumeSiegeApplication::onRender(const NE::FrameInfo& frame, Platform::Error& error)
 {
-    NE::Renderer2D& renderer = getRenderer();
+    NE::Renderer2D& renderer = this->renderer();
     beginFrame(frame.window.width, frame.window.height, ClearColor);
     world.draw(renderer, assets);
 

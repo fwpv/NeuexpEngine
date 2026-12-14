@@ -61,20 +61,20 @@ public:
 
     bool rendererReady()
     {
-        return getRenderer().isInitialized();
+        return renderer().isInitialized();
     }
 
     bool rejectedAfterStop()
     {
         RenderError error;
-        getRenderer().beginFrame(96, 96, Black);
-        return !getRenderer().endFrame(error) && error == RenderError::InvalidState;
+        renderer().beginFrame(96, 96, Black);
+        return !renderer().endFrame(error) && error == RenderError::InvalidState;
     }
 
 private:
     void queueFrame()
     {
-        auto& drawing = getRenderer();
+        auto& drawing = renderer();
         beginFrame(96, 96, Black);
         drawing.setWorldView(view());
         DrawOptions draw;
@@ -109,11 +109,11 @@ private:
                 "Initialization lost its rendering diagnostic.");
             return false;
         }
-        require(getRenderer().initialize(renderError), "Renderer initialization failed.");
-        require(!getRenderer().initialize(renderError) && renderError == RenderError::InvalidState,
+        require(renderer().initialize(renderError), "Renderer initialization failed.");
+        require(!renderer().initialize(renderError) && renderError == RenderError::InvalidState,
             "Repeated renderer initialization was accepted.");
         ResourceError resourceError;
-        require(getRenderer().createTexture({ 1, 1, { 255, 0, 0, 255 } }, texture, resourceError, true),
+        require(renderer().createTexture({ 1, 1, { 255, 0, 0, 255 } }, texture, resourceError, true),
             "Could not create lifecycle texture.");
         if (failure == Failure::Start || failure == Failure::StartException) {
             queueFrame();
@@ -137,7 +137,7 @@ private:
             return false;
         }
         if (failure == Failure::Drawing) {
-            getRenderer().drawCircle({ {}, -1 });
+            renderer().drawCircle({ {}, -1 });
             return endFrame(error);
         }
         require(endFrame(error), "Frame end failed.");

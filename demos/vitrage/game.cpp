@@ -149,7 +149,7 @@ bool Game::loadResources(Platform::Error& error)
         error = Platform::Error{ErrorTitle, failure.message, {}};
         return false;
     }
-    if (!assets.load(getRenderer(), files, failure) || !levels.load(files, failure)
+    if (!assets.load(renderer(), files, failure) || !levels.load(files, failure)
         || !audio.load(files, failure)) {
         error = Platform::Error{ErrorTitle, failure.message, {}};
         return false;
@@ -210,7 +210,7 @@ bool Game::persistProfile(Profile& candidate, std::string& error)
     }
     Platform::WindowState state;
     Platform::Error stateError;
-    if (!Platform::getWindowState(state, stateError)) {
+    if (!Platform::windowState(state, stateError)) {
         std::cerr << stateError.message << '\n';
     } else if (!state.minimized && state.width >= MinimumWindowWidth && state.height >= MinimumWindowHeight) {
         candidate.windowWidth = state.width;
@@ -329,7 +329,7 @@ bool Game::onInput(const NE::FrameInfo& frame, Platform::Error& error)
     if (!updateViews(frame, error)) {
         return false;
     }
-    const NE::InputState& input = Platform::getInput();
+    const NE::InputState& input = Platform::input();
     for (const NE::Event& event : input.events()) {
         if (mode == Mode::Playing) {
             if (event.type == NE::EventType::FocusLost) {
@@ -831,7 +831,7 @@ bool Game::onRender(const NE::FrameInfo& frame, Platform::Error& error)
     }
     realTime = frame.realTime;
     beginFrame(frame.window.width, frame.window.height, ClearColor);
-    NE::Renderer2D& renderer = getRenderer();
+    NE::Renderer2D& renderer = this->renderer();
     NE::ResourceError failure;
     bool drawn = true;
 

@@ -112,9 +112,9 @@ bool isCloseRequested()
     return ApplicationTest::runtime.closeRequested;
 }
 
-bool getWindowState(WindowState& window, Error& error)
+bool windowState(WindowState& window, Error& error)
 {
-    if (!operation("getWindowState", error)) {
+    if (!operation("windowState", error)) {
         return false;
     }
     window = ApplicationTest::runtime.window;
@@ -156,12 +156,12 @@ bool setVSync(bool enabled, Error& error)
     return true;
 }
 
-const NeuexpEngine::InputState& getInput()
+const NeuexpEngine::InputState& input()
 {
     return ApplicationTest::runtime.input;
 }
 
-const std::vector<NeuexpEngine::Event>& getEvents()
+const std::vector<NeuexpEngine::Event>& events()
 {
     return ApplicationTest::runtime.input.events();
 }

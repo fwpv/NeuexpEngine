@@ -162,7 +162,7 @@ void pump()
 
 const NeuexpEngine::Event* findEvent(EventType type, Key key = Key::Unknown)
 {
-    for (const auto& event : Platform::getEvents()) {
+    for (const auto& event : Platform::events()) {
         if (event.type == type && (key == Key::Unknown || event.key == key)) {
             return &event;
         }
@@ -408,7 +408,7 @@ void keyboard(NativeInput& native)
 {
     native.focus(true);
     native.frame();
-    require(Platform::getInput().focused(), "Input did not receive focus.");
+    require(Platform::input().focused(), "Input did not receive focus.");
     std::vector<std::pair<Key, unsigned int>> keys;
     for (int index = 0; index < 26; ++index) {
 #ifdef _WIN32
@@ -538,10 +538,10 @@ void keyboard(NativeInput& native)
     native.key(VK_RSHIFT, true);
     native.key(VK_LSHIFT, false);
     native.frame();
-    require(Platform::getInput().modifiers().shift, "Native left Shift release cleared right Shift.");
+    require(Platform::input().modifiers().shift, "Native left Shift release cleared right Shift.");
     native.key(VK_RSHIFT, false);
     native.frame();
-    require(!Platform::getInput().modifiers().shift, "Native Shift stayed down.");
+    require(!Platform::input().modifiers().shift, "Native Shift stayed down.");
 #else
     if (legacyRepeat) {
         native.key(XK_a, true);
@@ -569,7 +569,7 @@ void lockStateFailure(NativeInput& native)
 {
     native.focus(false);
     native.frame();
-    require(!Platform::getInput().focused(), "Input did not lose focus before the failure test.");
+    require(!Platform::input().focused(), "Input did not lose focus before the failure test.");
     failLockState = true;
     native.focus(true);
     native.flush();
@@ -577,15 +577,15 @@ void lockStateFailure(NativeInput& native)
     require(!Platform::processEvents(error), "Keyboard lock query failure was reported as success.");
     require(error.operation == "XkbGetState" && error.nativeCode == BadAlloc && !error.message.empty(),
         "Keyboard lock query failure lost its diagnostic.");
-    require(!Platform::getInput().focused() && !findEvent(EventType::FocusGained),
+    require(!Platform::input().focused() && !findEvent(EventType::FocusGained),
         "Failed keyboard lock query published focus with fabricated modifiers.");
     Platform::WindowState window;
-    require(Platform::getWindowState(window, error) && !window.focused,
+    require(Platform::windowState(window, error) && !window.focused,
         "Failed keyboard lock query changed the window focus snapshot.");
     failLockState = false;
     native.focus(true);
     native.frame();
-    require(Platform::getInput().focused() && findEvent(EventType::FocusGained),
+    require(Platform::input().focused() && findEvent(EventType::FocusGained),
         "Focus did not recover after the keyboard lock query failure.");
 }
 #endif
@@ -597,10 +597,10 @@ void mouse(NativeInput& native)
     native.motion(30, 40);
     native.motion(25, 50);
     native.frame();
-    const auto& mouse = Platform::getInput().mouse();
+    const auto& mouse = Platform::input().mouse();
     if (mouse.x != 25 || mouse.y != 50 || mouse.deltaX != 15 || mouse.deltaY != 30) {
         std::cerr << "Mouse: " << mouse.x << ',' << mouse.y << " delta=" << mouse.deltaX << ',' << mouse.deltaY << '\n';
-        for (const auto& event : Platform::getEvents()) {
+        for (const auto& event : Platform::events()) {
             std::cerr << "Event " << static_cast<int>(event.type) << " xy=" << event.x << ',' << event.y
                 << " delta=" << event.deltaX << ',' << event.deltaY << '\n';
         }
@@ -610,9 +610,9 @@ void mouse(NativeInput& native)
         native.button(button, true);
         native.button(button, false, -15, 500);
         native.frame();
-        const auto state = Platform::getInput().button(button);
+        const auto state = Platform::input().button(button);
         require(state.pressed && state.released && !state.down, "Native mouse button transitions were lost.");
-        require(Platform::getInput().mouse().x == -15, "Outside mouse coordinates were clamped or unsigned.");
+        require(Platform::input().mouse().x == -15, "Outside mouse coordinates were clamped or unsigned.");
     }
     native.wheel(false, 2);
     native.wheel(false, -1);
@@ -625,8 +625,8 @@ void mouse(NativeInput& native)
     native.frame();
     native.focus(false);
     native.frame();
-    require(!Platform::getInput().button(MouseButton::Left).down
-        && Platform::getInput().button(MouseButton::Left).released, "Focus loss left a mouse button held.");
+    require(!Platform::input().button(MouseButton::Left).down
+        && Platform::input().button(MouseButton::Left).released, "Focus loss left a mouse button held.");
     native.focus(true);
     native.frame();
 #ifdef _WIN32
@@ -635,7 +635,7 @@ void mouse(NativeInput& native)
     require(GetCapture() == native.window, "Drag did not capture the pointer.");
     ReleaseCapture();
     native.frame();
-    require(findEvent(EventType::MouseCaptureLost) && !Platform::getInput().button(MouseButton::Left).down,
+    require(findEvent(EventType::MouseCaptureLost) && !Platform::input().button(MouseButton::Left).down,
         "Capture loss did not cancel drag.");
     native.send(WM_MOUSEWHEEL, MAKEWPARAM(0, 30), 0);
     native.frame();
@@ -698,33 +698,33 @@ void text(NativeInput& native)
     native.send(WM_CHAR, 0xde00, 1);
     native.send(WM_UNICHAR, 0x1f642);
     native.frame();
-    if (Platform::getInput().text() != u8"Ж😀🙂") {
-        std::cerr << "Text bytes (focus=" << Platform::getInput().focused() << "):";
-        for (char byte : Platform::getInput().text()) { std::cerr << ' ' << static_cast<unsigned int>(static_cast<unsigned char>(byte)); }
+    if (Platform::input().text() != u8"Ж😀🙂") {
+        std::cerr << "Text bytes (focus=" << Platform::input().focused() << "):";
+        for (char byte : Platform::input().text()) { std::cerr << ' ' << static_cast<unsigned int>(static_cast<unsigned char>(byte)); }
         std::cerr << '\n';
     }
-    require(Platform::getInput().text() == u8"Ж😀🙂", "UTF-16/UTF-32 conversion failed.");
+    require(Platform::input().text() == u8"Ж😀🙂", "UTF-16/UTF-32 conversion failed.");
     require(SendMessageW(native.window, WM_UNICHAR, UNICODE_NOCHAR, 0) == TRUE, "WM_UNICHAR support query failed.");
     native.send(WM_CHAR, 0xd800, 1);
     native.send(WM_CHAR, 'a', 1);
     native.send(WM_CHAR, 0xdc00, 1);
     native.frame();
-    require(Platform::getInput().text() == u8"\ufffda\ufffd", "Invalid UTF-16 was not replaced.");
+    require(Platform::input().text() == u8"\ufffda\ufffd", "Invalid UTF-16 was not replaced.");
     native.send(WM_CHAR, 0x65e5, 1);
     native.send(WM_UNICHAR, 0x110000);
     native.send(WM_CHAR, 0xd800, 1);
     native.send(WM_UNICHAR, 'z');
     native.frame();
-    require(Platform::getInput().text() == u8"日\ufffd\ufffdz", "Invalid scalar/mixed text messages were not handled.");
+    require(Platform::input().text() == u8"日\ufffd\ufffdz", "Invalid scalar/mixed text messages were not handled.");
     native.send(WM_CHAR, 'x', 3);
     native.send(WM_CHAR, '\r', 1);
     native.send(WM_CHAR, '\t', 1);
     native.frame();
-    require(Platform::getInput().text() == "xxx", "Character repeat/control handling failed.");
+    require(Platform::input().text() == "xxx", "Character repeat/control handling failed.");
     native.send(WM_UNICHAR, 'x', 3);
     native.send(WM_UNICHAR, 0x1f642, 2);
     native.frame();
-    require(Platform::getInput().text() == u8"xxx🙂🙂", "WM_UNICHAR repeat count was ignored.");
+    require(Platform::input().text() == u8"xxx🙂🙂", "WM_UNICHAR repeat count was ignored.");
     native.send(WM_CHAR, 0xd800, 1);
     native.frame();
     native.focus(false);
@@ -732,12 +732,12 @@ void text(NativeInput& native)
     native.focus(true);
     native.send(WM_CHAR, 'a', 1);
     native.frame();
-    require(Platform::getInput().text() == "a", "Focus loss retained an incomplete surrogate.");
+    require(Platform::input().text() == "a", "Focus loss retained an incomplete surrogate.");
 #else
     filterNextKey = true;
     native.key(XK_a, true);
     native.frame();
-    require(!filterNextKey && Platform::isKeyPressed(Key::A) && Platform::getInput().text().empty(),
+    require(!filterNextKey && Platform::isKeyPressed(Key::A) && Platform::input().text().empty(),
         "XIM filtering lost the physical transition or leaked uncommitted text.");
     native.key(XK_a, false);
     native.frame();
@@ -746,7 +746,7 @@ void text(NativeInput& native)
     native.key(XK_a, true);
     native.key(XK_a, false);
     native.frame();
-    require(Platform::getInput().text() == pendingCommit && !commitArmed, "XIM Unicode/overflow commit was lost.");
+    require(Platform::input().text() == pendingCommit && !commitArmed, "XIM Unicode/overflow commit was lost.");
     pendingCommit = u8"Подтверждённый текст";
     commitArmed = true;
     XEvent committed = {};
@@ -754,21 +754,21 @@ void text(NativeInput& native)
     committed.xkey.keycode = 0;
     native.send(committed, KeyPressMask);
     native.frame();
-    require(!commitArmed && Platform::getInput().text() == pendingCommit,
+    require(!commitArmed && Platform::input().text() == pendingCommit,
         "XIM keycode zero did not deliver committed text.");
     require(!findEvent(EventType::KeyPressed) && !findEvent(EventType::KeyReleased),
         "XIM commit became a physical key transition.");
     native.key(XK_a, true);
     native.key(XK_a, false);
     native.frame();
-    require(Platform::getInput().text() == "a", "Native XIM lookup did not produce text.");
+    require(Platform::input().text() == "a", "Native XIM lookup did not produce text.");
     native.key(XK_Return, true);
     native.key(XK_Return, false);
     native.frame();
-    require(Platform::getInput().text().empty(), "Control characters became text.");
+    require(Platform::input().text().empty(), "Control characters became text.");
 #endif
     native.frame();
-    require(Platform::getInput().text().empty(), "Text did not expire.");
+    require(Platform::input().text().empty(), "Text did not expire.");
 }
 
 #ifndef _WIN32
@@ -790,25 +790,25 @@ void lockStates(NativeInput& native)
     native.key(XK_Caps_Lock, true);
     native.key(XK_Caps_Lock, false);
     native.frame();
-    require(!Platform::getInput().modifiers().capsLock, "Physical CapsLock fabricated a lock change.");
+    require(!Platform::input().modifiers().capsLock, "Physical CapsLock fabricated a lock change.");
     notify(LockMask);
-    require(Platform::getInput().modifiers().capsLock && !Platform::getInput().modifiers().numLock,
+    require(Platform::input().modifiers().capsLock && !Platform::input().modifiers().numLock,
         "XKB CapsLock notification was lost.");
     // Снятие блокировки приходит после отпускания, отдельным уведомлением.
     native.key(XK_Caps_Lock, true);
     native.key(XK_Caps_Lock, false);
     native.frame();
-    require(Platform::getInput().modifiers().capsLock, "CapsLock changed before XKB notification.");
+    require(Platform::input().modifiers().capsLock, "CapsLock changed before XKB notification.");
     notify(numLock);
     const auto* changed = findEvent(EventType::LockStateChanged);
     require(changed && !changed->modifiers.capsLock && changed->modifiers.numLock
-        && !Platform::getInput().modifiers().capsLock && Platform::getInput().modifiers().numLock,
+        && !Platform::input().modifiers().capsLock && Platform::input().modifiers().numLock,
         "XKB unlock/NumLock state was not published.");
     native.motion(50, 50);
     native.frame();
-    require(Platform::getInput().modifiers().numLock, "Mouse state overwrote XKB lock state.");
+    require(Platform::input().modifiers().numLock, "Mouse state overwrote XKB lock state.");
     notify(0);
-    require(!Platform::getInput().modifiers().numLock, "NumLock release notification was lost.");
+    require(!Platform::input().modifiers().numLock, "NumLock release notification was lost.");
     XkbStateRec actual = {};
     require(XkbGetState(native.display, XkbUseCoreKbd, &actual) == Success, "Could not read keyboard locks.");
     notify(actual.locked_mods);
@@ -833,7 +833,7 @@ void windowEvents(NativeInput& native)
     int lastHeight = 0;
     do {
         native.frame();
-        for (const auto& event : Platform::getEvents()) {
+        for (const auto& event : Platform::events()) {
             if (event.type == EventType::WindowResized) {
                 lastWidth = event.width;
                 lastHeight = event.height;
@@ -888,9 +888,9 @@ void windowEvents(NativeInput& native)
     XDestroyWindow(native.display, native.window);
 #endif
     native.frame();
-    require(findEvent(EventType::WindowDestroyed) && !Platform::getInput().focused(), "Window destruction event was lost.");
+    require(findEvent(EventType::WindowDestroyed) && !Platform::input().focused(), "Window destruction event was lost.");
     native.frame();
-    require(Platform::getEvents().empty(), "Destroyed window retained old input events.");
+    require(Platform::events().empty(), "Destroyed window retained old input events.");
 }
 }
 
@@ -910,7 +910,7 @@ int main(int argc, char** argv)
 #endif
     Platform::Error failure;
     try {
-        require(Platform::getEvents().empty() && !Platform::isKeyDown(Key::A), "Input exists before initialization.");
+        require(Platform::events().empty() && !Platform::isKeyDown(Key::A), "Input exists before initialization.");
         Platform::WindowOptions options;
         options.title = "Engine input test";
         options.width = 400;
@@ -950,8 +950,8 @@ int main(int argc, char** argv)
         }
         Platform::shutdown(failure);
         require(failure.operation.empty(), "Shutdown failed.");
-        require(Platform::getEvents().empty() && Platform::getInput().text().empty()
-            && !Platform::getInput().focused() && !Platform::isKeyDown(Key::A), "Shutdown retained input.");
+        require(Platform::events().empty() && Platform::input().text().empty()
+            && !Platform::input().focused() && !Platform::isKeyDown(Key::A), "Shutdown retained input.");
         require(Platform::initialize(options, failure), "Reinitialization failed.");
         require(!Platform::isKeyDown(Key::A), "Reinitialization retained held keys.");
         Platform::shutdown(failure);

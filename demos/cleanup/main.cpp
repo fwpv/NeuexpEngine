@@ -191,7 +191,7 @@ private:
     bool onInput(const NeuexpEngine::FrameInfo& frame, Platform::Error& error) override
     {
         const GameState& state = game.state();
-        const auto& input = Platform::getInput();
+        const auto& input = Platform::input();
         if (input.key(NeuexpEngine::Key::Escape).pressed) {
             requestExit();
         }
@@ -217,7 +217,7 @@ private:
             return false;
         }
         if (viewsReady && state.outcome == Outcome::Playing) {
-            for (const NeuexpEngine::Event& event : Platform::getEvents()) {
+            for (const NeuexpEngine::Event& event : Platform::events()) {
                 if (event.type == NeuexpEngine::EventType::MousePressed && event.button == NeuexpEngine::MouseButton::Left) {
                     const Vector2 screen = {static_cast<float>(event.x), static_cast<float>(event.y)};
                     Vector2 world;
@@ -395,7 +395,7 @@ private:
         return endFrame(error);
     }
 
-    NeuexpEngine::Renderer2D& drawing = getRenderer();
+    NeuexpEngine::Renderer2D& drawing = renderer();
     CameraView panelView;
     NeuexpEngine::UiView hudView;
     Game game;

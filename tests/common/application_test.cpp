@@ -160,8 +160,8 @@ void testLifecycle()
     Platform::Error failure{"old", "Old error.", {}};
     require(application.run(options(), failure), "Normal application failed.");
     require(failure.operation.empty(), "Successful run retained old errors.");
-    requireCalls({ "initialize", "vsyncOff", "start", "processEvents", "getWindowState", "input",
-        "update", "prepare", "render", "present", "processEvents", "getWindowState", "input", "stop", "shutdown" });
+    requireCalls({ "initialize", "vsyncOff", "start", "processEvents", "windowState", "input",
+        "update", "prepare", "render", "present", "processEvents", "windowState", "input", "stop", "shutdown" });
     const auto calls = runtime.calls;
     require(!application.run(options(), failure), "Repeated run was accepted.");
     require(runtime.calls == calls && !failure.operation.empty(), "Repeated run touched the platform.");
@@ -173,7 +173,7 @@ void testLifecycle()
         require(exiting.run(options(), failure), "requestExit failed.");
         std::vector<std::string> expected{ "initialize", "vsyncOff", "start" };
         if (exitStage != "start") {
-            expected.insert(expected.end(), { "processEvents", "getWindowState" });
+            expected.insert(expected.end(), { "processEvents", "windowState" });
             for (const std::string name : { "input", "update", "prepare", "render" }) {
                 expected.push_back(name);
                 if (name == exitStage) {
@@ -217,7 +217,7 @@ void testClosingEvents()
             receivedText += event.text;
         });
         application.inputAction = [&](auto&, const auto&) {
-            for (const auto& event : Platform::getEvents()) {
+            for (const auto& event : Platform::events()) {
                 dispatcher.dispatch(event);
             }
         };
@@ -487,7 +487,7 @@ void testFailures()
                 && runtime.calls.back() == "shutdown", "Cleanup was skipped or repeated.");
         }
     }
-    for (const std::string operation : {"processEvents", "getWindowState", "present"}) {
+    for (const std::string operation : {"processEvents", "windowState", "present"}) {
         ApplicationTest::reset();
         runtime.failingOperation = operation;
         ProbeApplication application;
