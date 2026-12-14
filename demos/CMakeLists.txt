@@ -123,3 +123,24 @@ add_dependencies(plume_siege demo_assets)
 if(MSVC)
     target_compile_options(plume_siege PRIVATE /utf-8)
 endif()
+
+add_executable(vitrage
+    vitrage/main.cpp
+    vitrage/game.cpp
+    vitrage/arena.cpp
+    vitrage/level.cpp
+    vitrage/menu.cpp
+    vitrage/profile.cpp
+    vitrage/resources.cpp
+    vitrage/audio.cpp
+    vitrage/widgets.cpp
+)
+if(WIN32)
+    set_target_properties(vitrage PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+target_link_libraries(vitrage PRIVATE neuexpengine_entry_point neuexpengine project_warnings)
+set_target_properties(vitrage PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
+add_dependencies(vitrage demo_assets)
+if(MSVC)
+    target_compile_options(vitrage PRIVATE /utf-8)
+endif()

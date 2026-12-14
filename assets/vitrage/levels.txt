@@ -1,0 +1,121 @@
+// VITRAGE: 10 уровней. Легенда: a — кристалл, b — упрочнённый, c — ядро,
+// x — рунный взрывной блок, g — дар, # — неразрушаемая опора, . — пусто.
+level 1
+speed 400
+rows
+....aaaa....
+...aaaaaa...
+..aaaaaaaa..
+.aaaaaaaaaa.
+..aaaaaaaa..
+...aaaaaa...
+....aaaa....
+end
+
+level 2
+speed 424
+rows
+a.a.a.a.a.a.
+.b.b.b.b.b.b
+a.a.a.a.a.a.
+.b.b.b.b.b.b
+a.a.a.a.a.a.
+.b.b.b.b.b.b
+end
+
+level 3
+speed 446
+rows
+..aaaaaaaa..
+.aabbbbbbaa.
+.ab#aaaa#ba.
+.abaaaaaaba.
+.aabbbbbbaa.
+..aaaaaaaa..
+end
+
+level 4
+speed 466
+rows
+....aaaa....
+..aaaaaaaa..
+.aabx..xbaa.
+.aabx..xbaa.
+..aaaaaaaa..
+....aaaa....
+end
+
+level 5
+speed 482
+rows
+...gg..gg...
+..abbbbbba..
+.abaaaaaaba.
+.abaaaaaaba.
+..abbbbbba..
+...aaaaaa...
+end
+
+level 6
+speed 500
+rows
+aaaaaaaaaaaa
+a#aa.bb.aa#a
+a#aa.bb.aa#a
+aaaaaaaaaaaa
+..c..cc..c..
+...b....b...
+....aaaa....
+end
+
+level 7
+speed 520
+rows
+...cccccc...
+..caaaaaac..
+.caabbbbaac.
+.caab##baac.
+.caabbbbaac.
+..caaaaaac..
+...cccccc...
+end
+
+level 8
+speed 538
+rows
+aaaaaaaaaaaa
+a##aa..aa##a
+a..aa..aa..a
+a..bbbbbb..a
+a..b#cc#b..a
+a..bbbbbb..a
+a..aa..aa..a
+a##aa..aa##a
+aaaaaaaaaaaa
+end
+
+level 9
+speed 556
+rows
+..x..aa..x..
+.xaa.bb.aax.
+xaaab..baaax
+.aaabccbaaa.
+xaaab..baaax
+.xaa.bb.aax.
+..x..aa..x..
+end
+
+level 10
+speed 574
+rows
+aaaaaaaaaaaa
+a##aabbaa##a
+a..aaccaa..a
+a..a#cc#a..a
+a..a#xx#a..a
+a..a#cc#a..a
+a..aaccaa..a
+aggxxbbxxgga
+aaaaaaaaaaaa
+end

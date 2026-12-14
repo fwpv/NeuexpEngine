@@ -1,0 +1,677 @@
+﻿#include "menu.h"
+
+#include "level.h"
+#include "widgets.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <memory>
+#include <string>
+#include <utility>
+
+namespace Vitrage
+{
+namespace UI = NeuexpEngine::Gui;
+namespace NE = NeuexpEngine;
+
+namespace
+{
+constexpr NE::Color TextMain{0.92F, 0.96F, 1.0F, 1};
+constexpr NE::Color TextSoft{0.58F, 0.73F, 0.86F, 1};
+constexpr NE::Color Accent{0.64F, 0.94F, 1.0F, 1};
+constexpr NE::Color Warm{1.0F, 0.83F, 0.48F, 1};
+constexpr NE::Color ErrorWarm{1.0F, 0.58F, 0.50F, 1};
+
+std::string twoDigits(int value)
+{
+    return (value < 10 ? "0" : "") + std::to_string(value);
+}
+
+NE::Size2 buttonSize(const Assets& assets, float width, bool small)
+{
+    const NE::Size2 image = (small ? assets.skin.smallButton : assets.skin.wideButton)[0].size;
+    return NE::Size2{width, width * image.height / image.width};
+}
+
+std::shared_ptr<UI::Screen> makeScreen(std::vector<std::shared_ptr<UI::Container>>& frames,
+    std::shared_ptr<UI::Container>& frame)
+{
+    auto screen = std::make_shared<UI::Screen>();
+    frame = std::make_shared<UI::Container>();
+    frame->setPlacement(UI::Placement::sized(NE::Size2{ReferenceWidth, ReferenceHeight}));
+    frame->layout() = UI::Layout{UI::Flow::Manual, 0, 0, UI::Align::Start};
+    screen->add(frame);
+    frames.push_back(frame);
+    return screen;
+}
+
+std::shared_ptr<MenuPanel> makePanel(const std::shared_ptr<UI::Container>& frame,
+    NE::Size2 size, NE::Vector2 offset, float padding, float spacing)
+{
+    auto panel = std::make_shared<MenuPanel>();
+    panel->setPlacement(UI::Placement::sized(size, offset));
+    panel->layout() = UI::Layout{UI::Flow::Column, padding, spacing, UI::Align::Center};
+    panel->setPointerPolicy(UI::PointerPolicy::Block);
+    frame->add(panel);
+    return panel;
+}
+}
+
+Menu::Menu(const Assets& assets, const NE::Localization& localization, const Settings& settings,
+    bool vsyncAvailable, bool profileWritable, MenuCallbacks callbacks)
+    : assetStore(assets)
+    , localizationRef(localization)
+    , callbackSet(std::move(callbacks))
+    , vsyncSupported(vsyncAvailable)
+    , canSaveProfile(profileWritable)
+    , appliedSettings(settings)
+    , draft(settings)
+{
+}
+
+void Menu::build()
+{
+    buildMainScreen();
+    buildLevelSelectScreen();
+    buildSettingsScreen();
+    buildPauseScreen();
+    buildResultScreen();
+    styleAll();
+    refreshMainText();
+    refreshLevelButtons();
+    refreshPauseText();
+    refreshResultText();
+    refreshSettingsInfo();
+    gui.setScreen(mainScreen);
+}
+
+void Menu::stylePanel(UI::Container& panel) const
+{
+    UI::Style& style = panel.style();
+    style.background = NE::Color{0.054F, 0.082F, 0.145F, 0.955F};
+    style.pressed = NE::Color{0.022F, 0.030F, 0.068F, 0.965F};
+    style.border = NE::Color{0.30F, 0.68F, 0.85F, 0.62F};
+    style.accent = NE::Color{0.58F, 0.93F, 1.0F, 0.92F};
+}
+
+void Menu::styleAll()
+{
+    auto label = [this](const std::shared_ptr<UI::Label>& element, const NE::BitmapFont& font,
+        NE::Color color, NE::TextAlignment alignment = NE::TextAlignment::Center) {
+        UI::Style& style = element->style();
+        style.font = font;
+        style.foreground = color;
+        style.textAlignment = alignment;
+        style.textFilter = NE::TextureFilter::Linear;
+        style.padding = 4;
+        style.images = {};
+        style.checkedImages = {};
+    };
+    auto button = [this](const std::shared_ptr<UI::Button>& element, bool small = false) {
+        UI::Style& style = element->style();
+        style.font = assetStore.bodyFont;
+        style.foreground = TextMain;
+        style.images = {};
+        style.checkedImages = {};
+        const std::array<NE::Sprite, 4>& images = small ? assetStore.skin.smallButton : assetStore.skin.wideButton;
+        for (std::size_t index = 0; index < images.size(); ++index) {
+            style.images[index] = images[index];
+        }
+        style.textAlignment = NE::TextAlignment::Center;
+        style.textFilter = NE::TextureFilter::Linear;
+        style.padding = 8;
+    };
+    auto checkbox = [this](const std::shared_ptr<UI::Checkbox>& element) {
+        UI::Style& style = element->style();
+        style.font = assetStore.bodyFont;
+        style.foreground = TextMain;
+        style.images = {};
+        style.checkedImages = {};
+        for (std::size_t index = 0; index < 4; ++index) {
+            style.images[index] = assetStore.skin.checkOff[index];
+            style.checkedImages[index] = assetStore.skin.checkOn[index];
+        }
+        style.textAlignment = NE::TextAlignment::Left;
+        style.textFilter = NE::TextureFilter::Linear;
+        style.padding = 6;
+    };
+
+    for (const std::shared_ptr<UI::Container>& frame : frames) {
+        stylePanel(*frame);
+    }
+    for (const auto& panel : {mainPanel, levelPanel, settingsPanel, pausePanel, resultPanel}) {
+        stylePanel(*panel);
+    }
+
+    label(mainHeading, assetStore.bodyFont, Accent);
+    label(progressLabel, assetStore.smallFont, TextSoft);
+    button(playButton);
+    button(levelsButton);
+    button(mainSettingsButton);
+    button(exitButton);
+
+    label(levelTitle, assetStore.titleFont, TextMain);
+    for (const auto& levelButton : levelButtons) {
+        button(levelButton);
+        levelButton->style().font = assetStore.smallFont;
+        levelButton->style().padding = 4;
+        levelButton->style().textAlignment = NE::TextAlignment::Center;
+    }
+    button(levelsBackButton);
+
+    label(settingsTitle, assetStore.titleFont, TextMain);
+    label(languageLabel, assetStore.bodyFont, TextMain, NE::TextAlignment::Left);
+    label(soundLabel, assetStore.bodyFont, TextMain, NE::TextAlignment::Left);
+    label(volumeValue, assetStore.bodyFont, Accent);
+    button(languageRu);
+    button(languageEn);
+    button(volumeMinus, true);
+    button(volumePlus, true);
+    button(saveSettingsButton);
+    button(settingsBackButton);
+    checkbox(vsyncCheck);
+    checkbox(shakeCheck);
+    label(settingsInfo, assetStore.smallFont, TextSoft);
+
+    label(pauseTitle, assetStore.titleFont, TextMain);
+    label(pauseSubtitle, assetStore.bodyFont, TextSoft);
+    button(resumeButton);
+    button(restartButton);
+    button(pauseSettingsButton);
+    button(pauseMainMenuButton);
+
+    label(resultTitle, assetStore.titleFont, TextMain);
+    label(resultSubtitle, assetStore.bodyFont, Accent);
+    label(resultStats, assetStore.smallFont, TextSoft);
+    button(resultPrimary);
+    button(resultSecondary);
+}
+
+void Menu::buildMainScreen()
+{
+    mainScreen = makeScreen(frames, mainFrame);
+    mainPanel = makePanel(mainFrame, NE::Size2{404, 456}, NE::Vector2{762, 132}, 28, 12);
+
+    mainHeading = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{330, 26}));
+    playButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    levelsButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    mainSettingsButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    exitButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    progressLabel = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{330, 36}));
+
+    subscriptions.push_back(playButton->subscribe(UI::EventType::Click, [this] {
+        click();
+        callbackSet.startCampaign();
+    }));
+    subscriptions.push_back(levelsButton->subscribe(UI::EventType::Click, [this] {
+        click();
+        showLevelSelect();
+    }));
+    subscriptions.push_back(mainSettingsButton->subscribe(UI::EventType::Click, [this] {
+        click();
+        openSettings();
+    }));
+    subscriptions.push_back(exitButton->subscribe(UI::EventType::Click, [this] {
+        click();
+        callbackSet.exitApplication();
+    }));
+}
+
+void Menu::buildLevelSelectScreen()
+{
+    levelScreen = makeScreen(frames, levelFrame);
+    levelPanel = makePanel(levelFrame, NE::Size2{900, 610}, NE::Vector2{190, 55}, 24, 12);
+
+    levelTitle = levelPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{760, 40}));
+    auto grid = levelPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{750, 398}));
+    grid->layout() = UI::Layout{UI::Flow::Manual, 0, 0, UI::Align::Start};
+    for (int index = 0; index < LevelCount; ++index) {
+        const int column = index % 2;
+        const int row = index / 2;
+        levelButtons[static_cast<std::size_t>(index)] = grid->addButton(
+            UI::Placement::sized(NE::Size2{360, 70}, NE::Vector2{static_cast<float>(column) * 390.0F,
+                static_cast<float>(row) * 82.0F}));
+        subscriptions.push_back(levelButtons[static_cast<std::size_t>(index)]->subscribe(
+            UI::EventType::Click, [this, index] {
+            click();
+            callbackSet.startLevel(index + 1);
+        }));
+    }
+    levelsBackButton = levelPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 230, false)));
+    subscriptions.push_back(levelsBackButton->subscribe(UI::EventType::Click, [this] {
+        click();
+        showMain();
+    }));
+}
+
+void Menu::buildSettingsScreen()
+{
+    settingsScreen = makeScreen(frames, settingsFrame);
+    settingsPanel = makePanel(settingsFrame, NE::Size2{740, 452}, NE::Vector2{270, 134}, 24, 8);
+
+    settingsTitle = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{660, 40}));
+
+    languageLabel = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{672, 20}));
+    auto languageRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{360, 34}));
+    languageRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
+    languageRu = languageRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 170, false)));
+    languageEn = languageRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 170, false)));
+
+    soundLabel = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{672, 20}));
+    auto soundRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{300, 42}));
+    soundRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
+    volumeMinus = soundRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 72, true)), "-");
+    volumeValue = soundRow->addLabel(UI::Placement::horizontalCenter(NE::Size2{96, 42}));
+    volumePlus = soundRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 72, true)), "+");
+
+    vsyncCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
+    shakeCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
+
+    auto actionRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{480, 46}));
+    actionRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
+    saveSettingsButton = actionRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 220, false)));
+    settingsBackButton = actionRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 220, false)));
+    settingsInfo = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{680, 64}));
+
+    subscriptions.push_back(languageRu->subscribe(UI::EventType::Click, [this] {
+        click();
+        changeLanguage("ru");
+    }));
+    subscriptions.push_back(languageEn->subscribe(UI::EventType::Click, [this] {
+        click();
+        changeLanguage("en");
+    }));
+    subscriptions.push_back(volumeMinus->subscribe(UI::EventType::Click, [this] {
+        click();
+        changeVolume(-VolumeStep);
+    }));
+    subscriptions.push_back(volumePlus->subscribe(UI::EventType::Click, [this] {
+        click();
+        changeVolume(VolumeStep);
+    }));
+    subscriptions.push_back(vsyncCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
+        draft.vsync = event.checked;
+    }));
+    subscriptions.push_back(shakeCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
+        draft.screenShake = event.checked;
+    }));
+    subscriptions.push_back(saveSettingsButton->subscribe(UI::EventType::Click, [this] {
+        click();
+        applySettings();
+    }));
+    subscriptions.push_back(settingsBackButton->subscribe(UI::EventType::Click, [this] {
+        click();
+        cancelSettings();
+    }));
+}
+
+void Menu::buildPauseScreen()
+{
+    pauseScreen = makeScreen(frames, pauseFrame);
+    pausePanel = makePanel(pauseFrame, NE::Size2{380, 420}, NE::Vector2{450, 150}, 26, 12);
+
+    pauseTitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 40}));
+    pauseSubtitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 22}));
+    resumeButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    restartButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    pauseSettingsButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    pauseMainMenuButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+
+    subscriptions.push_back(resumeButton->subscribe(UI::EventType::Click, [this] {
+        click();
+        callbackSet.resumeGame();
+    }));
+    subscriptions.push_back(restartButton->subscribe(UI::EventType::Click, [this] {
+        click();
+        callbackSet.restartLevel();
+    }));
+    subscriptions.push_back(pauseSettingsButton->subscribe(UI::EventType::Click, [this] {
+        click();
+        openSettings();
+    }));
+    subscriptions.push_back(pauseMainMenuButton->subscribe(UI::EventType::Click, [this] {
+        click();
+        callbackSet.toMainMenu();
+    }));
+}
+
+void Menu::buildResultScreen()
+{
+    resultScreen = makeScreen(frames, resultFrame);
+    resultPanel = makePanel(resultFrame, NE::Size2{540, 404}, NE::Vector2{370, 158}, 28, 12);
+
+    resultTitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 40}));
+    resultSubtitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 22}));
+    resultStats = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 72}));
+    resultPrimary = resultPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    resultSecondary = resultPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+
+    subscriptions.push_back(resultPrimary->subscribe(UI::EventType::Click, [this] {
+        click();
+        if (resultMode == ResultMode::Cleared) {
+            callbackSet.nextLevel();
+        } else if (resultMode == ResultMode::Lost) {
+            callbackSet.retryLevel();
+        } else {
+            callbackSet.toMainMenu();
+        }
+    }));
+    subscriptions.push_back(resultSecondary->subscribe(UI::EventType::Click, [this] {
+        click();
+        callbackSet.toMainMenu();
+    }));
+}
+
+bool Menu::setViewport(const NE::Viewport& viewport, float scale)
+{
+    if (viewport.width <= 0 || viewport.height <= 0) {
+        return false;
+    }
+    if (!gui.setViewport(viewport, scale)) {
+        return false;
+    }
+    const float logicalWidth = static_cast<float>(viewport.width) / scale;
+    const float logicalHeight = static_cast<float>(viewport.height) / scale;
+    const NE::Vector2 origin{std::max(0.0F, (logicalWidth - ReferenceWidth) * 0.5F),
+        std::max(0.0F, (logicalHeight - ReferenceHeight) * 0.5F)};
+    for (const std::shared_ptr<UI::Container>& frame : frames) {
+        frame->setPlacement(UI::Placement::sized(NE::Size2{ReferenceWidth, ReferenceHeight}, origin));
+    }
+    return true;
+}
+
+void Menu::handle(const NE::Event& event)
+{
+    if (gui.handle(event)) {
+        return;
+    }
+    if (event.type != NE::EventType::KeyPressed || event.key != NE::Key::Escape || event.repeat) {
+        return;
+    }
+    if (gui.screen() == settingsScreen) {
+        cancelSettings();
+    } else if (gui.screen() == levelScreen) {
+        showMain();
+    } else if (gui.screen() == pauseScreen) {
+        callbackSet.resumeGame();
+    } else if (gui.screen() == mainScreen) {
+        callbackSet.exitApplication();
+    }
+}
+
+bool Menu::draw(NE::Renderer2D& renderer, NE::ResourceError& error)
+{
+    return gui.draw(renderer, error);
+}
+
+bool Menu::needsDim() const
+{
+    return gui.screen() != mainScreen;
+}
+
+bool Menu::settingsOpen() const
+{
+    return gui.screen() == settingsScreen;
+}
+
+void Menu::setProgress(const Progress& progressValue)
+{
+    progress = progressValue;
+    refreshMainText();
+    refreshLevelButtons();
+}
+
+void Menu::setProfileWritable(bool writable)
+{
+    canSaveProfile = writable;
+    refreshMainText();
+}
+
+void Menu::setAppliedSettings(const Settings& settings)
+{
+    appliedSettings = settings;
+}
+
+void Menu::showMain()
+{
+    refreshMainText();
+    gui.setScreen(mainScreen);
+}
+
+void Menu::showPause(const std::string& levelName)
+{
+    pauseLevelName = levelName;
+    refreshPauseText();
+    gui.setScreen(pauseScreen);
+}
+
+void Menu::showLevelSelect()
+{
+    refreshLevelButtons();
+    gui.setScreen(levelScreen);
+}
+
+void Menu::showLevelClear(const LevelResultView& result, const std::string& levelName)
+{
+    lastResult = result;
+    resultLevelName = levelName;
+    resultMode = result.campaignComplete ? ResultMode::FinalVictory : ResultMode::Cleared;
+    refreshResultText();
+    gui.setScreen(resultScreen);
+}
+
+void Menu::showGameOver(const LevelResultView& result, const std::string& levelName)
+{
+    lastResult = result;
+    resultLevelName = levelName;
+    resultMode = ResultMode::Lost;
+    refreshResultText();
+    gui.setScreen(resultScreen);
+}
+
+void Menu::retranslate()
+{
+    refreshMainText();
+    refreshLevelButtons();
+
+    settingsTitle->setText(localizationRef.text("settings.title"));
+    languageLabel->setText(localizationRef.text("settings.language"));
+    languageRu->setText(localizationRef.text("language.ru"));
+    languageEn->setText(localizationRef.text("language.en"));
+    soundLabel->setText(localizationRef.text("settings.sound"));
+    vsyncCheck->setText(localizationRef.text("settings.vsync"));
+    shakeCheck->setText(localizationRef.text("settings.shake"));
+    saveSettingsButton->setText(localizationRef.text("settings.save"));
+    settingsBackButton->setText(localizationRef.text("settings.back"));
+    updateVolumeLabel();
+    updateLanguageButtons();
+    refreshSettingsInfo();
+
+    refreshPauseText();
+    refreshResultText();
+}
+
+void Menu::refreshMainText()
+{
+    mainHeading->setText(localizationRef.text("menu.heading"));
+    playButton->setText(localizationRef.text("menu.play"));
+    levelsButton->setText(localizationRef.text("menu.levels"));
+    mainSettingsButton->setText(localizationRef.text("menu.settings"));
+    exitButton->setText(localizationRef.text("menu.exit"));
+    if (canSaveProfile) {
+        progressLabel->setText(localizationRef.text("menu.progress") + ": "
+            + std::to_string(progress.unlockedLevel) + " / " + std::to_string(LevelCount));
+    } else {
+        progressLabel->setText(localizationRef.text("menu.saveUnavailable"));
+    }
+}
+
+void Menu::refreshLevelButtons()
+{
+    const std::string dash = "вЂ”";
+    for (int index = 0; index < LevelCount; ++index) {
+        const int level = index + 1;
+        const bool unlocked = level <= progress.unlockedLevel;
+        const std::string number = twoDigits(level);
+        std::string caption;
+        if (unlocked) {
+            const std::string name = localizationRef.text(levelNameKey(level));
+            const int best = progress.bestScores[static_cast<std::size_t>(index)];
+            caption = number + "  " + name + "\n" + localizationRef.text("levels.best") + ": "
+                + (best > 0 ? formatNumber(best) : dash);
+        } else {
+            caption = number + "  " + localizationRef.text("levels.locked") + "\n"
+                + localizationRef.text("levels.lockHint") + " " + std::to_string(level - 1);
+        }
+        levelButtons[static_cast<std::size_t>(index)]->setText(std::move(caption));
+        levelButtons[static_cast<std::size_t>(index)]->setEnabled(unlocked);
+    }
+    levelTitle->setText(localizationRef.text("levels.title"));
+    levelsBackButton->setText(localizationRef.text("levels.back"));
+}
+
+void Menu::refreshPauseText()
+{
+    pauseTitle->setText(localizationRef.text("pause.title"));
+    pauseSubtitle->setText(pauseLevelName);
+    resumeButton->setText(localizationRef.text("pause.resume"));
+    restartButton->setText(localizationRef.text("pause.restart"));
+    pauseSettingsButton->setText(localizationRef.text("pause.settings"));
+    pauseMainMenuButton->setText(localizationRef.text("pause.mainMenu"));
+}
+
+void Menu::refreshResultText()
+{
+    const std::string levelLine = localizationRef.text("result.levelScore") + ": "
+        + formatNumber(lastResult.levelScore);
+    const std::string bonusLine = localizationRef.text("result.bonus") + ": +"
+        + formatNumber(lastResult.clearBonus);
+    const std::string bestLine = localizationRef.text("result.best") + ": "
+        + formatNumber(lastResult.bestScore);
+    const std::string recordLine = localizationRef.text("result.newRecord");
+
+    if (resultMode == ResultMode::Lost) {
+        resultTitle->setText(localizationRef.text("result.lost"));
+        resultSubtitle->setText(resultLevelName);
+        resultStats->setText(levelLine + "\n" + bestLine + "\n");
+        resultPrimary->setText(localizationRef.text("result.retry"));
+        resultSecondary->setText(localizationRef.text("result.toMain"));
+        resultSecondary->setVisible(true);
+    } else {
+        resultTitle->setText(localizationRef.text(resultMode == ResultMode::FinalVictory
+            ? "result.victory" : "result.cleared"));
+        resultSubtitle->setText(resultLevelName);
+        resultStats->setText(levelLine + "\n" + bonusLine + "\n"
+            + (lastResult.newRecord ? recordLine : bestLine));
+        resultSecondary->setText(localizationRef.text("result.toMain"));
+        if (resultMode == ResultMode::FinalVictory) {
+            resultPrimary->setText(localizationRef.text("result.toMain"));
+            resultSecondary->setVisible(false);
+        } else {
+            resultPrimary->setText(localizationRef.text("result.next"));
+            resultSecondary->setVisible(true);
+        }
+    }
+}
+
+void Menu::refreshSettingsInfo()
+{
+    if (settingsNotice.empty()) {
+        settingsInfo->setText(localizationRef.text("settings.controlsHint"));
+        settingsInfo->style().foreground = TextSoft;
+    } else {
+        settingsInfo->setText(settingsNotice);
+        settingsInfo->style().foreground = ErrorWarm;
+    }
+}
+
+void Menu::openSettings()
+{
+    draft = appliedSettings;
+    if (!vsyncSupported) {
+        draft.vsync = false;
+    }
+    settingsFromPause = gui.screen() == pauseScreen;
+    settingsNotice.clear();
+    vsyncCheck->setChecked(draft.vsync);
+    shakeCheck->setChecked(draft.screenShake);
+    vsyncCheck->setEnabled(vsyncSupported);
+    updateVolumeLabel();
+    updateLanguageButtons();
+    refreshSettingsInfo();
+    gui.setScreen(settingsScreen);
+}
+
+void Menu::cancelSettings()
+{
+    draft = appliedSettings;
+    std::string error;
+    if (!callbackSet.previewLanguage(appliedSettings.language, error)) {
+        callbackSet.showMessage(error);
+    }
+    retranslate();
+    gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
+}
+
+void Menu::applySettings()
+{
+    if (!vsyncSupported) {
+        draft.vsync = false;
+    }
+    std::string error;
+    if (!callbackSet.applySettings(draft, error)) {
+        settingsNotice = error;
+        refreshSettingsInfo();
+        callbackSet.showMessage(error);
+        return;
+    }
+    appliedSettings = draft;
+    settingsNotice.clear();
+    retranslate();
+    gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
+}
+
+void Menu::changeLanguage(const std::string& code)
+{
+    if (draft.language == code) {
+        return;
+    }
+    std::string error;
+    if (!callbackSet.previewLanguage(code, error)) {
+        settingsNotice = error;
+        refreshSettingsInfo();
+        callbackSet.showMessage(error);
+        return;
+    }
+    draft.language = code;
+    settingsNotice.clear();
+    retranslate();
+}
+
+void Menu::changeVolume(int delta)
+{
+    draft.soundVolume = std::clamp(draft.soundVolume + delta, 0, 100);
+    settingsNotice.clear();
+    updateVolumeLabel();
+    refreshSettingsInfo();
+}
+
+void Menu::updateLanguageButtons()
+{
+    languageRu->setEnabled(draft.language != "ru");
+    languageEn->setEnabled(draft.language != "en");
+}
+
+void Menu::updateVolumeLabel()
+{
+    volumeValue->setText(std::to_string(draft.soundVolume) + "%");
+}
+
+void Menu::click()
+{
+    if (callbackSet.uiClick) {
+        callbackSet.uiClick();
+    }
+}
+}

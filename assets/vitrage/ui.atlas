@@ -1,0 +1,16 @@
+btn_wide_normal 0 0 320 64
+btn_small_normal 322 0 96 56
+btn_wide_hover 420 0 320 64
+btn_small_hover 742 0 96 56
+btn_wide_pressed 0 66 320 64
+btn_small_pressed 322 66 96 56
+btn_wide_disabled 420 66 320 64
+btn_small_disabled 742 66 96 56
+check_off_normal 840 66 24 24
+check_on_normal 866 66 24 24
+check_off_hover 892 66 24 24
+check_on_hover 918 66 24 24
+check_off_pressed 944 66 24 24
+check_on_pressed 970 66 24 24
+check_off_disabled 996 66 24 24
+check_on_disabled 0 132 24 24
