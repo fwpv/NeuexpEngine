@@ -88,7 +88,7 @@ private:
         if (!configure(frame, error)) {
             return false;
         }
-        for (const NE::Event& event : Platform::getInput().events()) {
+        for (const NE::Event& event : Platform::input().events()) {
             if (mode_ == Mode::Playing) {
                 if (scene_->handle(event)) {
                     continue;
@@ -126,7 +126,7 @@ private:
     bool onRender(const NE::FrameInfo& frame, Platform::Error& error) override
     {
         beginFrame(frame.window.width, frame.window.height, SceneBackground);
-        auto& renderer = getRenderer();
+        auto& renderer = this->renderer();
         NE::ResourceError failure;
         bool drawn = true;
         if (mode_ != Mode::Menu) {
@@ -221,7 +221,7 @@ private:
     {
         NE::ResourceError failure;
         NE::Texture texture;
-        if (!getRenderer().loadTexture(files, "gui/btns.png", texture, failure)) {
+        if (!renderer().loadTexture(files, "gui/btns.png", texture, failure)) {
             error = Platform::Error{ErrorTitle, failure.message, {}};
             return false;
         }
@@ -239,7 +239,7 @@ private:
     bool loadFont(const NE::ResourceFiles& files, Platform::Error& error)
     {
         NE::ResourceError failure;
-        if (!getRenderer().loadFont(files, "font/fnt14.fnt", resources_.font, failure)) {
+        if (!renderer().loadFont(files, "font/fnt14.fnt", resources_.font, failure)) {
             error = Platform::Error{ErrorTitle, failure.message, {}};
             return false;
         }
@@ -334,7 +334,7 @@ private:
         candidate.bestFlightTime = scene_->bestTime();
         Platform::WindowState window;
         Platform::Error stateError;
-        if (!Platform::getWindowState(window, stateError)) {
+        if (!Platform::windowState(window, stateError)) {
             error = stateError.message;
             return false;
         }

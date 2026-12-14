@@ -1,6 +1,7 @@
 #include "data_file.h"
 #include "detail/text_format.h"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <charconv>
@@ -63,6 +64,12 @@ void appendText(std::string& result, std::string_view text)
         }
     }
     result += '"';
+}
+
+StorageError invalidValueError(std::string_view section, std::string_view key)
+{
+    return {StorageErrorCode::InvalidFormat,
+        "Invalid value: " + std::string(section) + "." + std::string(key) + "."};
 }
 }
 
@@ -400,6 +407,79 @@ ValueStatus DataFile::readFlag(std::string_view section, std::string_view key, b
     }
     value = entry->flag;
     return ValueStatus::Ok;
+}
+
+bool DataFile::readNumber(std::string_view section, std::string_view key, double& value,
+    double minimum, double maximum, StorageError& error) const
+{
+    double number = value;
+    const ValueStatus status = readNumber(section, key, number);
+    if (status == ValueStatus::Missing) {
+        error = {};
+        return true;
+    }
+    if (status == ValueStatus::WrongType) {
+        error = invalidValueError(section, key);
+        return false;
+    }
+    value = std::clamp(number, minimum, maximum);
+    error = {};
+    return true;
+}
+
+bool DataFile::readInteger(std::string_view section, std::string_view key, int& value,
+    int minimum, int maximum, StorageError& error) const
+{
+    double number = static_cast<double>(value);
+    const ValueStatus status = readNumber(section, key, number);
+    if (status == ValueStatus::Missing) {
+        error = {};
+        return true;
+    }
+    if (status == ValueStatus::WrongType || std::floor(number) != number) {
+        error = invalidValueError(section, key);
+        return false;
+    }
+    value = static_cast<int>(std::clamp(number, static_cast<double>(minimum),
+        static_cast<double>(maximum)));
+    error = {};
+    return true;
+}
+
+bool DataFile::readText(std::string_view section, std::string_view key, std::string& value,
+    StorageError& error) const
+{
+    std::string text = value;
+    const ValueStatus status = readText(section, key, text);
+    if (status == ValueStatus::Missing) {
+        error = {};
+        return true;
+    }
+    if (status == ValueStatus::WrongType) {
+        error = invalidValueError(section, key);
+        return false;
+    }
+    value = std::move(text);
+    error = {};
+    return true;
+}
+
+bool DataFile::readFlag(std::string_view section, std::string_view key, bool& value,
+    StorageError& error) const
+{
+    bool flag = value;
+    const ValueStatus status = readFlag(section, key, flag);
+    if (status == ValueStatus::Missing) {
+        error = {};
+        return true;
+    }
+    if (status == ValueStatus::WrongType) {
+        error = invalidValueError(section, key);
+        return false;
+    }
+    value = flag;
+    error = {};
+    return true;
 }
 
 bool DataFile::setNumber(std::string_view section, std::string_view key, double value)

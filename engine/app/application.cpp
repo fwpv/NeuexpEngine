@@ -117,7 +117,7 @@ bool Application::runFrames(const ApplicationOptions& options, Platform::Error& 
         if (!Platform::isCloseRequested() && !Platform::processEvents(error)) {
             return false;
         }
-        if (!Platform::getWindowState(frame.window, error)) {
+        if (!Platform::windowState(frame.window, error)) {
             return false;
         }
         frame.realTime = secondsBetween(start, frameStart);
@@ -343,7 +343,7 @@ bool Application::onStart(Platform::Error&)
     return true;
 }
 
-Renderer2D& Application::getRenderer()
+Renderer2D& Application::renderer()
 {
     return graphics;
 }

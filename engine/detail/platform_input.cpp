@@ -10,33 +10,33 @@ namespace Platform
 {
 namespace
 {
-NeuexpEngine::InputState input;
+NeuexpEngine::InputState inputState;
 std::vector<NeuexpEngine::Event> pendingEvents;
 }
 
-const NeuexpEngine::InputState& getInput()
+const NeuexpEngine::InputState& input()
 {
-    return input;
+    return inputState;
 }
 
-const std::vector<NeuexpEngine::Event>& getEvents()
+const std::vector<NeuexpEngine::Event>& events()
 {
-    return input.events();
+    return inputState.events();
 }
 
 bool isKeyDown(Key key)
 {
-    return input.key(key).down;
+    return inputState.key(key).down;
 }
 
 bool isKeyPressed(Key key)
 {
-    return input.key(key).pressed;
+    return inputState.key(key).pressed;
 }
 
 bool isKeyReleased(Key key)
 {
-    return input.key(key).released;
+    return inputState.key(key).released;
 }
 
 namespace Detail
@@ -56,16 +56,16 @@ void queueEvent(NeuexpEngine::EventType type)
 
 void finishInputFrame()
 {
-    input.beginFrame();
+    inputState.beginFrame();
     for (auto& event : pendingEvents) {
-        input.handleEvent(std::move(event));
+        inputState.handleEvent(std::move(event));
     }
     pendingEvents.clear();
 }
 
 void resetInput()
 {
-    input = {};
+    inputState = {};
     pendingEvents.clear();
 }
 }

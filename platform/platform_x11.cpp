@@ -46,7 +46,7 @@ XIOErrorHandler previousIOErrorHandler = nullptr;
 bool handlersInstalled = false;
 bool initialized = false;
 bool closeRequested = false;
-WindowState windowState;
+WindowState currentWindowState;
 bool viewportNeedsUpdate = false;
 std::array<Key, 256> physicalKeys = {};
 XIM inputMethod = nullptr;
@@ -72,7 +72,7 @@ NeuexpEngine::Modifiers readModifiers(unsigned int state)
 
 bool changeFocus(bool focused, Error& error)
 {
-    if (windowState.focused == focused) {
+    if (currentWindowState.focused == focused) {
         return true;
     }
     if (focused) {
@@ -88,7 +88,7 @@ bool changeFocus(bool focused, Error& error)
         }
         lockedModifiers = state.locked_mods;
     }
-    windowState.focused = focused;
+    currentWindowState.focused = focused;
     if (inputContext) {
         if (focused) {
             XSetICFocus(inputContext);
@@ -190,7 +190,7 @@ void handleInput(XEvent& native, bool filtered)
     using NeuexpEngine::MouseButton;
     NeuexpEngine::Event event;
     if (native.type == KeyPress || native.type == KeyRelease) {
-        if (!windowState.focused) {
+        if (!currentWindowState.focused) {
             return;
         }
         event.type = native.type == KeyPress ? EventType::KeyPressed : EventType::KeyReleased;
@@ -254,7 +254,7 @@ void handleInput(XEvent& native, bool filtered)
             event.wheelY = button == 4 ? 1 : button == 5 ? -1 : 0;
             event.wheelX = button == 7 ? 1 : button == 6 ? -1 : 0;
         } else {
-            if (!windowState.focused) {
+            if (!currentWindowState.focused) {
                 return;
             }
             event.type = native.type == ButtonPress ? EventType::MousePressed : EventType::MouseReleased;
@@ -365,8 +365,8 @@ bool updateSystemScale(Error& error)
     if (!takeError("XGetTextProperty (RESOURCE_MANAGER)", error)) {
         return false;
     }
-    if (windowState.systemScale != scale) {
-        windowState.systemScale = scale;
+    if (currentWindowState.systemScale != scale) {
+        currentWindowState.systemScale = scale;
         NeuexpEngine::Event event;
         event.type = NeuexpEngine::EventType::WindowDpiChanged;
         event.systemScale = scale;
@@ -408,10 +408,10 @@ bool updateMinimizedState(Error& error)
         error = {"XGetWindowProperty (WM_STATE)", "Could not read the window state.", result};
         return false;
     }
-    if (windowState.minimized != minimized) {
+    if (currentWindowState.minimized != minimized) {
         Detail::queueEvent(minimized ? NeuexpEngine::EventType::WindowMinimized : NeuexpEngine::EventType::WindowRestored);
     }
-    windowState.minimized = minimized;
+    currentWindowState.minimized = minimized;
     if (minimized && !changeFocus(false, error)) {
         return false;
     }
@@ -432,7 +432,7 @@ bool readInitialWindowState(Error& error)
         error = {"XGetWindowAttributes", "Could not read the initial client dimensions.", std::nullopt};
         return false;
     }
-    windowState = {attributes.width, attributes.height,
+    currentWindowState = {attributes.width, attributes.height,
         focusedWindow == window && attributes.map_state == IsViewable, false};
     return updateMinimizedState(error);
 }
@@ -644,8 +644,8 @@ bool initializeX11(const WindowOptions& options, Error& error)
     if (!readInitialWindowState(error) || !updateSystemScale(error)) {
         return false;
     }
-    if (windowState.focused) {
-        windowState.focused = false;
+    if (currentWindowState.focused) {
+        currentWindowState.focused = false;
         if (!changeFocus(true, error)) {
             return false;
         }
@@ -680,13 +680,13 @@ bool initialize(const WindowOptions& options, Error& error)
     return rollback.committed;
 }
 
-bool getWindowState(WindowState& state, Error& error)
+bool windowState(WindowState& state, Error& error)
 {
     if (!initialized) {
-        error = {"getWindowState", "The platform is not initialized.", std::nullopt};
+        error = {"windowState", "The platform is not initialized.", std::nullopt};
         return false;
     }
-    state = windowState;
+    state = currentWindowState;
     return true;
 }
 
@@ -811,7 +811,7 @@ bool processX11Events(Error& error)
             const auto& keyboardEvent = reinterpret_cast<const XkbEvent&>(event);
             if (keyboardEvent.any.xkb_type == XkbStateNotify) {
                 lockedModifiers = keyboardEvent.state.locked_mods;
-                if (windowState.focused) {
+                if (currentWindowState.focused) {
                     NeuexpEngine::Event changed;
                     changed.type = NeuexpEngine::EventType::LockStateChanged;
                     changed.modifiers = readModifiers(0);
@@ -849,23 +849,23 @@ bool processX11Events(Error& error)
         }
         handleInput(event, filtered);
         if (event.type == ConfigureNotify) {
-            viewportNeedsUpdate = viewportNeedsUpdate || event.xconfigure.width != windowState.width
-                || event.xconfigure.height != windowState.height;
-            if (windowState.width != event.xconfigure.width || windowState.height != event.xconfigure.height) {
+            viewportNeedsUpdate = viewportNeedsUpdate || event.xconfigure.width != currentWindowState.width
+                || event.xconfigure.height != currentWindowState.height;
+            if (currentWindowState.width != event.xconfigure.width || currentWindowState.height != event.xconfigure.height) {
                 NeuexpEngine::Event resized;
                 resized.type = NeuexpEngine::EventType::WindowResized;
                 resized.width = event.xconfigure.width;
                 resized.height = event.xconfigure.height;
                 Detail::queueEvent(resized);
             }
-            windowState.width = event.xconfigure.width;
-            windowState.height = event.xconfigure.height;
+            currentWindowState.width = event.xconfigure.width;
+            currentWindowState.height = event.xconfigure.height;
         }
         if (event.type == FocusIn || event.type == FocusOut) {
             // Захват мыши/клавиатуры не означает смены фокуса самого окна.
             if (event.xfocus.mode != NotifyGrab && event.xfocus.mode != NotifyUngrab
                 && event.xfocus.detail != NotifyInferior) {
-                if (!changeFocus(event.type == FocusIn && !windowState.minimized, error)) {
+                if (!changeFocus(event.type == FocusIn && !currentWindowState.minimized, error)) {
                     return false;
                 }
             }
@@ -874,10 +874,10 @@ bool processX11Events(Error& error)
             return false;
         }
         if (event.type == MapNotify) {
-            if (windowState.minimized) {
+            if (currentWindowState.minimized) {
                 Detail::queueEvent(NeuexpEngine::EventType::WindowRestored);
             }
-            windowState.minimized = false;
+            currentWindowState.minimized = false;
         }
         if (event.type == PropertyNotify && event.xproperty.atom == stateMessage) {
             minimizedStateChanged = true;
@@ -887,7 +887,7 @@ bool processX11Events(Error& error)
                 return false;
             }
             Detail::queueEvent(NeuexpEngine::EventType::WindowDestroyed);
-            windowState = {};
+            currentWindowState = {};
             window = 0; // Не уничтожаем уже удалённое сервером окно второй раз.
             if (!closeRequested) {
                 Detail::queueEvent(NeuexpEngine::EventType::CloseRequested);
@@ -907,7 +907,7 @@ bool processX11Events(Error& error)
     }
     // Область вывода занимает клиентскую область; матрицы игрового мира не меняются.
     if (window && viewportNeedsUpdate) {
-        glViewport(0, 0, windowState.width, windowState.height);
+        glViewport(0, 0, currentWindowState.width, currentWindowState.height);
         viewportNeedsUpdate = false;
     }
     // Ошибка имеет приоритет над запросом закрытия, если они пришли в одной очереди.
@@ -937,7 +937,7 @@ bool present(Error& error)
     if (!takeError("before glXSwapBuffers", error)) {
         return false;
     }
-    if (windowState.minimized) {
+    if (currentWindowState.minimized) {
         return true;
     }
     // У GLX нет результата SwapBuffers; ошибки приходят обработчику X11 асинхронно.
@@ -1028,7 +1028,7 @@ bool shutdown(Error& result)
     stateMessage = None;
     initialized = false;
     closeRequested = false;
-    windowState = {};
+    currentWindowState = {};
     viewportNeedsUpdate = false;
     physicalKeys.fill(Key::Unknown);
     detectableRepeat = false;

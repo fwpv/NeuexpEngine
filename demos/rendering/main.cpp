@@ -179,7 +179,7 @@ private:
 
     bool onInput(const FrameInfo& frame, Platform::Error& error) override
     {
-        const auto& input = Platform::getInput();
+        const auto& input = Platform::input();
         handleToggles(input);
         handleTour(input);
         if (!restartRenderer(input, error)) {
@@ -428,7 +428,7 @@ private:
         return endFrame(error);
     }
 
-    Renderer2D& renderer = getRenderer();
+    Renderer2D& renderer = Application::renderer();
     Camera2 camera = {Vector2{}, 1, Size2{1000, 550}, ViewportMode::Expand};
     CameraView world;
     CameraView map;

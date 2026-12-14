@@ -243,6 +243,75 @@ void checkNumbers()
     require(finite.serialize() == before, "A rejected number changed the document.");
 }
 
+void checkValidatedReads()
+{
+    DataFile file;
+    require(file.setNumber("n", "integer", 5), "setNumber failed.");
+    require(file.setNumber("n", "fraction", 1.5), "setNumber failed.");
+    require(file.setNumber("n", "large", 100), "setNumber failed.");
+    require(file.setNumber("n", "negative", -100), "setNumber failed.");
+    require(file.setText("n", "text", "value"), "setText failed.");
+    require(file.setFlag("n", "flag", true), "setFlag failed.");
+    require(file.setText("n", "empty", ""), "setText failed.");
+
+    StorageError error{StorageErrorCode::Io, "stale"};
+    int integer = 7;
+    require(file.readInteger("n", "integer", integer, 0, 10, error) && integer == 5
+        && error.code == StorageErrorCode::None && error.message.empty(),
+        "A validated integer was not read or error was not cleared.");
+    integer = 3;
+    require(file.readInteger("n", "missing", integer, 0, 10, error) && integer == 3,
+        "A missing integer changed the default.");
+    require(file.readInteger("n", "large", integer, 0, 10, error) && integer == 10,
+        "A large integer was not clamped.");
+    require(file.readInteger("n", "negative", integer, 0, 10, error) && integer == 0,
+        "A negative integer was not clamped.");
+    integer = 4;
+    require(!file.readInteger("n", "fraction", integer, 0, 10, error) && integer == 4
+        && error.code == StorageErrorCode::InvalidFormat && !error.message.empty(),
+        "A fractional integer was accepted or changed the output.");
+    integer = 4;
+    require(!file.readInteger("n", "text", integer, 0, 10, error) && integer == 4,
+        "Text was accepted as an integer.");
+
+    double number = 0.25;
+    require(file.readNumber("n", "integer", number, 0.0, 10.0, error) && number == 5,
+        "A validated number was not read.");
+    number = 25;
+    require(file.readNumber("n", "large", number, 0.0, 10.0, error) && number == 10,
+        "A large number was not clamped.");
+    number = 0.5;
+    require(file.readNumber("n", "missing", number, 0.0, 1.0, error) && number == 0.5,
+        "A missing number changed the default.");
+    number = 0.5;
+    require(!file.readNumber("n", "text", number, 0.0, 1.0, error) && number == 0.5,
+        "Text was accepted as a number.");
+
+    bool flag = false;
+    require(file.readFlag("n", "flag", flag, error) && flag, "A validated flag was not read.");
+    flag = true;
+    require(file.readFlag("n", "missing", flag, error) && flag,
+        "A missing flag changed the default.");
+    flag = true;
+    require(!file.readFlag("n", "integer", flag, error) && flag,
+        "A number was accepted as a flag.");
+
+    std::string text = "old";
+    require(file.readText("n", "text", text, error) && text == "value",
+        "Validated text was not read.");
+    text = "old";
+    require(file.readText("n", "empty", text, error) && text.empty(),
+        "An empty validated text was rejected.");
+    text = "old";
+    require(file.readText("n", "missing", text, error) && text == "old",
+        "A missing text changed the default.");
+    text = "old";
+    require(!file.readText("n", "integer", text, error) && text == "old",
+        "A number was accepted as text.");
+    require(error.message.find("n.integer") != std::string::npos,
+        "The validated read error does not name the key.");
+}
+
 void checkInvalidDocuments()
 {
     expectInvalid("", StorageErrorCode::InvalidFormat, "empty document");
@@ -447,6 +516,7 @@ int main()
         checkUnknownEntriesPreserved();
         checkStringEscaping();
         checkNumbers();
+        checkValidatedReads();
         checkInvalidDocuments();
         checkSetters();
         checkFiles();

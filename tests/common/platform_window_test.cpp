@@ -40,7 +40,7 @@ Platform::WindowState readState()
     const bool result = PlatformTest::checkOperation(Platform::processEvents(error), error);
     require(result, "Event processing failed.");
     Platform::WindowState state;
-    const bool success = PlatformTest::checkOperation(Platform::getWindowState(state, error), error);
+    const bool success = PlatformTest::checkOperation(Platform::windowState(state, error), error);
     require(success, "Could not read the window state.");
     return state;
 }
@@ -315,7 +315,7 @@ void shutdown()
     require(failure.operation.empty(), "Shutdown failed.");
     Platform::WindowState state;
     Platform::Error error;
-    require(!Platform::getWindowState(state, error), "State query after shutdown must fail.");
+    require(!Platform::windowState(state, error), "State query after shutdown must fail.");
     require(!Platform::isCloseRequested(), "Shutdown must reset the close request.");
 }
 
@@ -463,7 +463,7 @@ int runMinimizeOrKeyboard(const std::string& title, bool keyboard)
 #ifndef _WIN32
         Platform::Error error;
         Platform::WindowState pending;
-        require(PlatformTest::checkOperation(Platform::getWindowState(pending, error), error) && !pending.minimized,
+        require(PlatformTest::checkOperation(Platform::windowState(pending, error), error) && !pending.minimized,
             "Reading the snapshot must not consume minimization events.");
 #endif
         waitFor([](const auto& state) { return state.minimized && !state.focused; },
@@ -479,7 +479,7 @@ int runMinimizeOrKeyboard(const std::string& title, bool keyboard)
             "A minimized window must not exchange graphics buffers.");
         native.restore();
 #ifndef _WIN32
-        require(PlatformTest::checkOperation(Platform::getWindowState(pending, error), error) && pending.minimized,
+        require(PlatformTest::checkOperation(Platform::windowState(pending, error), error) && pending.minimized,
             "Reading the snapshot must not consume restoration events.");
 #endif
         waitFor([](const auto& state) { return !state.minimized && state.width == 400 && state.height == 300; },
@@ -518,7 +518,7 @@ void runWindow(Platform::WindowOptions options, const std::string& title, bool e
     native.checkTitle("");
     require(PlatformTest::checkOperation(Platform::setWindowTitle(title, error), error), "Could not restore title.");
     Platform::WindowState initialState;
-    require(PlatformTest::checkOperation(Platform::getWindowState(initialState, error), error)
+    require(PlatformTest::checkOperation(Platform::windowState(initialState, error), error)
         && initialState.width == options.width && initialState.height == options.height
         && !Platform::isCloseRequested(),
         "Window state must be readable before event processing without a close request.");
@@ -535,7 +535,7 @@ void runWindow(Platform::WindowOptions options, const std::string& title, bool e
     native.resize();
 #ifndef _WIN32
     Platform::WindowState pendingResize;
-    require(PlatformTest::checkOperation(Platform::getWindowState(pendingResize, error), error)
+    require(PlatformTest::checkOperation(Platform::windowState(pendingResize, error), error)
         && pendingResize.width == options.width && pendingResize.height == options.height,
         "Reading the snapshot must not consume queued resize events.");
 #endif
@@ -546,7 +546,7 @@ void runWindow(Platform::WindowOptions options, const std::string& title, bool e
     native.focus(false);
 #ifndef _WIN32
     Platform::WindowState pendingFocus;
-    require(PlatformTest::checkOperation(Platform::getWindowState(pendingFocus, error), error) && pendingFocus.focused,
+    require(PlatformTest::checkOperation(Platform::windowState(pendingFocus, error), error) && pendingFocus.focused,
         "Reading the snapshot must not consume queued focus events.");
 #endif
     waitFor([](const auto& state) { return !state.focused; }, "Focus loss was not detected.");
@@ -556,20 +556,20 @@ void runWindow(Platform::WindowOptions options, const std::string& title, bool e
 #ifndef _WIN32
         // Пока DestroyNotify не обработано, чтение возвращает прежний снимок без запросов к удалённому окну.
         Platform::WindowState unchanged;
-        require(PlatformTest::checkOperation(Platform::getWindowState(unchanged, error), error)
+        require(PlatformTest::checkOperation(Platform::windowState(unchanged, error), error)
             && unchanged.width == 400 && unchanged.height == 300 && !Platform::isCloseRequested(),
             "Reading the snapshot must not query or detect native destruction.");
 
         require(!Platform::setWindowTitle("destroyed window", error)
             && error.nativeCode == BadWindow && !error.message.empty(),
             "A native title error must be reported by setWindowTitle.");
-        require(PlatformTest::checkOperation(Platform::getWindowState(unchanged, error), error) && unchanged.width == 400,
+        require(PlatformTest::checkOperation(Platform::windowState(unchanged, error), error) && unchanged.width == 400,
             "A native title error must not affect reading the snapshot.");
 #endif
     } else {
         native.close();
         Platform::WindowState pendingCloseState;
-        require(PlatformTest::checkOperation(Platform::getWindowState(pendingCloseState, error), error) && !Platform::isCloseRequested(),
+        require(PlatformTest::checkOperation(Platform::windowState(pendingCloseState, error), error) && !Platform::isCloseRequested(),
             "Reading native window state must not process the pending close event.");
     }
     waitFor([](const auto&) { return Platform::isCloseRequested(); }, "Close request was not detected.");

@@ -1,0 +1,255 @@
+neuexp-lang 1
+
+# VITRAGE: строки интерфейса. Полное имя ключа = секция.ключ.
+
+[menu]
+heading
+    ru = "ГЛАВНОЕ МЕНЮ"
+    en = "MAIN MENU"
+play
+    ru = "ИГРАТЬ"
+    en = "PLAY"
+levels
+    ru = "ВЫБОР УРОВНЯ"
+    en = "LEVEL SELECT"
+settings
+    ru = "НАСТРОЙКИ"
+    en = "SETTINGS"
+exit
+    ru = "ВЫХОД"
+    en = "EXIT"
+progress
+    ru = "ПРОГРЕСС"
+    en = "PROGRESS"
+saveUnavailable
+    ru = "СОХРАНЕНИЕ НЕДОСТУПНО"
+    en = "SAVING UNAVAILABLE"
+kicker
+    ru = "АРКАДА ОСКОЛКОВ СВЕТА"
+    en = "AN ARCADE OF SHARDS AND LIGHT"
+tagline
+    ru = "ОСКОЛКИ СВЕТА"
+    en = "SHARDS OF LIGHT"
+description
+    ru = "Ловите свет, разбивайте кристаллы и не дайте тьме поглотить горизонт."
+    en = "Catch the light, shatter the crystals and keep the dark from swallowing the horizon."
+
+[levels]
+title
+    ru = "ВЫБОР УРОВНЯ"
+    en = "SELECT LEVEL"
+back
+    ru = "НАЗАД"
+    en = "BACK"
+best
+    ru = "РЕКОРД"
+    en = "BEST"
+locked
+    ru = "ЗАКРЫТО"
+    en = "LOCKED"
+lockHint
+    ru = "ОТКРОЙТЕ УРОВЕНЬ"
+    en = "UNLOCK LEVEL"
+
+[language]
+ru
+    ru = "РУССКИЙ"
+    en = "RUSSIAN"
+en
+    ru = "АНГЛИЙСКИЙ"
+    en = "ENGLISH"
+
+[settings]
+title
+    ru = "НАСТРОЙКИ"
+    en = "SETTINGS"
+language
+    ru = "ЯЗЫК"
+    en = "LANGUAGE"
+sound
+    ru = "ГРОМКОСТЬ ЗВУКА"
+    en = "SOUND VOLUME"
+vsync
+    ru = "ВЕРТИКАЛЬНАЯ СИНХРОНИЗАЦИЯ"
+    en = "VERTICAL SYNC"
+shake
+    ru = "ТРЯСКА ЭКРАНА"
+    en = "SCREEN SHAKE"
+save
+    ru = "СОХРАНИТЬ"
+    en = "SAVE"
+back
+    ru = "НАЗАД"
+    en = "BACK"
+controlsHint
+    ru = "МЫШЬ ИЛИ A / D — ПЛАТФОРМА. ЛКМ, ПРОБЕЛ ИЛИ ENTER — ЗАПУСК."
+    en = "MOUSE OR A / D MOVES THE PADDLE. LEFT CLICK, SPACE OR ENTER LAUNCHES."
+vsyncUnavailable
+    ru = "VSYNC НЕДОСТУПНО"
+    en = "VSYNC IS UNAVAILABLE"
+
+[pause]
+title
+    ru = "ПАУЗА"
+    en = "PAUSED"
+resume
+    ru = "ПРОДОЛЖИТЬ"
+    en = "RESUME"
+restart
+    ru = "ЗАНОВО"
+    en = "RESTART LEVEL"
+settings
+    ru = "НАСТРОЙКИ"
+    en = "SETTINGS"
+mainMenu
+    ru = "В ГЛАВНОЕ МЕНЮ"
+    en = "MAIN MENU"
+
+[result]
+levelScore
+    ru = "СЧЁТ ЗА УРОВЕНЬ"
+    en = "LEVEL SCORE"
+bonus
+    ru = "БОНУС"
+    en = "CLEAR BONUS"
+best
+    ru = "ЛУЧШИЙ РЕЗУЛЬТАТ"
+    en = "BEST SCORE"
+newRecord
+    ru = "НОВЫЙ РЕКОРД!"
+    en = "NEW RECORD!"
+cleared
+    ru = "УРОВЕНЬ ПРОЙДЕН"
+    en = "LEVEL CLEARED"
+victory
+    ru = "ГОРИЗОНТ ДОСТИГНУТ"
+    en = "HORIZON REACHED"
+lost
+    ru = "ПОРАЖЕНИЕ"
+    en = "DEFEAT"
+retry
+    ru = "ПОВТОРИТЬ"
+    en = "RETRY"
+toMain
+    ru = "В ГЛАВНОЕ МЕНЮ"
+    en = "MAIN MENU"
+next
+    ru = "СЛЕДУЮЩИЙ УРОВЕНЬ"
+    en = "NEXT LEVEL"
+
+[hud]
+level
+    ru = "УРОВЕНЬ"
+    en = "LEVEL"
+score
+    ru = "СЧЁТ"
+    en = "SCORE"
+combo
+    ru = "КОМБО"
+    en = "COMBO"
+lives
+    ru = "ЖИЗНИ"
+    en = "LIVES"
+footer
+    ru = "ОСКОЛКИ СВЕТА"
+    en = "SHARDS OF LIGHT"
+effects
+    ru = "ЭФФЕКТЫ"
+    en = "EFFECTS"
+seconds
+    ru = "с"
+    en = "s"
+progress
+    ru = "ПРОГРЕСС"
+    en = "PROGRESS"
+blocks
+    ru = "БЛОКИ"
+    en = "BLOCKS"
+best
+    ru = "ЛУЧШИЙ"
+    en = "BEST"
+controls
+    ru = "УПРАВЛЕНИЕ"
+    en = "CONTROLS"
+controlsMove
+    ru = "МЫШЬ / A D"
+    en = "MOUSE / A D"
+controlsLaunch
+    ru = "ЛКМ / ПРОБЕЛ"
+    en = "CLICK / SPACE"
+controlsPause
+    ru = "ESC — ПАУЗА"
+    en = "ESC — PAUSE"
+launchHint
+    ru = "ЛКМ ИЛИ ПРОБЕЛ — ЗАПУСК"
+    en = "LEFT CLICK OR SPACE TO LAUNCH"
+
+[powerup]
+wide
+    ru = "ШИРЕ"
+    en = "WIDE"
+laser
+    ru = "ЛАЗЕР"
+    en = "LASER"
+multiball
+    ru = "МУЛЬТИШАР"
+    en = "MULTIBALL"
+slow
+    ru = "ЗАМЕДЛЕНИЕ"
+    en = "SLOW"
+shield
+    ru = "ЩИТ"
+    en = "SHIELD"
+life
+    ru = "ЖИЗНЬ"
+    en = "LIFE"
+
+[level1]
+name
+    ru = "ПЕРВЫЙ ЛУЧ"
+    en = "FIRST LIGHT"
+
+[level2]
+name
+    ru = "ШАХМАТНЫЙ РИТМ"
+    en = "CHECKER RHYTHM"
+
+[level3]
+name
+    ru = "КРИСТАЛЬНЫЙ ЗАЛ"
+    en = "CRYSTAL HALL"
+
+[level4]
+name
+    ru = "КУЛАК ГРОМА"
+    en = "THUNDER FIST"
+
+[level5]
+name
+    ru = "ДАР ЗВЁЗД"
+    en = "GIFT OF STARS"
+
+[level6]
+name
+    ru = "РЕШЕТО"
+    en = "THE SIEVE"
+
+[level7]
+name
+    ru = "ТРОЙНОЕ ЯДРО"
+    en = "TRIPLE CORE"
+
+[level8]
+name
+    ru = "ЛАБИРИНТ"
+    en = "LABYRINTH"
+
+[level9]
+name
+    ru = "СВЕРХНОВАЯ"
+    en = "SUPERNOVA"
+
+[level10]
+name
+    ru = "ГОРИЗОНТ"
+    en = "THE HORIZON"

@@ -132,13 +132,13 @@ Platform::WindowState process()
     Platform::Error error;
     require(PlatformTest::checkOperation(Platform::processEvents(error), error), "Event processing failed.");
     Platform::WindowState state;
-    require(Platform::getWindowState(state, error), "Could not read window state.");
+    require(Platform::windowState(state, error), "Could not read window state.");
     return state;
 }
 
 void checkDpiEvent(float scale, bool expected = true)
 {
-    const auto& events = Platform::getEvents();
+    const auto& events = Platform::events();
     const auto count = std::count_if(events.begin(), events.end(), [](const NeuexpEngine::Event& event) {
         return event.type == NeuexpEngine::EventType::WindowDpiChanged;
     });
@@ -200,7 +200,7 @@ void run()
     Platform::WindowState cached;
     Platform::Error error;
     resources = "Xft.dpi: 192\n";
-    require(Platform::getWindowState(cached, error) && nearlyEqual(cached.systemScale, 1.5F)
+    require(Platform::windowState(cached, error) && nearlyEqual(cached.systemScale, 1.5F)
         && resourceReads == reads, "Window snapshot queried DPI or changed without an event.");
 #endif
 
@@ -256,7 +256,7 @@ void run()
     moveMouse();
     process();
     require(canvas.createView({ 0, 0, state.width, state.height }, ui, uiError), "Resized UI failed.");
-    const auto& events = Platform::getEvents();
+    const auto& events = Platform::events();
     const auto mouse = std::find_if(events.begin(), events.end(), [](const Event& event) {
         return event.type == EventType::MouseMoved && event.x == 125 && event.y == 75;
     });
@@ -275,7 +275,7 @@ void run()
     failResourceRead = true;
     notifyDpi();
     require(!Platform::processEvents(error) && error.operation == "XGetTextProperty (RESOURCE_MANAGER)", "Native DPI read failure was ignored.");
-    require(Platform::getWindowState(cached, error) && nearlyEqual(cached.systemScale, 1), "DPI read failure changed snapshot.");
+    require(Platform::windowState(cached, error) && nearlyEqual(cached.systemScale, 1), "DPI read failure changed snapshot.");
     failResourceRead = false;
     requestDpi(1.5F);
     require(nearlyEqual(process().systemScale, 1.5F), "DPI failed to recover.");

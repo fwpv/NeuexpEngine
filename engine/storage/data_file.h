@@ -44,6 +44,18 @@ public:
     ValueStatus readNumber(std::string_view section, std::string_view key, double& value) const;
     ValueStatus readText(std::string_view section, std::string_view key, std::string& value) const;
     ValueStatus readFlag(std::string_view section, std::string_view key, bool& value) const;
+    // Читает значение, если ключ присутствует; отсутствие ключа оставляет value и возвращает true.
+    // При ошибке типа или недопустимом значении возвращает false, заполняет error и не меняет value.
+    // Числа вне диапазона ограничиваются; minimum <= maximum, границы конечны. При успехе error очищается.
+    bool readNumber(std::string_view section, std::string_view key, double& value,
+        double minimum, double maximum, StorageError& error) const;
+    // Целое число: дробное значение отклоняется, значение вне диапазона ограничивается.
+    bool readInteger(std::string_view section, std::string_view key, int& value,
+        int minimum, int maximum, StorageError& error) const;
+    bool readText(std::string_view section, std::string_view key, std::string& value,
+        StorageError& error) const;
+    bool readFlag(std::string_view section, std::string_view key, bool& value,
+        StorageError& error) const;
 
     // false — недопустимое имя секции или ключа, а для setNumber ещё и не конечное
     // значение; документ при этом не меняется.

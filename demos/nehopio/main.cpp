@@ -46,7 +46,7 @@ private:
         }
         NeuexpEngine::ResourceFiles files;
         NeuexpEngine::ResourceError failure;
-        if (!files.initialize(failure) || !assets.load(getRenderer(), files, failure)
+        if (!files.initialize(failure) || !assets.load(renderer(), files, failure)
             || !game.load(assets, files, failure)) {
             error = Platform::Error{WindowTitle, failure.message, std::optional<int>{}};
             return false;
@@ -63,7 +63,7 @@ private:
         // Одноразовые действия читаются из снимка ввода: флаг pressed действует один кадр
         // и не зависит от того, сколько шагов симуляции успело начаться в этом кадре.
         // Обработка находится здесь, потому что обновление на паузе не вызывается.
-        const auto& input = Platform::getInput();
+        const auto& input = Platform::input();
         if (input.key(NeuexpEngine::Key::Escape).pressed) {
             requestExit();
         }
@@ -91,7 +91,7 @@ private:
 
     bool onUpdate(const NeuexpEngine::FrameInfo& frame, Platform::Error& error) override
     {
-        const auto& input = Platform::getInput();
+        const auto& input = Platform::input();
         Nehopio::Controls controls;
         controls.left = input.key(NeuexpEngine::Key::ArrowLeft).down || input.key(NeuexpEngine::Key::A).down;
         controls.right = input.key(NeuexpEngine::Key::ArrowRight).down || input.key(NeuexpEngine::Key::D).down;
@@ -133,7 +133,7 @@ private:
     {
         beginFrame(frame.window.width, frame.window.height, NeuexpEngine::Color{0.33F, 0.62F, 0.93F});
         NeuexpEngine::ResourceError failure;
-        if (!game.draw(getRenderer(), assets, frame.paused, failure)) {
+        if (!game.draw(renderer(), assets, frame.paused, failure)) {
             error = Platform::Error{WindowTitle, failure.message, std::optional<int>{}};
             return false;
         }

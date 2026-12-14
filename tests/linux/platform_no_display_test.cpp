@@ -21,7 +21,7 @@ int main()
     }
     Platform::WindowState state;
     Platform::Error error;
-    if (Platform::getWindowState(state, error) || Platform::isCloseRequested()) {
+    if (Platform::windowState(state, error) || Platform::isCloseRequested()) {
         std::cerr << "Failed initialization must leave no usable platform state.\n";
         return 1;
     }

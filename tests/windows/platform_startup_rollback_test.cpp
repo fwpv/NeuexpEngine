@@ -86,7 +86,7 @@ int main()
         if (started || pixelCase != PixelCase::None || failure.operation.empty()
             || failure.operation != operation || failure.message.empty()
             || !failedWindow || IsWindow(failedWindow)
-            || Platform::getWindowState(state, error) || wglGetCurrentContext()) {
+            || Platform::windowState(state, error) || wglGetCurrentContext()) {
             std::cerr << "Invalid pixel format must fail and release the window.\n";
             PlatformTest::reportError(failure);
             Platform::shutdown(failure);
@@ -142,7 +142,7 @@ int main()
         Platform::Error error;
         if (rejectActivation || detachCount != 0
             || !failedWindow || IsWindow(failedWindow)
-            || Platform::getWindowState(state, error) || Platform::isCloseRequested()
+            || Platform::windowState(state, error) || Platform::isCloseRequested()
             || wglGetCurrentContext() != nullptr || wglGetCurrentDC() != nullptr) {
             std::cerr << "Failed initialization must destroy its window and leave no usable platform state.\n";
             PlatformTest::reportError(failure);
@@ -151,7 +151,7 @@ int main()
         }
         // Повторный запуск без shutdown после отказа инициализации.
         const bool restarted = Platform::initialize(options, failure);
-        const bool stateRead = restarted && Platform::getWindowState(state, error);
+        const bool stateRead = restarted && Platform::windowState(state, error);
         if (restarted && !stateRead) {
             Platform::reportError(error, false);
         }
