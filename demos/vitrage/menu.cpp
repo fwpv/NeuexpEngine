@@ -1,4 +1,4 @@
-﻿#include "menu.h"
+#include "menu.h"
 
 #include "level.h"
 #include "widgets.h"
@@ -78,11 +78,9 @@ void Menu::build()
     buildPauseScreen();
     buildResultScreen();
     styleAll();
-    refreshMainText();
-    refreshLevelButtons();
-    refreshPauseText();
-    refreshResultText();
-    refreshSettingsInfo();
+    // Без этого настройки при первом открытии оставались с пустыми подписями:
+    // их текст заполняется только в retranslate().
+    retranslate();
     gui.setScreen(mainScreen);
 }
 
@@ -103,7 +101,7 @@ void Menu::styleAll()
         style.font = font;
         style.foreground = color;
         style.textAlignment = alignment;
-        style.textFilter = NE::TextureFilter::Linear;
+        style.textFilter = NE::TextureFilter::Nearest;
         style.padding = 4;
         style.images = {};
         style.checkedImages = {};
@@ -119,7 +117,7 @@ void Menu::styleAll()
             style.images[index] = images[index];
         }
         style.textAlignment = NE::TextAlignment::Center;
-        style.textFilter = NE::TextureFilter::Linear;
+        style.textFilter = NE::TextureFilter::Nearest;
         style.padding = 8;
     };
     auto checkbox = [this](const std::shared_ptr<UI::Checkbox>& element) {
@@ -133,7 +131,7 @@ void Menu::styleAll()
             style.checkedImages[index] = assetStore.skin.checkOn[index];
         }
         style.textAlignment = NE::TextAlignment::Left;
-        style.textFilter = NE::TextureFilter::Linear;
+        style.textFilter = NE::TextureFilter::Nearest;
         style.padding = 6;
     };
 

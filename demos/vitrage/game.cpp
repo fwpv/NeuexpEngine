@@ -92,7 +92,9 @@ bool drawText(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_
     draw.color = color;
     draw.layer = layer;
     draw.order = order;
-    renderer.drawText(layout, position, draw, NE::TextureFilter::Linear);
+    // Растровые шрифты при дробном масштабе UI должны оставаться чёткими:
+    // линейная фильтрация размывает глифы, поэтому используем ближайший пиксель.
+    renderer.drawText(layout, position, draw, NE::TextureFilter::Nearest);
     return true;
 }
 
@@ -758,8 +760,10 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
         } else {
             remainingText = "—";
         }
-        if (!drawText(renderer, assets.bodyFont, remainingText, at(1238, rowY - 2), 0.80F,
-                active ? tint : NE::Color{0.52F, 0.64F, 0.78F, 0.5F}, NE::TextAlignment::Right, 0, 2, 0, error)) {
+        // Ширина нужна для выравнивания: при width = 0 TextLayout не сдвигает строку.
+        if (!drawText(renderer, assets.bodyFont, remainingText, at(1108, rowY - 2), 0.80F,
+                active ? tint : NE::Color{0.52F, 0.64F, 0.78F, 0.5F}, NE::TextAlignment::Right,
+                130, 2, 0, error)) {
             return false;
         }
         NE::DrawOptions bar;
@@ -828,7 +832,8 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
         edge.layer = 1;
         renderer.drawRectangle(NE::Rect{originX + 448, originY + 566, 384, 1}, edge);
         if (!drawText(renderer, assets.bodyFont, localization.text("hud.launchHint"),
-                at(640, 573), 0.94F, NE::Color{0.66F, 0.95F, 1.0F, pulse}, NE::TextAlignment::Center, 0, 3, 0, error)) {
+                at(448, 573), 0.94F, NE::Color{0.66F, 0.95F, 1.0F, pulse}, NE::TextAlignment::Center,
+                384, 3, 0, error)) {
             return false;
         }
     }
