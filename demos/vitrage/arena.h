@@ -32,6 +32,7 @@ public:
     void setPointerTarget(float worldX, bool active);
     void setKeyboardAxis(float axis);
     void requestLaunch();
+    void setTextureFilter(NeuexpEngine::TextureFilter filter);
 
     // Мир уже переключён на камеру поля.
     void draw(NeuexpEngine::Renderer2D& renderer) const;

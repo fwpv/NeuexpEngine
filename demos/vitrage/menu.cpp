@@ -87,6 +87,15 @@ void Menu::stylePanel(UI::Container& panel) const
     style.accent = Theme::Vermilion;
 }
 
+void Menu::applyTextFilter()
+{
+    const NE::TextureFilter filter = appliedSettings.textureFiltering
+        ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
+    for (const std::shared_ptr<UI::Element>& element : textElements) {
+        element->style().textFilter = filter;
+    }
+}
+
 void Menu::styleAll()
 {
     textElements.clear();
@@ -96,7 +105,6 @@ void Menu::styleAll()
         style.font = font;
         style.foreground = color;
         style.textAlignment = alignment;
-        style.textFilter = NE::TextureFilter::Nearest;
         style.padding = padding;
         style.images = {};
         style.checkedImages = {};
@@ -158,6 +166,7 @@ void Menu::styleAll()
     button(settingsBackButton);
     checkbox(vsyncCheck);
     checkbox(shakeCheck);
+    checkbox(textureCheck);
     label(settingsInfo, assetStore.smallFont, TextSoft);
 
     label(pauseTitle, assetStore.titleFont, TextMain);
@@ -172,6 +181,7 @@ void Menu::styleAll()
     label(resultStats, assetStore.smallFont, TextSoft);
     button(resultPrimary);
     button(resultSecondary);
+    applyTextFilter();
 }
 
 void Menu::buildMainScreen()
@@ -237,7 +247,7 @@ void Menu::buildSettingsScreen()
 {
     std::shared_ptr<UI::Container> frame;
     settingsScreen = makeScreen(frames, frame);
-    settingsPanel = makePanel(frame, NE::Size2{740, 500}, NE::Vector2{270, 110}, 24, 8);
+    settingsPanel = makePanel(frame, NE::Size2{740, 540}, NE::Vector2{270, 90}, 24, 8);
 
     settingsTitle = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{660, 50}));
 
@@ -256,6 +266,7 @@ void Menu::buildSettingsScreen()
 
     vsyncCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
     shakeCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
+    textureCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
 
     auto actionRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{480, 46}));
     actionRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
@@ -284,6 +295,9 @@ void Menu::buildSettingsScreen()
     }));
     subscriptions.push_back(shakeCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft.screenShake = event.checked;
+    }));
+    subscriptions.push_back(textureCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
+        draft.textureFiltering = event.checked;
     }));
     subscriptions.push_back(saveSettingsButton->subscribe(UI::EventType::Click, [this] {
         click();
@@ -423,6 +437,7 @@ void Menu::setProfileWritable(bool writable)
 void Menu::setAppliedSettings(const Settings& settings)
 {
     appliedSettings = settings;
+    applyTextFilter();
 }
 
 void Menu::showMain()
@@ -474,6 +489,7 @@ void Menu::retranslate()
     soundLabel->setText(localizationRef.text("settings.sound"));
     vsyncCheck->setText(localizationRef.text("settings.vsync"));
     shakeCheck->setText(localizationRef.text("settings.shake"));
+    textureCheck->setText(localizationRef.text("settings.textureFilter"));
     saveSettingsButton->setText(localizationRef.text("settings.save"));
     settingsBackButton->setText(localizationRef.text("settings.back"));
     updateVolumeLabel();
@@ -597,6 +613,7 @@ void Menu::openSettings()
     settingsNotice.clear();
     vsyncCheck->setChecked(draft.vsync);
     shakeCheck->setChecked(draft.screenShake);
+    textureCheck->setChecked(draft.textureFiltering);
     vsyncCheck->setEnabled(vsyncSupported);
     updateVolumeLabel();
     updateLanguageButtons();
@@ -630,6 +647,7 @@ void Menu::applySettings()
     }
     appliedSettings = draft;
     settingsNotice.clear();
+    applyTextFilter();
     retranslate();
     gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
 }

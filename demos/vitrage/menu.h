@@ -88,6 +88,7 @@ private:
     void buildResultScreen();
     void styleAll();
     void stylePanel(NeuexpEngine::Gui::Container& panel) const;
+    void applyTextFilter();
     void openSettings();
     void cancelSettings();
     void applySettings();
@@ -143,6 +144,7 @@ private:
     std::shared_ptr<NeuexpEngine::Gui::Button> volumePlus;
     std::shared_ptr<NeuexpEngine::Gui::Checkbox> vsyncCheck;
     std::shared_ptr<NeuexpEngine::Gui::Checkbox> shakeCheck;
+    std::shared_ptr<NeuexpEngine::Gui::Checkbox> textureCheck;
     std::shared_ptr<NeuexpEngine::Gui::Button> saveSettingsButton;
     std::shared_ptr<NeuexpEngine::Gui::Button> settingsBackButton;
     std::shared_ptr<NeuexpEngine::Gui::Label> settingsInfo;

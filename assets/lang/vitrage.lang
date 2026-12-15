@@ -75,6 +75,9 @@ vsync
 shake
     ru = "ТРЯСКА ЭКРАНА"
     en = "SCREEN SHAKE"
+textureFilter
+    ru = "ФИЛЬТРАЦИЯ ТЕКСТУР"
+    en = "TEXTURE FILTERING"
 save
     ru = "СОХРАНИТЬ"
     en = "SAVE"

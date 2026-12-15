@@ -30,9 +30,10 @@ constexpr float HudPanelHeight = 600;
 constexpr std::array<UpgradeKind, 4> TimedUpgrades{
     UpgradeKind::Wide, UpgradeKind::Laser, UpgradeKind::Slow, UpgradeKind::Shield};
 
-bool drawText(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_view text,
+bool drawTextFiltered(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_view text,
     NE::Vector2 position, float scale, NE::Color color, NE::TextAlignment alignment,
-    float wrapWidth, int layer, float order, NE::ResourceError& error, float lineSpacing = 0)
+    float wrapWidth, int layer, float order, NE::ResourceError& error, NE::TextureFilter filter,
+    float lineSpacing = 0)
 {
     NE::TextLayoutOptions options;
     options.width = wrapWidth;
@@ -47,7 +48,7 @@ bool drawText(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_
     draw.color = color;
     draw.layer = layer;
     draw.order = order;
-    renderer.drawText(layout, position, draw, NE::TextureFilter::Nearest);
+    renderer.drawText(layout, position, draw, filter);
     return true;
 }
 
@@ -137,6 +138,7 @@ bool Game::onStart(Platform::Error& error)
         vsyncAvailable = false;
     }
 
+    applyTextureFiltering(profile.settings.textureFiltering);
     arena = std::make_unique<Arena>(assets);
     menu = std::make_unique<Menu>(assets, localization, profile.settings, vsyncAvailable,
         profileWritable, makeCallbacks());
@@ -295,8 +297,25 @@ bool Game::applySettings(const Settings& settings, std::string& error)
     }
     profile = std::move(candidate);
     audio.setVolume(profile.settings.soundVolume);
+    applyTextureFiltering(profile.settings.textureFiltering);
     menu->setAppliedSettings(profile.settings);
     return true;
+}
+
+void Game::applyTextureFiltering(bool enabled)
+{
+    const NE::TextureFilter filter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
+    for (BlockVisual& block : assets.blocks) {
+        for (NE::Sprite& frame : block.frames) {
+            frame.filter = filter;
+        }
+    }
+    for (NE::Animation& upgrade : assets.upgrades) {
+        upgrade.filter = filter;
+    }
+    if (arena) {
+        arena->setTextureFilter(filter);
+    }
 }
 
 bool Game::previewLanguage(const std::string& code, std::string& error)
@@ -545,6 +564,16 @@ void Game::finishLevelLost()
     mode = Mode::GameOver;
     setPaused(true);
     audio.play(SoundId::LevelFail);
+}
+
+bool Game::drawText(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_view text,
+    NE::Vector2 position, float scale, NE::Color color, NE::TextAlignment alignment,
+    float wrapWidth, int layer, float order, NE::ResourceError& error, float lineSpacing)
+{
+    const NE::TextureFilter filter = profile.settings.textureFiltering
+        ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
+    return drawTextFiltered(renderer, font, text, position, scale, color, alignment, wrapWidth, layer, order,
+        error, filter, lineSpacing);
 }
 
 bool Game::drawMenuWorld(NE::Renderer2D& renderer, NE::ResourceError& error)

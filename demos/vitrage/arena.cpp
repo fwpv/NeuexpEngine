@@ -114,6 +114,13 @@ public:
         return hitPoints <= 0;
     }
 
+    void setFilter(NE::TextureFilter filter)
+    {
+        for (NE::Sprite& frame : frames) {
+            frame.filter = filter;
+        }
+    }
+
     void update(float deltaTime) override
     {
         flash = std::max(0.0F, flash - deltaTime * 7.0F);
@@ -274,6 +281,11 @@ public:
         return pickupKind;
     }
 
+    void setFilter(NE::TextureFilter filter)
+    {
+        animation.filter = filter;
+    }
+
     void update(float deltaTime) override
     {
         age += deltaTime;
@@ -361,6 +373,7 @@ struct Arena::Impl
 
     void start(const LevelData& data, int startLives, int startScore, std::uint32_t seed);
     void update(float deltaTime);
+    void setTextureFilter(NE::TextureFilter filter);
 
     void updateTimers(float deltaTime);
     void updatePaddle(float deltaTime);
@@ -538,6 +551,20 @@ void Arena::Impl::start(const LevelData& data, int startLives, int startScore, s
     paddle = paddleObject.get();
     paddleId = scene.add(std::move(paddleObject));
     respawnBall();
+}
+
+void Arena::Impl::setTextureFilter(NE::TextureFilter filter)
+{
+    for (BlockObject* block : blocks) {
+        if (block != nullptr) {
+            block->setFilter(filter);
+        }
+    }
+    for (NE::GameObject* object : scene.findByGroup("upgrade")) {
+        if (auto* upgrade = dynamic_cast<UpgradeObject*>(object)) {
+            upgrade->setFilter(filter);
+        }
+    }
 }
 
 void Arena::Impl::respawnBall()
@@ -1448,6 +1475,11 @@ void Arena::setKeyboardAxis(float axis)
 void Arena::requestLaunch()
 {
     impl->launchRequested = true;
+}
+
+void Arena::setTextureFilter(NeuexpEngine::TextureFilter filter)
+{
+    impl->setTextureFilter(filter);
 }
 
 void Arena::draw(NeuexpEngine::Renderer2D& renderer) const

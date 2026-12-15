@@ -24,6 +24,7 @@ struct Settings
     int soundVolume = 80;
     bool vsync = false;
     bool screenShake = true;
+    bool textureFiltering = false;
     std::string language = "ru";
 };
 

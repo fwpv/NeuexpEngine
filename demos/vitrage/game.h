@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <string_view>
 
 namespace Vitrage
 {
@@ -50,6 +51,7 @@ private:
     MenuCallbacks makeCallbacks();
     bool applySettings(const Settings& settings, std::string& error);
     bool previewLanguage(const std::string& code, std::string& error);
+    void applyTextureFiltering(bool enabled);
 
     void startLevelFromMenu(int level);
     void beginLevel(int level, int lives, int score);
@@ -63,6 +65,10 @@ private:
 
     bool drawMenuWorld(NeuexpEngine::Renderer2D& renderer, NeuexpEngine::ResourceError& error);
     bool drawHud(NeuexpEngine::Renderer2D& renderer, NeuexpEngine::ResourceError& error);
+    bool drawText(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::BitmapFont& font,
+        std::string_view text, NeuexpEngine::Vector2 position, float scale, NeuexpEngine::Color color,
+        NeuexpEngine::TextAlignment alignment, float wrapWidth, int layer, float order,
+        NeuexpEngine::ResourceError& error, float lineSpacing = 0);
     void drawShade(NeuexpEngine::Renderer2D& renderer, float alpha);
 
     Profile profile;
