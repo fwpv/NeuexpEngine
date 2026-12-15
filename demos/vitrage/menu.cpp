@@ -18,10 +18,10 @@ namespace NE = NeuexpEngine;
 
 namespace
 {
-constexpr NE::Color TextMain{0.92F, 0.96F, 1.0F, 1};
-constexpr NE::Color TextSoft{0.58F, 0.73F, 0.86F, 1};
-constexpr NE::Color Accent{0.64F, 0.94F, 1.0F, 1};
-constexpr NE::Color ErrorWarm{1.0F, 0.58F, 0.50F, 1};
+constexpr NE::Color TextMain{Theme::Ink};
+constexpr NE::Color TextSoft{Theme::InkSoft};
+constexpr NE::Color Accent{Theme::Vermilion};
+constexpr NE::Color ErrorWarm{0.660F, 0.140F, 0.110F, 1};
 
 NE::Size2 buttonSize(const Assets& assets, float width, bool small)
 {
@@ -81,10 +81,10 @@ void Menu::build()
 void Menu::stylePanel(UI::Container& panel) const
 {
     UI::Style& style = panel.style();
-    style.background = NE::Color{0.054F, 0.082F, 0.145F, 0.955F};
-    style.pressed = NE::Color{0.022F, 0.030F, 0.068F, 0.965F};
-    style.border = NE::Color{0.30F, 0.68F, 0.85F, 0.62F};
-    style.accent = NE::Color{0.58F, 0.93F, 1.0F, 0.92F};
+    style.background = NE::Color{Theme::Paper.red, Theme::Paper.green, Theme::Paper.blue, 0.97F};
+    style.pressed = Theme::PaperShade;
+    style.border = Theme::Ink;
+    style.accent = Theme::Vermilion;
 }
 
 void Menu::styleAll()

@@ -19,12 +19,12 @@ constexpr std::array<const char*, UpgradeKindCount> UpgradeNames{
     "upgrade_wide", "upgrade_laser", "upgrade_multiball",
     "upgrade_slow", "upgrade_shield", "upgrade_life"};
 constexpr std::array<NeuexpEngine::Color, 6> BlockGlows{{
-    NeuexpEngine::Color{0.30F, 0.86F, 1.0F, 1.0F},
-    NeuexpEngine::Color{0.66F, 0.42F, 1.0F, 1.0F},
-    NeuexpEngine::Color{1.0F, 0.64F, 0.25F, 1.0F},
-    NeuexpEngine::Color{1.0F, 0.32F, 0.28F, 1.0F},
-    NeuexpEngine::Color{0.33F, 1.0F, 0.77F, 1.0F},
-    NeuexpEngine::Color{0.40F, 0.56F, 0.74F, 1.0F},
+    NeuexpEngine::Color{0.18F, 0.60F, 0.56F, 1.0F},
+    NeuexpEngine::Color{0.60F, 0.30F, 0.59F, 1.0F},
+    NeuexpEngine::Color{0.88F, 0.60F, 0.19F, 1.0F},
+    NeuexpEngine::Color{0.88F, 0.35F, 0.20F, 1.0F},
+    NeuexpEngine::Color{0.34F, 0.69F, 0.43F, 1.0F},
+    NeuexpEngine::Color{0.42F, 0.46F, 0.53F, 1.0F},
 }};
 
 bool loadRegion(const NeuexpEngine::TextureAtlas& atlas, std::string_view name,
