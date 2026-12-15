@@ -591,18 +591,17 @@ bool Game::drawMenuWorld(NE::Renderer2D& renderer, NE::ResourceError& error)
     auto scaledFont = [viewScale](float desired, int minimum) {
         return std::max(desired * viewScale, static_cast<float>(minimum)) / viewScale;
     };
-    const float kickerScale = scaledFont(0.86F, 1);
     const float titleScale = scaledFont(1.95F, 2);
     const float taglineScale = scaledFont(0.92F, 1);
     const float descriptionScale = scaledFont(0.92F, 1);
     float cursorY = 176.0F;
 
-    if (!drawText(renderer, assets.bodyFont, localization.text("menu.kicker"), NE::Vector2{116, cursorY},
-            kickerScale, NE::Color{Accent.red, Accent.green, Accent.blue, 0.95F}, NE::TextAlignment::Left, 0, -4, 0,
+    if (!drawText(renderer, assets.titleFont, localization.text("menu.kicker"), NE::Vector2{116, cursorY},
+            taglineScale, NE::Color{Teal.red, Teal.green, Teal.blue, 0.95F}, NE::TextAlignment::Left, 0, -4, 0,
             error)) {
         return false;
     }
-    cursorY += assets.bodyFont.lineHeight() * kickerScale + 8.0F;
+    cursorY += assets.titleFont.lineHeight() * taglineScale + 8.0F;
 
     const std::string title = "VITRAGE";
     if (!drawText(renderer, assets.titleFont, title, NE::Vector2{112, cursorY}, titleScale,
