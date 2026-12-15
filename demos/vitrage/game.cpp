@@ -728,7 +728,7 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
         }
     }
     if (!drawText(renderer, assets.bodyFont, localization.text("hud.footer"), at(40, 646), textScale,
-            NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.80F}, NE::TextAlignment::Left, 176, 2, 0,
+            NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.90F}, NE::TextAlignment::Left, 176, 2, 0,
             error)) {
         return false;
     }
@@ -748,7 +748,7 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
         drawSpriteInRect(renderer, assets.upgrades[upgradeVisualIndex(kind)],
             NE::Rect{originX + 1072, originY + rowY, 24, 24}, iconColor, 2, 0);
         const NE::Color nameColor = active ? TextMain
-            : NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.55F};
+            : NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.80F};
         if (!drawText(renderer, assets.bodyFont, localization.text(upgradeNameKey(kind)),
                 at(1102, rowY), textScale, nameColor, NE::TextAlignment::Left, 130, 2, 0, error)) {
             return false;
@@ -763,7 +763,7 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
         const float secondLineY = rowY + bodyHeight + 4.0F;
         // Ширина нужна для выравнивания: при width = 0 TextLayout не сдвигает строку.
         if (!drawText(renderer, assets.bodyFont, remainingText, at(1182, secondLineY), textScale,
-                active ? tint : NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.55F},
+                active ? tint : NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.80F},
                 NE::TextAlignment::Right,
                 50, 2, 0, error)) {
             return false;

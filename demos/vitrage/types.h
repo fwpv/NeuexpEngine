@@ -17,12 +17,12 @@ constexpr float ReferenceHeight = 720;
 namespace Theme
 {
 constexpr NeuexpEngine::Color Ink{0.173F, 0.141F, 0.220F, 1};
-constexpr NeuexpEngine::Color InkSoft{0.380F, 0.310F, 0.340F, 1};
+constexpr NeuexpEngine::Color InkSoft{0.300F, 0.220F, 0.180F, 1};
 constexpr NeuexpEngine::Color Paper{0.980F, 0.953F, 0.886F, 1};
 constexpr NeuexpEngine::Color PaperShade{0.910F, 0.851F, 0.733F, 1};
 constexpr NeuexpEngine::Color Vermilion{0.847F, 0.298F, 0.180F, 1};
 constexpr NeuexpEngine::Color Teal{0.120F, 0.490F, 0.480F, 1};
-constexpr NeuexpEngine::Color Ochre{0.630F, 0.360F, 0.050F, 1};
+constexpr NeuexpEngine::Color Ochre{0.500F, 0.270F, 0.020F, 1};
 }
 
 constexpr float FieldLeft = 240;
