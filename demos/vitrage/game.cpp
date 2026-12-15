@@ -605,10 +605,8 @@ bool Game::drawMenuWorld(NE::Renderer2D& renderer, NE::ResourceError& error)
     cursorY += assets.bodyFont.lineHeight() * kickerScale + 8.0F;
 
     const std::string title = "VITRAGE";
-    if (!drawText(renderer, assets.titleFont, title, NE::Vector2{118, cursorY + 5}, titleScale,
-            NE::Color{Accent.red, Accent.green, Accent.blue, 0.95F}, NE::TextAlignment::Left, 0, -6, 0, error)
-        || !drawText(renderer, assets.titleFont, title, NE::Vector2{112, cursorY}, titleScale,
-            Ink, NE::TextAlignment::Left, 0, -4, 0, error)) {
+    if (!drawText(renderer, assets.titleFont, title, NE::Vector2{112, cursorY}, titleScale,
+            Accent, NE::TextAlignment::Left, 0, -4, 0, error)) {
         return false;
     }
     cursorY += assets.titleFont.lineHeight() * titleScale + 6.0F;

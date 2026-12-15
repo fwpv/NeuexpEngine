@@ -25,8 +25,8 @@ saveUnavailable
     ru = "СОХРАНЕНИЕ НЕДОСТУПНО"
     en = "SAVING UNAVAILABLE"
 kicker
-    ru = "АРКАДА ОСКОЛКОВ СВЕТА"
-    en = "AN ARCADE OF SHARDS AND LIGHT"
+    ru = "АРКАДА"
+    en = "ARCADE"
 tagline
     ru = "ОСКОЛКИ СВЕТА"
     en = "SHARDS OF LIGHT"
