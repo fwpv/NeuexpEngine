@@ -24,39 +24,40 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 BLOCK_WIDTH = 56
 BLOCK_HEIGHT = 26
+INK = (44, 36, 56)
 BLOCK_STYLES = {
     "crystal": {
-        "base": (8, 58, 82), "mid": (18, 136, 172), "light": (82, 232, 255),
-        "accent": (212, 252, 255), "glow": (64, 220, 255),
+        "base": (26, 112, 112), "mid": (61, 178, 165), "light": (182, 240, 222),
+        "accent": (255, 250, 230), "glow": (46, 154, 143),
     },
     "hard": {
-        "base": (42, 22, 82), "mid": (103, 56, 176), "light": (192, 134, 255),
-        "accent": (240, 218, 255), "glow": (170, 108, 255),
+        "base": (92, 44, 104), "mid": (158, 82, 156), "light": (232, 170, 224),
+        "accent": (255, 240, 252), "glow": (154, 77, 150),
     },
     "core": {
-        "base": (94, 40, 9), "mid": (196, 104, 26), "light": (255, 186, 84),
-        "accent": (255, 240, 190), "glow": (255, 160, 64),
+        "base": (138, 74, 24), "mid": (222, 150, 44), "light": (255, 214, 128),
+        "accent": (255, 248, 220), "glow": (224, 154, 48),
     },
     "explosive": {
-        "base": (94, 14, 22), "mid": (211, 46, 54), "light": (255, 126, 94),
-        "accent": (255, 240, 168), "glow": (255, 82, 72),
+        "base": (133, 38, 28), "mid": (216, 80, 48), "light": (255, 158, 110),
+        "accent": (255, 240, 190), "glow": (224, 88, 50),
     },
     "gift": {
-        "base": (10, 80, 64), "mid": (24, 170, 128), "light": (112, 255, 204),
-        "accent": (232, 255, 244), "glow": (84, 255, 196),
+        "base": (30, 95, 66), "mid": (70, 160, 104), "light": (175, 232, 168),
+        "accent": (246, 255, 232), "glow": (86, 176, 110),
     },
     "anchor": {
-        "base": (26, 34, 48), "mid": (68, 82, 104), "light": (142, 160, 184),
-        "accent": (214, 230, 248), "glow": (104, 144, 188),
+        "base": (50, 56, 72), "mid": (98, 108, 126), "light": (184, 190, 200),
+        "accent": (246, 242, 228), "glow": (108, 118, 136),
     },
 }
 UPGRADE_STYLES = {
-    "wide": {"dark": (8, 58, 78), "mid": (24, 150, 186), "light": (86, 236, 255)},
-    "laser": {"dark": (78, 20, 66), "mid": (190, 60, 160), "light": (255, 118, 224)},
-    "multiball": {"dark": (86, 52, 12), "mid": (210, 142, 34), "light": (255, 216, 108)},
-    "slow": {"dark": (32, 44, 96), "mid": (78, 104, 200), "light": (160, 188, 255)},
-    "shield": {"dark": (10, 66, 50), "mid": (30, 156, 116), "light": (108, 244, 190)},
-    "life": {"dark": (86, 22, 42), "mid": (200, 62, 92), "light": (255, 134, 158)},
+    "wide": {"dark": (29, 78, 102), "mid": (54, 137, 160), "light": (240, 252, 244)},
+    "laser": {"dark": (106, 32, 88), "mid": (176, 62, 132), "light": (255, 236, 248)},
+    "multiball": {"dark": (126, 82, 20), "mid": (214, 154, 44), "light": (255, 246, 214)},
+    "slow": {"dark": (43, 62, 116), "mid": (82, 112, 184), "light": (234, 242, 255)},
+    "shield": {"dark": (22, 92, 68), "mid": (52, 152, 112), "light": (234, 255, 240)},
+    "life": {"dark": (118, 34, 58), "mid": (196, 76, 100), "light": (255, 236, 240)},
 }
 
 
@@ -146,70 +147,81 @@ def draw_block_icon(draw, kind: str, style, scale: int, width: int, height: int)
     cx, cy = BLOCK_WIDTH / 2.0, BLOCK_HEIGHT / 2.0
     light = rgba(style["light"], 255)
     accent = rgba(style["accent"], 255)
+    ink = rgba(INK, 255)
     deep = rgba(darker(style["base"], 0.35), 235)
     if kind == "crystal":
         scaled_polygon(draw, [(cx, cy - 9.5), (cx + 7.5, cy), (cx, cy + 9.5), (cx - 7.5, cy)],
-                       rgba(style["mid"], 255), light, scale)
-        scaled_polygon(draw, [(cx, cy - 9.5), (cx + 7.5, cy), (cx, cy + 1.5)], rgba(style["light"], 200), None, scale)
-        scaled_polygon(draw, [(cx, cy - 9.5), (cx - 7.5, cy), (cx, cy + 1.5)], rgba(style["light"], 95), None, scale)
-        scaled_line(draw, [(cx, cy - 8.5), (cx, cy + 8.5)], accent, 1.1, scale)
-        scaled_line(draw, [(cx - 6.3, cy), (cx - 1.0, cy)], rgba(style["accent"], 160), 0.8, scale)
+                       light, ink, scale)
+        scaled_polygon(draw, [(cx, cy - 9.5), (cx + 7.5, cy), (cx, cy + 1.5)],
+                       rgba(style["accent"], 150), None, scale)
+        scaled_polygon(draw, [(cx, cy + 1.5), (cx + 7.5, cy), (cx, cy + 9.5)],
+                       rgba(style["base"], 95), None, scale)
+        scaled_line(draw, [(cx, cy - 8.0), (cx, cy + 8.0)], rgba(style["base"], 200), 1.0, scale)
+        scaled_line(draw, [(cx - 6.0, cy), (cx - 1.2, cy)], rgba(style["accent"], 235), 1.1, scale)
     elif kind == "hard":
         for dx, dy, half in [(-10.5, 0.5, 5.0), (10.5, 0.5, 5.0)]:
             scaled_polygon(draw, [(cx + dx, cy + dy - half), (cx + dx + half * 0.82, cy + dy),
                                   (cx + dx, cy + dy + half), (cx + dx - half * 0.82, cy + dy)],
-                           rgba(style["mid"], 225), light, scale)
+                           rgba(style["mid"], 255), ink, scale)
         scaled_polygon(draw, [(cx, cy - 10.5), (cx + 8.0, cy), (cx, cy + 10.5), (cx - 8.0, cy)],
-                       rgba(style["light"], 180), accent, scale)
+                       light, ink, scale)
         scaled_polygon(draw, [(cx, cy - 7.0), (cx + 4.7, cy), (cx, cy + 7.0), (cx - 4.7, cy)],
-                       rgba(style["base"], 230), None, scale)
+                       rgba(style["base"], 235), None, scale)
         scaled_line(draw, [(cx, cy - 5.5), (cx, cy + 5.5)], accent, 1.0, scale)
     elif kind == "core":
         scaled_polygon(draw, [(cx, cy - 10.5), (cx + 9.5, cy), (cx, cy + 10.5), (cx - 9.5, cy)],
-                       rgba(style["mid"], 255), light, scale)
+                       rgba(style["mid"], 255), ink, scale)
         scaled_polygon(draw, [(cx, cy - 7.5), (cx + 6.5, cy), (cx, cy + 7.5), (cx - 6.5, cy)],
-                       deep, rgba(style["light"], 220), scale)
+                       deep, rgba(style["accent"], 235), scale)
         draw.ellipse([(cx - 3.4) * scale, (cy - 3.4) * scale, (cx + 3.4) * scale, (cy + 3.4) * scale],
-                     fill=accent, outline=rgba(style["light"], 255), width=max(1, scale // 2))
+                     fill=accent, outline=ink, width=max(1, int(0.7 * scale)))
         draw.ellipse([(cx - 1.1) * scale, (cy - 1.1) * scale, (cx + 1.1) * scale, (cy + 1.1) * scale],
-                     fill=rgba(style["light"], 255))
+                     fill=rgba(style["base"], 255))
     elif kind == "explosive":
         points = []
         for index in range(16):
             angle = -math.pi / 2.0 + index * math.pi / 8.0
             radius = 10.5 if index % 2 == 0 else 4.8
             points.append((cx + math.cos(angle) * radius, cy + math.sin(angle) * radius))
-        scaled_polygon(draw, points, rgba(style["light"], 255), accent, scale)
+        scaled_polygon(draw, points, light, ink, scale)
         scaled_polygon(draw, [(cx, cy - 5.2), (cx + 4.0, cy), (cx, cy + 5.2), (cx - 4.0, cy)],
-                       rgba(style["base"], 245), None, scale)
+                       rgba(style["base"], 250), None, scale)
         draw.ellipse([(cx - 1.7) * scale, (cy - 1.7) * scale, (cx + 1.7) * scale, (cy + 1.7) * scale],
-                     fill=accent)
+                     fill=accent, outline=ink, width=max(1, int(0.5 * scale)))
         for dx, dy in [(-14, -6), (14, 6), (-4, -11), (5, 11)]:
             draw.ellipse([(cx + dx - 1.0) * scale, (cy + dy - 1.0) * scale,
-                          (cx + dx + 1.0) * scale, (cy + dy + 1.0) * scale], fill=rgba(style["light"], 210))
+                          (cx + dx + 1.0) * scale, (cy + dy + 1.0) * scale],
+                         fill=rgba(INK, 190))
     elif kind == "gift":
         # Знак вопроса собирается дугой и точкой, чтобы читаться на маленьком блоке.
         draw.arc([(cx - 6.5) * scale, (cy - 9.0) * scale, (cx + 6.5) * scale, (cy + 3.0) * scale],
-                 start=185, end=405, fill=rgba(style["light"], 255), width=max(2, int(2.2 * scale)))
-        scaled_line(draw, [(cx + 2.2, cy + 0.2), (cx, cy + 3.4), (cx, cy + 5.2)], accent, 2.0, scale)
+                 start=185, end=405, fill=ink, width=max(2, int(3.4 * scale)))
+        draw.arc([(cx - 6.5) * scale, (cy - 9.0) * scale, (cx + 6.5) * scale, (cy + 3.0) * scale],
+                 start=185, end=405, fill=accent, width=max(1, int(1.7 * scale)))
+        scaled_line(draw, [(cx + 2.2, cy + 0.2), (cx, cy + 3.4), (cx, cy + 5.2)], ink, 3.2, scale)
+        scaled_line(draw, [(cx + 2.2, cy + 0.2), (cx, cy + 3.4), (cx, cy + 5.2)], accent, 1.5, scale)
         draw.ellipse([(cx - 1.8) * scale, (cy + 7.0) * scale, (cx + 1.4) * scale, (cy + 10.2) * scale],
-                     fill=rgba(style["accent"], 255), outline=rgba(style["light"], 255), width=max(1, scale // 2))
+                     fill=accent, outline=ink, width=max(1, int(0.6 * scale)))
         for dx, dy in [(-15, 0), (15, 0), (-10, -9), (10, 9)]:
             scaled_polygon(draw, [(cx + dx, cy + dy - 2.2), (cx + dx + 2.2, cy + dy),
                                   (cx + dx, cy + dy + 2.2), (cx + dx - 2.2, cy + dy)],
-                           rgba(style["accent"], 170), None, scale)
+                           rgba(INK, 160), None, scale)
     elif kind == "anchor":
         # Замок: неразрушаемая опора.
         draw.arc([(cx - 5.5) * scale, (cy - 9.5) * scale, (cx + 5.5) * scale, (cy + 1.5) * scale],
-                 start=180, end=360, fill=rgba(style["light"], 255), width=max(2, int(2.0 * scale)))
-        scaled_line(draw, [(cx - 5.0, cy - 4.0), (cx - 5.0, cy + 0.5)], rgba(style["light"], 255), 2.0, scale)
-        scaled_line(draw, [(cx + 5.0, cy - 4.0), (cx + 5.0, cy + 0.5)], rgba(style["light"], 255), 2.0, scale)
+                 start=180, end=360, fill=ink, width=max(2, int(3.4 * scale)))
+        draw.arc([(cx - 5.5) * scale, (cy - 9.5) * scale, (cx + 5.5) * scale, (cy + 1.5) * scale],
+                 start=180, end=360, fill=accent, width=max(1, int(1.8 * scale)))
+        scaled_line(draw, [(cx - 5.0, cy - 4.0), (cx - 5.0, cy + 0.5)], ink, 3.2, scale)
+        scaled_line(draw, [(cx + 5.0, cy - 4.0), (cx + 5.0, cy + 0.5)], ink, 3.2, scale)
+        scaled_line(draw, [(cx - 5.0, cy - 4.0), (cx - 5.0, cy + 0.5)], accent, 1.5, scale)
+        scaled_line(draw, [(cx + 5.0, cy - 4.0), (cx + 5.0, cy + 0.5)], accent, 1.5, scale)
         draw.rounded_rectangle([(cx - 9.0) * scale, (cy - 0.5) * scale, (cx + 9.0) * scale, (cy + 9.5) * scale],
                                radius=2.2 * scale, fill=rgba(style["mid"], 250),
-                               outline=rgba(style["accent"], 255), width=max(1, int(1.2 * scale)))
+                               outline=ink, width=max(1, int(1.4 * scale)))
         draw.ellipse([(cx - 2.2) * scale, (cy + 2.0) * scale, (cx + 2.2) * scale, (cy + 6.4) * scale],
-                     fill=rgba(style["base"], 255))
-        scaled_line(draw, [(cx, cy + 4.5), (cx, cy + 7.2)], rgba(style["base"], 255), 1.5, scale)
+                     fill=ink)
+        scaled_line(draw, [(cx, cy + 4.5), (cx, cy + 7.2)], ink, 1.5, scale)
 
 
 def make_block(kind: str, stage: int) -> Image.Image:
@@ -223,20 +235,24 @@ def make_block(kind: str, stage: int) -> Image.Image:
     mask_draw.rounded_rectangle([margin, margin, width - margin - 1, height - margin - 1],
                                 radius=radius, fill=255)
 
-    gradient = vertical_gradient((width, height), lighter(style["mid"], 0.05), style["base"])
+    gradient = vertical_gradient((width, height), lighter(style["mid"], 0.12), style["base"])
     layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     layer.paste(gradient, (0, 0), mask)
     detail = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(detail)
 
     # Внутренние грани и блик делают блок похожим на гранёный самоцвет.
-    scaled_polygon(draw, [(9, 5), (27, 5), (9, 17)], rgba(style["light"], 34), None, scale)
-    scaled_polygon(draw, [(42, 21), (52, 12), (52, 21)], rgba((0, 0, 0), 50), None, scale)
-    scaled_polygon(draw, [(47, 5), (52, 5), (52, 11)], rgba(style["accent"], 42), None, scale)
-    scaled_line(draw, [(6, 4.6), (50, 4.6)], rgba(style["accent"], 150), 0.8, scale)
-    scaled_line(draw, [(6, 21.4), (50, 21.4)], rgba((0, 0, 0), 80), 0.8, scale)
+    scaled_polygon(draw, [(9, 5), (27, 5), (9, 17)], rgba(style["light"], 46), None, scale)
+    scaled_polygon(draw, [(42, 21), (52, 12), (52, 21)], rgba(INK, 50), None, scale)
+    scaled_polygon(draw, [(47, 5), (52, 5), (52, 11)], rgba(style["accent"], 70), None, scale)
+    scaled_line(draw, [(6, 4.6), (50, 4.6)], rgba(style["accent"], 190), 0.9, scale)
+    scaled_line(draw, [(6, 21.4), (50, 21.4)], rgba(INK, 90), 0.9, scale)
     draw.rounded_rectangle([margin, margin, width - margin - 1, height - margin - 1],
-                           radius=radius, outline=rgba(style["glow"], 235), width=max(1, int(1.2 * scale)))
+                           radius=radius, outline=rgba(INK, 255), width=max(1, int(1.4 * scale)))
+    draw.rounded_rectangle([margin + 1.5 * scale, margin + 1.5 * scale,
+                            width - margin - 1.5 * scale - 1, height - margin - 1.5 * scale - 1],
+                           radius=max(1, radius - 1.5 * scale),
+                           outline=rgba(style["accent"], 85), width=max(1, int(0.6 * scale)))
 
     draw_block_icon(draw, kind, style, scale, width, height)
     detail.putalpha(ImageChops.multiply(detail.getchannel("A"), mask))
@@ -246,7 +262,7 @@ def make_block(kind: str, stage: int) -> Image.Image:
         shade = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         shade_draw = ImageDraw.Draw(shade, "RGBA")
         shade_draw.rounded_rectangle([margin, margin, width - margin - 1, height - margin - 1],
-                                     radius=radius, fill=(2, 5, 14, 26 + stage * 18))
+                                     radius=radius, fill=rgba(INK, 24 + stage * 18))
         layer = Image.alpha_composite(layer, shade)
 
         cracks = Image.new("RGBA", (width, height), (0, 0, 0, 0))
@@ -272,7 +288,7 @@ def make_block(kind: str, stage: int) -> Image.Image:
                     px += rng.uniform(-3.2, 3.2)
                     py += rng.uniform(-2.4, 2.4)
                 points.append((max(5.0, min(51.0, px)) * scale, max(3.5, min(22.5, py)) * scale))
-            crack_draw.line(points, fill=(3, 7, 16, 235), width=max(1, int(round(1.15 * scale))),
+            crack_draw.line(points, fill=rgba(INK, 235), width=max(1, int(round(1.15 * scale))),
                             joint="curve")
             highlight = [(x + 0.7 * scale, y + 0.7 * scale) for x, y in points]
             crack_draw.line(highlight, fill=rgba(style["accent"], 105),
@@ -338,7 +354,7 @@ def make_upgrade(kind: str, phase: int) -> Image.Image:
     scale = 3
     size = final * scale
     sprite = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    sprite = Image.alpha_composite(sprite, radial_glow(size, style["light"], size * 0.48, 88))
+    sprite = Image.alpha_composite(sprite, radial_glow(size, style["light"], size * 0.48, 34))
     body = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(body)
     center = size / 2.0
@@ -348,8 +364,11 @@ def make_upgrade(kind: str, phase: int) -> Image.Image:
                      center + math.sin(-math.pi / 2 + index * math.pi / 3) * outer) for index in range(6)]
     inner_points = [(center + math.cos(-math.pi / 2 + index * math.pi / 3) * inner,
                      center + math.sin(-math.pi / 2 + index * math.pi / 3) * inner) for index in range(6)]
-    draw.polygon(outer_points, fill=rgba(darker(style["dark"], 0.15), 255))
-    draw.line(outer_points + [outer_points[0]], fill=rgba(style["light"], 255), width=max(1, int(1.6 * scale)),
+    # Плоская тень и толстая тёмная обводка дают жетону печатный, ретро-вид.
+    shadow_points = [(x + 1.5 * scale, y + 1.5 * scale) for x, y in outer_points]
+    draw.polygon(shadow_points, fill=rgba(INK, 70))
+    draw.polygon(outer_points, fill=rgba(style["dark"], 255))
+    draw.line(outer_points + [outer_points[0]], fill=rgba(INK, 255), width=max(2, int(1.9 * scale)),
               joint="curve")
     draw.polygon(inner_points, fill=rgba(style["mid"], 255))
     draw.line(inner_points + [inner_points[0]], fill=rgba(lighter(style["mid"], 0.35), 255),
@@ -362,9 +381,9 @@ def make_upgrade(kind: str, phase: int) -> Image.Image:
                          (center, center - outer * 0.95),
                          (center + outer * 0.55, center - outer * 0.5),
                          (center + outer * 0.05, center - outer * 0.25)],
-                        fill=rgba(lighter(style["light"], 0.25), 70))
+                        fill=rgba(lighter(style["light"], 0.25), 60))
     accent_draw.ellipse([center - 17 * scale, center - 17 * scale, center + 17 * scale, center + 17 * scale],
-                        outline=rgba(style["light"], 30), width=max(1, scale))
+                        outline=rgba(style["dark"], 40), width=max(1, scale))
     # Три искры на орбите: четыре фазы образуют бесшовную анимацию вращения.
     for index in range(3):
         angle = -math.pi / 2.0 + phase * math.pi / 2.0 + index * 2.0 * math.pi / 3.0
@@ -373,7 +392,8 @@ def make_upgrade(kind: str, phase: int) -> Image.Image:
         dot_y = center + math.sin(angle) * orbit
         radius = 1.35 * scale
         accent_draw.ellipse([dot_x - radius, dot_y - radius, dot_x + radius, dot_y + radius],
-                            fill=rgba(lighter(style["light"], 0.35), 240))
+                            fill=rgba(lighter(style["light"], 0.35), 255),
+                            outline=rgba(INK, 220), width=max(1, int(0.5 * scale)))
     body = Image.alpha_composite(body, accents)
     sprite = Image.alpha_composite(sprite, body)
     # Иконка рисуется в системе координат 56×56 вокруг центра 28×28.
@@ -387,55 +407,71 @@ def make_upgrade(kind: str, phase: int) -> Image.Image:
     return sprite.resize((final, final), Image.Resampling.LANCZOS)
 
 
-def chamfered_points(width: float, height: float, cut: float):
-    return [(cut, 0), (width - cut, 0), (width, cut), (width, height - cut),
-            (width - cut, height), (cut, height), (0, height - cut), (0, cut)]
-
-
 def make_button(width: int, height: int, state: str) -> Image.Image:
     scale = 2
     work_width, work_height = width * scale, height * scale
-    cut = max(6.0, height * 0.16)
+    shadow = 3
     if state == "normal":
-        top, bottom, border, accent = (20, 34, 62), (10, 18, 36), (74, 204, 230), (76, 230, 255)
+        top, bottom, border, accent, shadow_alpha = (255, 250, 236), (242, 228, 200), INK, (216, 76, 46), 95
+        shift = 0.0
     elif state == "hover":
-        top, bottom, border, accent = (30, 58, 92), (14, 28, 52), (150, 244, 255), (174, 250, 255)
+        top, bottom, border, accent, shadow_alpha = (255, 232, 160), (247, 201, 100), INK, (196, 58, 30), 100
+        shift = 0.0
     elif state == "pressed":
-        top, bottom, border, accent = (9, 20, 38), (7, 13, 26), (48, 148, 178), (48, 186, 214)
+        top, bottom, border, accent, shadow_alpha = (230, 208, 168), (217, 190, 144), INK, (158, 46, 24), 65
+        shift = 1.5
     else:  # disabled
-        top, bottom, border, accent = (24, 28, 40), (15, 18, 28), (62, 78, 104), (84, 98, 124)
+        top, bottom, border, accent, shadow_alpha = (239, 231, 215), (226, 214, 192), (150, 136, 116), (178, 160, 134), 45
+        shift = 0.0
+
+    radius = int(height * 0.22 * scale)
+    face_width = (width - shadow) * scale
+    face_height = (height - shadow) * scale
+    face_x = int(shift * scale)
+    face_y = int(shift * scale)
+    face_box = [face_x, face_y, face_x + face_width - 1, face_y + face_height - 1]
+
+    layer = Image.new("RGBA", (work_width, work_height), (0, 0, 0, 0))
+    ImageDraw.Draw(layer).rounded_rectangle(
+        [face_box[0] + shadow * scale, face_box[1] + shadow * scale,
+         face_box[2] + shadow * scale, face_box[3] + shadow * scale],
+        radius=radius, fill=rgba(INK, shadow_alpha))
 
     mask = Image.new("L", (work_width, work_height), 0)
-    ImageDraw.Draw(mask).polygon([(x * scale, y * scale) for x, y in chamfered_points(width, height, cut)], fill=255)
+    ImageDraw.Draw(mask).rounded_rectangle(face_box, radius=radius, fill=255)
     gradient = vertical_gradient((work_width, work_height), top, bottom)
-    layer = Image.new("RGBA", (work_width, work_height), (0, 0, 0, 0))
-    layer.paste(gradient, (0, 0), mask)
+    face = Image.new("RGBA", (work_width, work_height), (0, 0, 0, 0))
+    face.paste(gradient, (0, 0), mask)
     detail = Image.new("RGBA", (work_width, work_height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(detail)
 
-    sheen = [(0, cut), (width * 0.48, cut), (width * 0.30, height - cut), (0, height - cut)]
-    scaled_polygon(draw, sheen, rgba(lighter(accent, 0.1), 16 if state != "disabled" else 7), None, scale)
+    # Верхний внутренний блик и цветная полоса-акцент слева.
+    draw.rounded_rectangle(
+        [face_box[0] + 2 * scale, face_box[1] + 2 * scale, face_box[2] - 2 * scale, face_box[3] - 2 * scale],
+        radius=max(1, radius - 2 * scale), outline=rgba(lighter(top, 0.35), 105), width=max(1, scale // 2))
+    bar_left = face_x + 7 * scale
+    bar_right = face_x + 11 * scale
+    bar_top = face_y + int(face_height * 0.24)
+    bar_bottom = face_y + face_height - int(face_height * 0.24)
+    draw.rounded_rectangle([bar_left, bar_top, bar_right, bar_bottom],
+                           radius=max(1, 2 * scale), fill=rgba(accent, 255))
+    draw.rectangle([bar_left, bar_top, bar_left + max(1, scale // 2), bar_bottom],
+                   fill=rgba(lighter(accent, 0.45), 255))
     if state in ("normal", "hover", "pressed"):
-        # Небольшие акценты справа: читаются как кристаллические насечки.
-        alpha = 110 if state == "normal" else 170 if state == "hover" else 80
-        for offset in (0, 7):
-            scaled_line(draw, [(width - 24 + offset, cut + 7), (width - 17 + offset, height - cut - 7)],
-                        rgba(accent, alpha // 2), 1.0, scale)
+        # Короткие наклонные насечки справа.
+        alpha = 120 if state == "normal" else 175 if state == "hover" else 90
+        for offset in (0, 7 * scale):
+            draw.line([
+                (face_box[2] - 24 * scale + offset, face_y + int(face_height * 0.26)),
+                (face_box[2] - 17 * scale + offset, face_y + face_height - int(face_height * 0.26)),
+            ], fill=rgba(INK, alpha // 2), width=max(1, scale // 2))
 
-    outline = chamfered_points(width, height, cut)
-    scaled_points = [(x * scale, y * scale) for x, y in outline]
-    draw.line(scaled_points + [scaled_points[0]], fill=rgba(border, 245 if state != "disabled" else 160),
-              width=max(1, int(1.25 * scale)), joint="curve")
-    # Акцентная полоса у левого края.
-    accent_alpha = 255 if state != "disabled" else 120
-    draw.rectangle([6 * scale, (cut + 7) * scale, 10 * scale, (height - cut - 7) * scale],
-                   fill=rgba(accent, accent_alpha))
-    draw.rectangle([6 * scale, (cut + 7) * scale, 8 * scale, (height - cut - 7) * scale],
-                   fill=rgba(lighter(accent, 0.45), accent_alpha))
-    # Верхний внутренний блик.
-    scaled_line(draw, [(cut + 5, 3.0), (width - cut - 5, 3.0)], rgba(lighter(accent, 0.3), 48), 0.9, scale)
     detail.putalpha(ImageChops.multiply(detail.getchannel("A"), mask))
-    layer = Image.alpha_composite(layer, detail)
+    face = Image.alpha_composite(face, detail)
+    layer = Image.alpha_composite(layer, face)
+    ImageDraw.Draw(layer).rounded_rectangle(
+        face_box, radius=radius, outline=rgba(border, 255 if state != "disabled" else 170),
+        width=max(1, int(1.5 * scale)))
     return layer.resize((width, height), Image.Resampling.LANCZOS)
 
 
@@ -444,117 +480,161 @@ def make_checkbox(checked: bool, state: str) -> Image.Image:
     final = 24
     size = final * scale
     if state == "normal":
-        top, bottom, border = (16, 30, 52), (9, 16, 30), (86, 198, 226)
+        top, bottom, border = (255, 250, 236), (242, 228, 200), INK
     elif state == "hover":
-        top, bottom, border = (22, 46, 72), (11, 22, 40), (144, 234, 255)
+        top, bottom, border = (255, 232, 160), (247, 201, 100), INK
     elif state == "pressed":
-        top, bottom, border = (8, 17, 30), (6, 11, 22), (46, 140, 168)
+        top, bottom, border = (232, 211, 173), (221, 196, 152), INK
     else:
-        top, bottom, border = (22, 26, 38), (14, 17, 27), (64, 80, 104)
+        top, bottom, border = (239, 231, 215), (226, 214, 192), (150, 136, 116)
+    accent = (216, 76, 46)
+    if checked:
+        if state == "disabled":
+            top, bottom = (196, 166, 154), (172, 142, 134)
+        elif state == "hover":
+            top, bottom = lighter(accent, 0.30), lighter(accent, 0.08)
+        elif state == "pressed":
+            top, bottom = accent, darker(accent, 0.15)
+        else:
+            top, bottom = lighter(accent, 0.18), accent
+
+    face_box = [1 * scale, 1 * scale, 21 * scale, 21 * scale]
+    radius = 5 * scale
     layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(layer)
+    ImageDraw.Draw(layer).rounded_rectangle(
+        [face_box[0] + 2 * scale, face_box[1] + 2 * scale, face_box[2] + 2 * scale, face_box[3] + 2 * scale],
+        radius=radius, fill=rgba(INK, 55 if state != "disabled" else 30))
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(face_box, radius=radius, fill=255)
+    gradient = vertical_gradient((size, size), top, bottom)
+    face = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    face.paste(gradient, (0, 0), mask)
+
     accents = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     accent_draw = ImageDraw.Draw(accents)
-    cut = 4
-    points = [(cut * scale, 1 * scale), ((final - cut) * scale, 1 * scale), ((final - 1) * scale, cut * scale),
-              ((final - 1) * scale, (final - cut) * scale), ((final - cut) * scale, (final - 1) * scale),
-              (cut * scale, (final - 1) * scale), (1 * scale, (final - cut) * scale), (1 * scale, cut * scale)]
     if checked:
-        fill_top, fill_bottom = (88, 230, 198), (20, 138, 122)
-        draw.polygon(points, fill=rgba(fill_bottom, 255))
-        top_points = [(cut * scale, 1 * scale), ((final - cut) * scale, 1 * scale),
-                      ((final - 1) * scale, cut * scale), ((final - 1) * scale, (final * 0.45) * scale),
-                      (cut * scale, (final * 0.45) * scale)]
-        accent_draw.polygon(top_points, fill=rgba(fill_top, 160))
-        border = (168, 255, 232) if state != "disabled" else (92, 120, 114)
-        check = [(5.3, 12.2), (10.1, 17.0), (18.8, 6.8)]
-        scaled_line(accent_draw, check, rgba((246, 255, 252), 255 if state != "disabled" else 160), 2.3, scale)
-    else:
-        draw.polygon(points, fill=rgba(bottom, 255))
-        top_points = [(cut * scale, 1 * scale), ((final - cut) * scale, 1 * scale),
-                      ((final - 1) * scale, cut * scale), ((final - 1) * scale, (final * 0.5) * scale),
-                      (1 * scale, (final * 0.5) * scale), (1 * scale, cut * scale)]
-        accent_draw.polygon(top_points, fill=rgba(top, 180))
-        if state == "hover":
-            accent_draw.line([(7 * scale, 12 * scale), (12 * scale, 17 * scale), (17 * scale, 9 * scale)],
-                             fill=rgba(border, 110), width=max(1, int(1.1 * scale)), joint="curve")
-    accent_draw.line(points + [points[0]], fill=rgba(border, 240 if state != "disabled" else 150),
-                     width=max(1, int(1.15 * scale)), joint="curve")
-    layer = Image.alpha_composite(layer, accents)
+        check = [(5.6, 12.2), (10.0, 16.6), (18.2, 7.2)]
+        scaled_line(accent_draw, check, rgba(INK, 150), 3.4, scale)
+        scaled_line(accent_draw, check, rgba((255, 250, 236), 255 if state != "disabled" else 170), 2.2, scale)
+    elif state == "hover":
+        scaled_line(accent_draw, [(5.6, 12.2), (10.0, 16.6), (18.2, 7.2)], rgba(accent, 100), 1.2, scale)
+    accents.putalpha(ImageChops.multiply(accents.getchannel("A"), mask))
+    face = Image.alpha_composite(face, accents)
+    layer = Image.alpha_composite(layer, face)
+    ImageDraw.Draw(layer).rounded_rectangle(
+        face_box, radius=radius, outline=rgba(border, 255 if state != "disabled" else 170),
+        width=max(1, int(1.3 * scale)))
     return layer.resize((final, final), Image.Resampling.LANCZOS)
 
 
 def make_backdrop() -> None:
     width, height = 1280, 720
     y, x = np.mgrid[0:height, 0:width].astype(np.float32)
-    top = np.array([6, 10, 24], dtype=np.float32)
-    bottom = np.array([15, 9, 34], dtype=np.float32)
+    top = np.array([251, 241, 220], dtype=np.float32)
+    bottom = np.array([238, 219, 181], dtype=np.float32)
     t = (y / (height - 1))[..., None]
     array = top * (1.0 - t) + bottom * t
     glows = [
-        (285.0, 180.0, 540.0, 380.0, (24, 140, 164), 0.48),
-        (1040.0, 590.0, 560.0, 420.0, (98, 44, 172), 0.44),
-        (770.0, 120.0, 360.0, 260.0, (152, 54, 142), 0.20),
-        (180.0, 650.0, 420.0, 260.0, (26, 78, 152), 0.22),
+        (250.0, 100.0, 460.0, 300.0, (255, 204, 120), 0.18),
+        (1040.0, 620.0, 500.0, 340.0, (242, 150, 118), 0.10),
+        (80.0, 680.0, 460.0, 320.0, (118, 172, 160), 0.09),
     ]
     for cx, cy, rx, ry, color, strength in glows:
         distance = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
-        falloff = np.exp(-distance * 2.4) * strength
+        falloff = np.exp(-distance * 2.2) * strength
         array += falloff[..., None] * np.array(color, dtype=np.float32)
     rng = np.random.default_rng(7)
-    array += rng.normal(0.0, 1.0, size=(height, width, 1)).astype(np.float32)
+    array += rng.normal(0.0, 0.8, size=(height, width, 1)).astype(np.float32)
     rgba_array = np.empty((height, width, 4), dtype=np.uint8)
     rgba_array[..., :3] = np.clip(array, 0, 255).astype(np.uint8)
     rgba_array[..., 3] = 255
     image = Image.fromarray(rgba_array, "RGBA")
 
-    # Тонкие дуги и ромбы создают ощущение стеклянного купола.
     overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
-    draw.arc([60, 80, 620, 640], start=208, end=332, fill=(104, 210, 238, 24), width=2)
-    draw.arc([120, 140, 560, 580], start=205, end=335, fill=(174, 132, 246, 20), width=1)
-    draw.ellipse([950, 60, 1240, 350], outline=(128, 108, 238, 24), width=2)
-    draw.ellipse([1005, 115, 1185, 295], outline=(84, 216, 238, 20), width=1)
-    scaled_polygon(draw, [(1120, 24), (1168, 96), (1120, 168), (1072, 96)], None, (120, 220, 246, 48), 1)
-    scaled_polygon(draw, [(1120, 58), (1148, 96), (1120, 134), (1092, 96)], None, (172, 134, 244, 36), 1)
-    # Вертикальная разделительная линия между заголовком и панелью меню.
-    draw.line([(744, 112), (744, 632)], fill=(112, 206, 236, 28), width=1)
-    for yy in (112, 632):
-        scaled_polygon(draw, [(744, yy - 4), (748, yy), (744, yy + 4), (740, yy)], (142, 230, 255, 120), None, 1)
-    image = Image.alpha_composite(image, overlay)
+    # Лучи солнца расходятся из-за нижнего левого угла.
+    ray_x, ray_y = 80.0, 790.0
+    for index in range(0, 36, 2):
+        start = math.radians(index * 10.0)
+        end = math.radians(index * 10.0 + 10.0)
+        draw.polygon([
+            (ray_x, ray_y),
+            (ray_x + math.cos(start) * 1700, ray_y + math.sin(start) * 1700),
+            (ray_x + math.cos(end) * 1700, ray_y + math.sin(end) * 1700),
+        ], fill=(255, 247, 224, 62))
 
-    # Нижняя гранёная полоса: тёмные осколки с тонкой светящейся кромкой.
-    shards = [
-        ([(0, 720), (0, 610), (92, 552), (168, 642), (148, 720)], (8, 22, 42, 150), (88, 202, 232, 56)),
-        ([(92, 552), (188, 506), (258, 600), (168, 642)], (12, 28, 56, 130), (140, 120, 242, 44)),
-        ([(258, 600), (306, 688), (252, 720), (148, 720), (168, 642)], (10, 18, 38, 150), (88, 202, 232, 40)),
-        ([(188, 506), (302, 478), (354, 566), (258, 600)], (16, 22, 52, 96), (108, 168, 238, 36)),
-        ([(1016, 720), (1048, 636), (1120, 572), (1232, 610), (1280, 690), (1280, 720)], (13, 22, 46, 130), (126, 96, 224, 48)),
-        ([(1120, 572), (1162, 502), (1254, 518), (1232, 610)], (20, 18, 50, 100), (104, 208, 236, 38)),
-    ]
-    for points, fill, outline in shards:
-        overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-        scaled_polygon(ImageDraw.Draw(overlay), points, fill, outline, 1)
-        image = Image.alpha_composite(image, overlay)
+    # Крупное солнце выглядывает из-за верхнего края панели меню.
+    sun_x, sun_y = 1124.0, 88.0
+    for radius, color, band in [
+        (196, (36, 139, 136, 46), 24),
+        (154, (232, 171, 48, 58), 18),
+        (116, (216, 76, 46, 52), 16),
+        (76, (44, 36, 56, 44), 12),
+    ]:
+        draw.ellipse([sun_x - radius, sun_y - radius, sun_x + radius, sun_y + radius],
+                     outline=color, width=band)
+    draw.ellipse([sun_x - 36, sun_y - 36, sun_x + 36, sun_y + 36], fill=(232, 171, 48, 190))
+    for index in range(18):
+        angle = math.radians(index * 20.0 + 10.0)
+        draw.line([
+            (sun_x + math.cos(angle) * 214.0, sun_y + math.sin(angle) * 214.0),
+            (sun_x + math.cos(angle) * 242.0, sun_y + math.sin(angle) * 242.0),
+        ], fill=(232, 171, 48, 80), width=3)
 
-    stars = random.Random(17)
-    overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    for _ in range(230):
-        sx = stars.uniform(0, width)
-        sy = stars.uniform(0, height)
-        size = 1 if stars.random() < 0.82 else 2
-        tone = stars.choice([(212, 242, 255), (162, 198, 255), (255, 226, 190), (206, 174, 255)])
-        alpha = stars.randint(35, 135)
-        draw.ellipse([sx, sy, sx + size, sy + size], fill=rgba(tone, alpha))
-    for _ in range(16):
-        sx = stars.uniform(40, width - 40)
-        sy = stars.uniform(40, height - 80)
-        arm = stars.uniform(3.0, 6.5)
-        tone = stars.choice([(180, 238, 255), (232, 214, 255), (255, 234, 202)])
-        draw.line([(sx - arm, sy), (sx + arm, sy)], fill=rgba(tone, 95), width=1)
-        draw.line([(sx, sy - arm), (sx, sy + arm)], fill=rgba(tone, 95), width=1)
-        draw.ellipse([sx - 1, sy - 1, sx + 1, sy + 1], fill=rgba(tone, 170))
+    # Дуги рассвета под заголовком.
+    for radius, color in [
+        (300, (216, 76, 46, 34)),
+        (348, (232, 171, 48, 40)),
+        (396, (36, 139, 136, 34)),
+    ]:
+        draw.arc([320 - radius, 720 - radius, 320 + radius, 720 + radius],
+                 start=180, end=360, fill=color, width=9)
+
+    # Полутоновые точки в углах.
+    for row in range(7):
+        for column in range(10):
+            radius = 4.4 - (column + row) * 0.35
+            if radius > 1.0:
+                px = 26 + column * 15
+                py = 28 + row * 15
+                draw.ellipse([px - radius, py - radius, px + radius, py + radius], fill=(44, 36, 56, 46))
+    for row in range(4):
+        for column in range(8):
+            radius = max(1.2, 4.0 - row * 0.6)
+            px = 1100 + column * 16
+            py = 618 + row * 16
+            draw.ellipse([px - radius, py - radius, px + radius, py + radius], fill=(216, 76, 46, 58))
+
+    # Пунктирный разделитель между заголовком и панелью меню.
+    for yy in range(112, 632, 16):
+        draw.rectangle([742, yy, 746, yy + 8], fill=(44, 36, 56, 85))
+    for yy, color in [(112, (216, 76, 46, 210)), (372, (36, 139, 136, 190)), (632, (232, 171, 48, 220))]:
+        draw.polygon([(744, yy - 8), (752, yy), (744, yy + 8), (736, yy)], fill=color)
+
+    # Ретро-звёздочки.
+    for sx, sy, size, color in [
+        (634, 152, 9, (216, 76, 46, 165)),
+        (682, 552, 6, (36, 139, 136, 150)),
+        (60, 564, 7, (232, 171, 48, 185)),
+        (716, 420, 5, (44, 36, 56, 120)),
+    ]:
+        inner = size * 0.28
+        draw.polygon([
+            (sx, sy - size), (sx + inner, sy - inner), (sx + size, sy), (sx + inner, sy + inner),
+            (sx, sy + size), (sx - inner, sy + inner), (sx - size, sy), (sx - inner, sy - inner),
+        ], fill=color)
+
+    # Шахматная ретро-лента вдоль нижнего края.
+    cell = 16
+    band_top = height - 32
+    draw.rectangle([0, band_top, width, height], fill=(250, 242, 222, 255))
+    for row in range(2):
+        for column in range(width // cell):
+            if (row + column) % 2 == 0:
+                x0 = column * cell
+                y0 = band_top + row * cell
+                draw.rectangle([x0, y0, x0 + cell - 1, y0 + cell - 1], fill=(44, 36, 56, 205))
+    draw.rectangle([0, band_top, width, band_top + 2], fill=(44, 36, 56, 180))
     image = Image.alpha_composite(image, overlay)
 
     image.save(OUT / "backdrop.png")
@@ -563,19 +643,19 @@ def make_backdrop() -> None:
 def make_field() -> None:
     width, height = 800, 600
     y, x = np.mgrid[0:height, 0:width].astype(np.float32)
-    top = np.array([7, 14, 30], dtype=np.float32)
-    bottom = np.array([13, 10, 32], dtype=np.float32)
+    top = np.array([250, 243, 224], dtype=np.float32)
+    bottom = np.array([237, 232, 210], dtype=np.float32)
     t = (y / (height - 1))[..., None]
     array = top * (1.0 - t) + bottom * t
     for cx, cy, rx, ry, color, strength in [
-        (400.0, 40.0, 360.0, 220.0, (22, 108, 148), 0.42),
-        (110.0, 520.0, 340.0, 240.0, (76, 40, 146), 0.31),
-        (700.0, 460.0, 260.0, 220.0, (24, 82, 140), 0.22),
+        (400.0, 0.0, 360.0, 220.0, (255, 205, 120), 0.16),
+        (70.0, 560.0, 340.0, 240.0, (118, 176, 164), 0.12),
+        (730.0, 520.0, 300.0, 220.0, (242, 150, 120), 0.10),
     ]:
         distance = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
-        array += (np.exp(-distance * 2.5) * strength)[..., None] * np.array(color, dtype=np.float32)
+        array += (np.exp(-distance * 2.4) * strength)[..., None] * np.array(color, dtype=np.float32)
     rng = np.random.default_rng(11)
-    array += rng.normal(0.0, 0.7, size=(height, width, 1)).astype(np.float32)
+    array += rng.normal(0.0, 0.6, size=(height, width, 1)).astype(np.float32)
     rgba_array = np.empty((height, width, 4), dtype=np.uint8)
     rgba_array[..., :3] = np.clip(array, 0, 255).astype(np.uint8)
     rgba_array[..., 3] = 255
@@ -583,25 +663,49 @@ def make_field() -> None:
     overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
 
+    # Бледные лучи из центра поля и разноцветные кольца.
+    center = (400.0, 330.0)
+    for index in range(0, 36, 2):
+        start = math.radians(index * 10.0)
+        end = math.radians(index * 10.0 + 10.0)
+        draw.polygon([
+            center,
+            (center[0] + math.cos(start) * 720, center[1] + math.sin(start) * 720),
+            (center[0] + math.cos(end) * 720, center[1] + math.sin(end) * 720),
+        ], fill=(255, 250, 236, 14))
+    for radius, color, band in [
+        (78, (36, 139, 136, 44), 2),
+        (132, (216, 76, 46, 34), 2),
+        (198, (232, 171, 48, 48), 3),
+        (282, (57, 93, 168, 30), 2),
+    ]:
+        draw.ellipse([center[0] - radius, center[1] - radius, center[0] + radius, center[1] + radius],
+                     outline=color, width=band)
+
     # Сетка «витража»: тонкие линии, не спорящие с блоками.
     for gx in range(20, width - 19, 40):
-        draw.line([(gx, 20), (gx, height - 20)], fill=(108, 202, 236, 15), width=1)
+        draw.line([(gx, 20), (gx, height - 20)], fill=(44, 36, 56, 18), width=1)
     for gy in range(20, height - 19, 40):
-        draw.line([(20, gy), (width - 20, gy)], fill=(108, 202, 236, 15), width=1)
+        draw.line([(20, gy), (width - 20, gy)], fill=(44, 36, 56, 18), width=1)
     for gx in range(20, width - 19, 120):
-        draw.line([(gx, 20), (gx, height - 20)], fill=(112, 210, 244, 12), width=1)
+        draw.line([(gx, 20), (gx, height - 20)], fill=(44, 36, 56, 32), width=1)
     for gy in range(20, height - 19, 120):
-        draw.line([(20, gy), (width - 20, gy)], fill=(112, 210, 244, 12), width=1)
-    center = (400, 330)
-    for radius in (86, 148, 222, 310):
-        draw.ellipse([center[0] - radius, center[1] - radius, center[0] + radius, center[1] + radius],
-                     outline=(112, 196, 238, 14), width=1)
-    draw.line([(20, 330), (width - 20, 330)], fill=(112, 196, 238, 10), width=1)
-    draw.line([(400, 20), (400, height - 20)], fill=(112, 196, 238, 10), width=1)
+        draw.line([(20, gy), (width - 20, gy)], fill=(44, 36, 56, 32), width=1)
+    draw.line([(20, 330), (width - 20, 330)], fill=(44, 36, 56, 26), width=1)
+    draw.line([(400, 20), (400, height - 20)], fill=(44, 36, 56, 26), width=1)
+    draw.rectangle([20, 20, width - 21, height - 21], outline=(44, 36, 56, 105), width=2)
+    draw.rectangle([28, 28, width - 29, height - 29], outline=(44, 36, 56, 38), width=1)
     for corner in ((20, 20), (width - 20, 20), (20, height - 20), (width - 20, height - 20)):
-        draw.rectangle([corner[0] - 7, corner[1] - 7, corner[0] + 7, corner[1] + 7],
-                       outline=(122, 218, 248, 46), width=1)
-    draw.rectangle([20, 20, width - 21, height - 21], outline=(98, 184, 222, 56), width=1)
+        draw.rectangle([corner[0] - 8, corner[1] - 8, corner[0] + 8, corner[1] + 8],
+                       outline=(216, 76, 46, 150), width=2)
+        draw.rectangle([corner[0] - 2, corner[1] - 2, corner[0] + 2, corner[1] + 2],
+                       fill=(44, 36, 56, 125))
+    for row in range(4):
+        for column in range(6):
+            radius = max(1.0, 3.0 - column * 0.35)
+            px = 34 + column * 14
+            py = height - 90 + row * 14
+            draw.ellipse([px - radius, py - radius, px + radius, py + radius], fill=(44, 36, 56, 30))
     image = Image.alpha_composite(image, overlay)
     image.save(OUT / "field.png")
 

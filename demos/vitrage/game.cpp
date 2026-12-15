@@ -17,20 +17,23 @@ namespace NE = NeuexpEngine;
 namespace
 {
 constexpr char ErrorTitle[] = "VITRAGE";
-constexpr NE::Color ClearColor{0.012F, 0.018F, 0.042F, 1};
-constexpr NE::Color TextMain{0.92F, 0.96F, 1.0F, 1};
-constexpr NE::Color TextSoft{0.58F, 0.73F, 0.86F, 1};
-constexpr NE::Color Accent{0.64F, 0.94F, 1.0F, 1};
-constexpr NE::Color Warm{1.0F, 0.82F, 0.48F, 1};
+constexpr NE::Color ClearColor{Theme::PaperShade};
+constexpr NE::Color Ink{Theme::Ink};
+constexpr NE::Color TextMain{Theme::Ink};
+constexpr NE::Color TextSoft{Theme::InkSoft};
+constexpr NE::Color Accent{Theme::Vermilion};
+constexpr NE::Color Teal{Theme::Teal};
+constexpr NE::Color Warm{Theme::Ochre};
 constexpr float HudPanelWidth = 192;
 constexpr float HudPanelTop = 90;
 constexpr float HudPanelHeight = 600;
 constexpr std::array<UpgradeKind, 4> TimedUpgrades{
     UpgradeKind::Wide, UpgradeKind::Laser, UpgradeKind::Slow, UpgradeKind::Shield};
 
-bool drawText(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_view text,
+bool drawTextFiltered(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_view text,
     NE::Vector2 position, float scale, NE::Color color, NE::TextAlignment alignment,
-    float wrapWidth, int layer, float order, NE::ResourceError& error, float lineSpacing = 0)
+    float wrapWidth, int layer, float order, NE::ResourceError& error, NE::TextureFilter filter,
+    float lineSpacing = 0)
 {
     NE::TextLayoutOptions options;
     options.width = wrapWidth;
@@ -45,7 +48,7 @@ bool drawText(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_
     draw.color = color;
     draw.layer = layer;
     draw.order = order;
-    renderer.drawText(layout, position, draw, NE::TextureFilter::Nearest);
+    renderer.drawText(layout, position, draw, filter);
     return true;
 }
 
@@ -69,23 +72,28 @@ void drawPanel(NE::Renderer2D& renderer, float x, float y, float width, float he
     NE::DrawOptions options;
     options.layer = layer;
     renderer.drawGradientRectangle(NE::Rect{x, y, width, height},
-        NE::Color{0.042F, 0.070F, 0.125F, 0.90F}, NE::Color{0.020F, 0.028F, 0.060F, 0.92F}, options);
-    options.color = NE::Color{0.30F, 0.68F, 0.85F, 0.44F};
+        NE::Color{0.992F, 0.965F, 0.902F, 0.97F}, NE::Color{0.918F, 0.851F, 0.733F, 0.97F}, options);
+    options.color = NE::Color{Ink.red, Ink.green, Ink.blue, 0.88F};
     options.order = 1;
-    renderer.drawRectangle(NE::Rect{x, y, width, 1}, options);
-    renderer.drawRectangle(NE::Rect{x, y + height - 1, width, 1}, options);
-    renderer.drawRectangle(NE::Rect{x, y, 1, height}, options);
-    renderer.drawRectangle(NE::Rect{x + width - 1, y, 1, height}, options);
-    options.color = NE::Color{0.58F, 0.93F, 1.0F, 0.86F};
+    renderer.drawRectangle(NE::Rect{x, y, width, 2}, options);
+    renderer.drawRectangle(NE::Rect{x, y + height - 2, width, 2}, options);
+    renderer.drawRectangle(NE::Rect{x, y + 2, 2, height - 4}, options);
+    renderer.drawRectangle(NE::Rect{x + width - 2, y + 2, 2, height - 4}, options);
+    options.color = NE::Color{Ink.red, Ink.green, Ink.blue, 0.20F};
+    renderer.drawRectangle(NE::Rect{x + 7, y + 7, width - 14, 1}, options);
+    renderer.drawRectangle(NE::Rect{x + 7, y + height - 8, width - 14, 1}, options);
+    renderer.drawRectangle(NE::Rect{x + 7, y + 8, 1, height - 16}, options);
+    renderer.drawRectangle(NE::Rect{x + width - 8, y + 8, 1, height - 16}, options);
+    options.color = Accent;
     options.order = 2;
-    renderer.drawRectangle(NE::Rect{x + 10, y + 6, 28, 2}, options);
-    renderer.drawRectangle(NE::Rect{x + width - 38, y + height - 8, 28, 2}, options);
+    renderer.drawRectangle(NE::Rect{x + 9, y + 6, 26, 3}, options);
+    renderer.drawRectangle(NE::Rect{x + width - 35, y + height - 9, 26, 3}, options);
 }
 
 void drawSeparator(NE::Renderer2D& renderer, float x, float y, float width, int layer)
 {
     NE::DrawOptions options;
-    options.color = NE::Color{0.44F, 0.72F, 0.90F, 0.22F};
+    options.color = NE::Color{Ink.red, Ink.green, Ink.blue, 0.20F};
     options.layer = layer;
     options.order = 3;
     renderer.drawRectangle(NE::Rect{x, y, width, 1}, options);
@@ -130,6 +138,7 @@ bool Game::onStart(Platform::Error& error)
         vsyncAvailable = false;
     }
 
+    applyTextureFiltering(profile.settings.textureFiltering);
     arena = std::make_unique<Arena>(assets);
     menu = std::make_unique<Menu>(assets, localization, profile.settings, vsyncAvailable,
         profileWritable, makeCallbacks());
@@ -233,6 +242,7 @@ MenuCallbacks Game::makeCallbacks()
         return previewLanguage(code, error);
     };
     callbacks.previewVolume = [this](int percent) { audio.setVolume(percent); };
+    callbacks.previewTextureFiltering = [this](bool enabled) { applyTextureFiltering(enabled); };
     callbacks.showMessage = [](const std::string& text) { std::cerr << text << '\n'; };
     callbacks.uiClick = [this] { audio.play(SoundId::UiClick); };
     return callbacks;
@@ -243,6 +253,7 @@ bool Game::applySettings(const Settings& settings, std::string& error)
     const std::string appliedLanguage = profile.settings.language;
     auto restoreAppliedState = [this, &appliedLanguage, &error]() {
         audio.setVolume(profile.settings.soundVolume);
+        applyTextureFiltering(profile.settings.textureFiltering);
         if (localization.language() != appliedLanguage && !localization.setLanguage(appliedLanguage)) {
             error += " / Cannot restore the interface language.";
         }
@@ -288,8 +299,26 @@ bool Game::applySettings(const Settings& settings, std::string& error)
     }
     profile = std::move(candidate);
     audio.setVolume(profile.settings.soundVolume);
+    applyTextureFiltering(profile.settings.textureFiltering);
     menu->setAppliedSettings(profile.settings);
     return true;
+}
+
+void Game::applyTextureFiltering(bool enabled)
+{
+    textureFilteringEnabled = enabled;
+    const NE::TextureFilter filter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
+    for (BlockVisual& block : assets.blocks) {
+        for (NE::Sprite& frame : block.frames) {
+            frame.filter = filter;
+        }
+    }
+    for (NE::Animation& upgrade : assets.upgrades) {
+        upgrade.filter = filter;
+    }
+    if (arena) {
+        arena->setTextureFilter(filter);
+    }
 }
 
 bool Game::previewLanguage(const std::string& code, std::string& error)
@@ -540,6 +569,16 @@ void Game::finishLevelLost()
     audio.play(SoundId::LevelFail);
 }
 
+bool Game::drawText(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_view text,
+    NE::Vector2 position, float scale, NE::Color color, NE::TextAlignment alignment,
+    float wrapWidth, int layer, float order, NE::ResourceError& error, float lineSpacing)
+{
+    const NE::TextureFilter filter = textureFilteringEnabled
+        ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
+    return drawTextFiltered(renderer, font, text, position, scale, color, alignment, wrapWidth, layer, order,
+        error, filter, lineSpacing);
+}
+
 bool Game::drawMenuWorld(NE::Renderer2D& renderer, NE::ResourceError& error)
 {
     NE::DrawOptions background;
@@ -584,42 +623,44 @@ bool Game::drawMenuWorld(NE::Renderer2D& renderer, NE::ResourceError& error)
     auto scaledFont = [viewScale](float desired, int minimum) {
         return std::max(desired * viewScale, static_cast<float>(minimum)) / viewScale;
     };
-    const float kickerScale = scaledFont(0.86F, 1);
     const float titleScale = scaledFont(1.95F, 2);
     const float taglineScale = scaledFont(0.92F, 1);
     const float descriptionScale = scaledFont(0.92F, 1);
     float cursorY = 176.0F;
 
-    if (!drawText(renderer, assets.bodyFont, localization.text("menu.kicker"), NE::Vector2{116, cursorY},
-            kickerScale, NE::Color{0.64F, 0.94F, 1.0F, 0.92F}, NE::TextAlignment::Left, 0, -4, 0, error)) {
+    if (!drawText(renderer, assets.titleFont, localization.text("menu.kicker"), NE::Vector2{116, cursorY},
+            taglineScale, NE::Color{Teal.red, Teal.green, Teal.blue, 0.95F}, NE::TextAlignment::Left, 0, -4, 0,
+            error)) {
         return false;
     }
-    cursorY += assets.bodyFont.lineHeight() * kickerScale + 8.0F;
+    cursorY += assets.titleFont.lineHeight() * taglineScale + 8.0F;
 
     const std::string title = "VITRAGE";
-    if (!drawText(renderer, assets.titleFont, title, NE::Vector2{116, cursorY + 4}, titleScale,
-            NE::Color{0, 0, 0, 0.55F}, NE::TextAlignment::Left, 0, -6, 0, error)
-        || !drawText(renderer, assets.titleFont, title, NE::Vector2{114, cursorY + 2}, titleScale,
-            NE::Color{0.38F, 0.82F, 1.0F, 0.28F}, NE::TextAlignment::Left, 0, -5, 0, error)
-        || !drawText(renderer, assets.titleFont, title, NE::Vector2{112, cursorY}, titleScale,
-            NE::Color{0.97F, 0.99F, 1.0F, 1}, NE::TextAlignment::Left, 0, -4, 0, error)) {
+    if (!drawText(renderer, assets.titleFont, title, NE::Vector2{112, cursorY}, titleScale,
+            Accent, NE::TextAlignment::Left, 0, -4, 0, error)) {
         return false;
     }
     cursorY += assets.titleFont.lineHeight() * titleScale + 6.0F;
 
     if (!drawText(renderer, assets.titleFont, localization.text("menu.tagline"), NE::Vector2{116, cursorY},
-            taglineScale, NE::Color{0.82F, 0.90F, 1.0F, 0.92F}, NE::TextAlignment::Left, 0, -4, 0, error)) {
+            taglineScale, NE::Color{Teal.red, Teal.green, Teal.blue, 0.95F}, NE::TextAlignment::Left, 0, -4, 0,
+            error)) {
         return false;
     }
     cursorY += assets.titleFont.lineHeight() * taglineScale + 8.0F;
 
     // Акцентная линия под заголовком.
     NE::DrawOptions line;
-    line.color = NE::Color{0.50F, 0.92F, 1.0F, 0.82F};
+    line.color = Accent;
     line.layer = -3;
-    renderer.drawRectangle(NE::Rect{116, cursorY, 124, 2}, line);
-    line.color = NE::Color{0.34F, 0.58F, 0.86F, 0.5F};
-    renderer.drawRectangle(NE::Rect{248, cursorY, 58, 2}, line);
+    renderer.drawRectangle(NE::Rect{116, cursorY, 124, 3}, line);
+    line.color = NE::Color{Ink.red, Ink.green, Ink.blue, 0.35F};
+    renderer.drawRectangle(NE::Rect{248, cursorY, 58, 3}, line);
+    const std::array<NE::Color, 3> diamondColors{{
+        NE::Color{0.910F, 0.670F, 0.190F, 0.90F},
+        NE::Color{0.141F, 0.545F, 0.533F, 0.80F},
+        NE::Color{0.847F, 0.298F, 0.180F, 0.70F},
+    }};
     for (int index = 0; index < 3; ++index) {
         const float cx = 330.0F + static_cast<float>(index) * 18.0F;
         const float size = 4.0F - static_cast<float>(index) * 0.7F;
@@ -628,14 +669,15 @@ bool Game::drawMenuWorld(NE::Renderer2D& renderer, NE::ResourceError& error)
             NE::Vector2{cx, cursorY + 1 + size}, NE::Vector2{cx - size, cursorY + 1},
         };
         NE::DrawOptions diamondOptions;
-        diamondOptions.color = NE::Color{0.64F, 0.94F, 1.0F, 0.80F - static_cast<float>(index) * 0.2F};
+        diamondOptions.color = diamondColors[static_cast<std::size_t>(index)];
         diamondOptions.layer = -3;
         renderer.drawPolygon(diamond, diamondOptions);
     }
     cursorY += 12.0F;
 
     if (!drawText(renderer, assets.bodyFont, localization.text("menu.description"), NE::Vector2{116, cursorY},
-            descriptionScale, NE::Color{0.58F, 0.73F, 0.86F, 0.95F}, NE::TextAlignment::Left, 430, -4, 0, error)) {
+            descriptionScale, NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.95F},
+            NE::TextAlignment::Left, 430, -4, 0, error)) {
         return false;
     }
     return true;
@@ -699,8 +741,8 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
         const float cx = originX + 48.0F + static_cast<float>(index) * 23.0F;
         const float cy = originY + 445.0F;
         const bool alive = index < arena->lives();
-        const NE::Color color = alive ? NE::Color{0.58F, 0.95F, 1.0F, 0.95F}
-            : NE::Color{0.30F, 0.42F, 0.58F, 0.32F};
+        const NE::Color color = alive ? Teal
+            : NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.32F};
         const NE::Polygon diamond{
             NE::Vector2{cx, cy - 7.5F}, NE::Vector2{cx + 6.0F, cy},
             NE::Vector2{cx, cy + 7.5F}, NE::Vector2{cx - 6.0F, cy},
@@ -718,7 +760,8 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
         }
     }
     if (!drawText(renderer, assets.bodyFont, localization.text("hud.footer"), at(40, 646), textScale,
-            NE::Color{0.46F, 0.60F, 0.76F, 0.85F}, NE::TextAlignment::Left, 176, 2, 0, error)) {
+            NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.90F}, NE::TextAlignment::Left, 176, 2, 0,
+            error)) {
         return false;
     }
 
@@ -733,10 +776,11 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
         const bool active = remaining > 0;
         const float rowY = 136.0F + static_cast<float>(index) * 62.0F;
         const NE::Color tint = upgradeColor(kind);
-        const NE::Color iconColor = active ? NE::Color{1, 1, 1, 1} : NE::Color{0.55F, 0.65F, 0.76F, 0.38F};
+        const NE::Color iconColor = active ? NE::Color{1, 1, 1, 1} : NE::Color{1, 1, 1, 0.32F};
         drawSpriteInRect(renderer, assets.upgrades[upgradeVisualIndex(kind)],
             NE::Rect{originX + 1072, originY + rowY, 24, 24}, iconColor, 2, 0);
-        const NE::Color nameColor = active ? TextMain : NE::Color{0.52F, 0.64F, 0.78F, 0.5F};
+        const NE::Color nameColor = active ? TextMain
+            : NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.80F};
         if (!drawText(renderer, assets.bodyFont, localization.text(upgradeNameKey(kind)),
                 at(1102, rowY), textScale, nameColor, NE::TextAlignment::Left, 130, 2, 0, error)) {
             return false;
@@ -751,13 +795,14 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
         const float secondLineY = rowY + bodyHeight + 4.0F;
         // Ширина нужна для выравнивания: при width = 0 TextLayout не сдвигает строку.
         if (!drawText(renderer, assets.bodyFont, remainingText, at(1182, secondLineY), textScale,
-                active ? tint : NE::Color{0.52F, 0.64F, 0.78F, 0.5F}, NE::TextAlignment::Right,
+                active ? tint : NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.80F},
+                NE::TextAlignment::Right,
                 50, 2, 0, error)) {
             return false;
         }
         NE::DrawOptions bar;
         bar.layer = 2;
-        bar.color = NE::Color{0.10F, 0.17F, 0.28F, 0.86F};
+        bar.color = NE::Color{Ink.red, Ink.green, Ink.blue, 0.16F};
         const float barY = secondLineY + bodyHeight * 0.5F - 2.0F;
         renderer.drawRectangle(NE::Rect{originX + 1102, originY + barY, 74, 4}, bar);
         if (active) {
@@ -779,9 +824,9 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
         const float fraction = std::clamp(static_cast<float>(destroyed) / static_cast<float>(total), 0.0F, 1.0F);
         NE::DrawOptions bar;
         bar.layer = 2;
-        bar.color = NE::Color{0.10F, 0.17F, 0.28F, 0.86F};
+        bar.color = NE::Color{Ink.red, Ink.green, Ink.blue, 0.16F};
         renderer.drawRectangle(NE::Rect{originX + 1072, originY + 430, 160, 6}, bar);
-        bar.color = NE::Color{0.44F, 0.90F, 1.0F, 0.92F};
+        bar.color = Teal;
         renderer.drawRectangle(NE::Rect{originX + 1072, originY + 430, 160 * fraction, 6}, bar);
     }
     if (!drawText(renderer, assets.bodyFont, localization.text("hud.blocks") + ": "
@@ -814,15 +859,15 @@ bool Game::drawHud(NE::Renderer2D& renderer, NE::ResourceError& error)
     if (arena->waitingForLaunch() && mode == Mode::Playing) {
         const float pulse = 0.72F + 0.24F * std::sin(static_cast<float>(realTime) * 4.2F);
         NE::DrawOptions pill;
-        pill.color = NE::Color{0.015F, 0.035F, 0.075F, 0.62F};
+        pill.color = NE::Color{Ink.red, Ink.green, Ink.blue, 0.88F};
         pill.layer = 1;
         renderer.drawRectangle(NE::Rect{originX + 448, originY + 566, 384, 34}, pill);
         NE::DrawOptions edge;
-        edge.color = NE::Color{0.50F, 0.92F, 1.0F, 0.24F};
+        edge.color = NE::Color{1.0F, 0.965F, 0.886F, 0.35F};
         edge.layer = 1;
         renderer.drawRectangle(NE::Rect{originX + 448, originY + 566, 384, 1}, edge);
         if (!drawText(renderer, assets.bodyFont, localization.text("hud.launchHint"),
-                at(448, 573), textScale, NE::Color{0.66F, 0.95F, 1.0F, pulse}, NE::TextAlignment::Center,
+                at(448, 573), textScale, NE::Color{1.0F, 0.965F, 0.886F, pulse}, NE::TextAlignment::Center,
                 384, 3, 0, error)) {
             return false;
         }
@@ -834,7 +879,7 @@ void Game::drawShade(NE::Renderer2D& renderer, float alpha)
 {
     renderer.setUiView(hudView);
     NE::DrawOptions options;
-    options.color = NE::Color{0.008F, 0.014F, 0.035F, alpha};
+    options.color = NE::Color{0.100F, 0.080F, 0.120F, alpha};
     options.layer = 0;
     renderer.drawRectangle(NE::Rect{0, 0, hudView.size.width, hudView.size.height}, options);
 }
@@ -854,7 +899,7 @@ bool Game::onRender(const NE::FrameInfo& frame, Platform::Error& error)
         renderer.setWorldView(baseView);
         drawn = drawMenuWorld(renderer, failure);
         if (drawn && menu->needsDim()) {
-            drawShade(renderer, 0.56F);
+            drawShade(renderer, 0.42F);
         }
         if (drawn) {
             drawn = menu->draw(renderer, failure);
@@ -886,7 +931,7 @@ bool Game::onRender(const NE::FrameInfo& frame, Platform::Error& error)
         }
         drawn = drawHud(renderer, failure);
         if (drawn && mode != Mode::Playing) {
-            drawShade(renderer, 0.62F);
+            drawShade(renderer, 0.52F);
             drawn = menu->draw(renderer, failure);
         }
     }

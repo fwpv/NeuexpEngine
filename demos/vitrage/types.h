@@ -13,6 +13,18 @@ constexpr int LevelCount = 10;
 constexpr float ReferenceWidth = 1280;
 constexpr float ReferenceHeight = 720;
 
+// Палитра светлой ретро-темы: бумага, тёмные чернила и тёплые акценты.
+namespace Theme
+{
+constexpr NeuexpEngine::Color Ink{0.173F, 0.141F, 0.220F, 1};
+constexpr NeuexpEngine::Color InkSoft{0.300F, 0.220F, 0.180F, 1};
+constexpr NeuexpEngine::Color Paper{0.980F, 0.953F, 0.886F, 1};
+constexpr NeuexpEngine::Color PaperShade{0.910F, 0.851F, 0.733F, 1};
+constexpr NeuexpEngine::Color Vermilion{0.847F, 0.298F, 0.180F, 1};
+constexpr NeuexpEngine::Color Teal{0.120F, 0.490F, 0.480F, 1};
+constexpr NeuexpEngine::Color Ochre{0.500F, 0.270F, 0.020F, 1};
+}
+
 constexpr float FieldLeft = 240;
 constexpr float FieldTop = 90;
 constexpr float FieldRight = 1040;
@@ -145,17 +157,17 @@ constexpr NeuexpEngine::Color upgradeColor(UpgradeKind kind)
 {
     switch (kind) {
     case UpgradeKind::Wide:
-        return {0.34F, 0.90F, 1.0F, 1};
+        return {0.120F, 0.490F, 0.480F, 1};
     case UpgradeKind::Laser:
-        return {1.0F, 0.40F, 0.88F, 1};
+        return {0.660F, 0.200F, 0.450F, 1};
     case UpgradeKind::Multiball:
-        return {1.0F, 0.82F, 0.38F, 1};
+        return {0.680F, 0.420F, 0.080F, 1};
     case UpgradeKind::Slow:
-        return {0.56F, 0.70F, 1.0F, 1};
+        return {0.220F, 0.330F, 0.620F, 1};
     case UpgradeKind::Shield:
-        return {0.40F, 1.0F, 0.78F, 1};
+        return {0.120F, 0.480F, 0.340F, 1};
     case UpgradeKind::Life:
-        return {1.0F, 0.50F, 0.62F, 1};
+        return {0.700F, 0.220F, 0.320F, 1};
     case UpgradeKind::Count:
         break;
     }

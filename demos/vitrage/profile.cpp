@@ -38,6 +38,7 @@ bool loadProfile(const std::filesystem::path& path, Profile& profile, std::strin
             storageError)
         || !file.readFlag("settings", "vsync", candidate.settings.vsync, storageError)
         || !file.readFlag("settings", "screenShake", candidate.settings.screenShake, storageError)
+        || !file.readFlag("settings", "textureFiltering", candidate.settings.textureFiltering, storageError)
         || !file.readText("settings", "language", candidate.settings.language, storageError)) {
         error = storageError.message;
         return false;
@@ -89,6 +90,7 @@ bool saveProfile(const std::filesystem::path& path, const Profile& profile, std:
     if (!file.setNumber("settings", "soundVolume", profile.settings.soundVolume)
         || !file.setFlag("settings", "vsync", profile.settings.vsync)
         || !file.setFlag("settings", "screenShake", profile.settings.screenShake)
+        || !file.setFlag("settings", "textureFiltering", profile.settings.textureFiltering)
         || !file.setText("settings", "language", profile.settings.language)
         || !file.setNumber("progress", "unlockedLevel", profile.progress.unlockedLevel)
         || !file.setFlag("progress", "completedAll", profile.progress.completedAll)) {

@@ -19,23 +19,23 @@ constexpr std::array<const char*, UpgradeKindCount> UpgradeNames{
     "upgrade_wide", "upgrade_laser", "upgrade_multiball",
     "upgrade_slow", "upgrade_shield", "upgrade_life"};
 constexpr std::array<NeuexpEngine::Color, 6> BlockGlows{{
-    NeuexpEngine::Color{0.30F, 0.86F, 1.0F, 1.0F},
-    NeuexpEngine::Color{0.66F, 0.42F, 1.0F, 1.0F},
-    NeuexpEngine::Color{1.0F, 0.64F, 0.25F, 1.0F},
-    NeuexpEngine::Color{1.0F, 0.32F, 0.28F, 1.0F},
-    NeuexpEngine::Color{0.33F, 1.0F, 0.77F, 1.0F},
-    NeuexpEngine::Color{0.40F, 0.56F, 0.74F, 1.0F},
+    NeuexpEngine::Color{0.18F, 0.60F, 0.56F, 1.0F},
+    NeuexpEngine::Color{0.60F, 0.30F, 0.59F, 1.0F},
+    NeuexpEngine::Color{0.88F, 0.60F, 0.19F, 1.0F},
+    NeuexpEngine::Color{0.88F, 0.35F, 0.20F, 1.0F},
+    NeuexpEngine::Color{0.34F, 0.69F, 0.43F, 1.0F},
+    NeuexpEngine::Color{0.42F, 0.46F, 0.53F, 1.0F},
 }};
 
 bool loadRegion(const NeuexpEngine::TextureAtlas& atlas, std::string_view name,
-    NeuexpEngine::Sprite& result, NeuexpEngine::ResourceError& error)
+    NeuexpEngine::TextureFilter filter, NeuexpEngine::Sprite& result, NeuexpEngine::ResourceError& error)
 {
     if (!atlas.createSprite(name, result)) {
         error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
             "Missing atlas region: " + std::string(name)};
         return false;
     }
-    result.filter = NeuexpEngine::TextureFilter::Linear;
+    result.filter = filter;
     return true;
 }
 
@@ -43,7 +43,8 @@ bool loadStateSet(const NeuexpEngine::TextureAtlas& atlas, std::string_view pref
     std::array<NeuexpEngine::Sprite, 4>& result, NeuexpEngine::ResourceError& error)
 {
     for (std::size_t index = 0; index < SkinStates.size(); ++index) {
-        if (!loadRegion(atlas, std::string(prefix) + "_" + SkinStates[index], result[index], error)) {
+        if (!loadRegion(atlas, std::string(prefix) + "_" + SkinStates[index],
+                NeuexpEngine::TextureFilter::Linear, result[index], error)) {
             return false;
         }
     }
@@ -70,8 +71,10 @@ bool Assets::load(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Resour
     for (std::size_t kind = 0; kind < blocks.size(); ++kind) {
         blocks[kind].glow = BlockGlows[kind];
         for (std::size_t stage = 0; stage < blocks[kind].frames.size(); ++stage) {
+            // Игровые спрайты остаются чёткими при масштабировании и повороте,
+            // в том числе во время показа блоков в меню.
             if (!loadRegion(blockAtlas, std::string(BlockNames[kind]) + "_" + std::to_string(stage),
-                    blocks[kind].frames[stage], error)) {
+                    NeuexpEngine::TextureFilter::Nearest, blocks[kind].frames[stage], error)) {
                 return false;
             }
         }
@@ -96,7 +99,7 @@ bool Assets::load(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Resour
             return false;
         }
         upgrades[index].setMode(NeuexpEngine::AnimationMode::Loop);
-        upgrades[index].filter = NeuexpEngine::TextureFilter::Linear;
+        upgrades[index].filter = NeuexpEngine::TextureFilter::Nearest;
     }
 
     NeuexpEngine::Texture uiTexture;

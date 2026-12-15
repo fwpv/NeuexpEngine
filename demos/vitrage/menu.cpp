@@ -18,10 +18,10 @@ namespace NE = NeuexpEngine;
 
 namespace
 {
-constexpr NE::Color TextMain{0.92F, 0.96F, 1.0F, 1};
-constexpr NE::Color TextSoft{0.58F, 0.73F, 0.86F, 1};
-constexpr NE::Color Accent{0.64F, 0.94F, 1.0F, 1};
-constexpr NE::Color ErrorWarm{1.0F, 0.58F, 0.50F, 1};
+constexpr NE::Color TextMain{Theme::Ink};
+constexpr NE::Color TextSoft{Theme::InkSoft};
+constexpr NE::Color Accent{Theme::Vermilion};
+constexpr NE::Color ErrorWarm{0.660F, 0.140F, 0.110F, 1};
 
 NE::Size2 buttonSize(const Assets& assets, float width, bool small)
 {
@@ -81,10 +81,18 @@ void Menu::build()
 void Menu::stylePanel(UI::Container& panel) const
 {
     UI::Style& style = panel.style();
-    style.background = NE::Color{0.054F, 0.082F, 0.145F, 0.955F};
-    style.pressed = NE::Color{0.022F, 0.030F, 0.068F, 0.965F};
-    style.border = NE::Color{0.30F, 0.68F, 0.85F, 0.62F};
-    style.accent = NE::Color{0.58F, 0.93F, 1.0F, 0.92F};
+    style.background = NE::Color{Theme::Paper.red, Theme::Paper.green, Theme::Paper.blue, 0.97F};
+    style.pressed = Theme::PaperShade;
+    style.border = Theme::Ink;
+    style.accent = Theme::Vermilion;
+}
+
+void Menu::applyTextFilter(bool enabled)
+{
+    const NE::TextureFilter filter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
+    for (const std::shared_ptr<UI::Element>& element : textElements) {
+        element->style().textFilter = filter;
+    }
 }
 
 void Menu::styleAll()
@@ -96,7 +104,6 @@ void Menu::styleAll()
         style.font = font;
         style.foreground = color;
         style.textAlignment = alignment;
-        style.textFilter = NE::TextureFilter::Nearest;
         style.padding = padding;
         style.images = {};
         style.checkedImages = {};
@@ -158,6 +165,7 @@ void Menu::styleAll()
     button(settingsBackButton);
     checkbox(vsyncCheck);
     checkbox(shakeCheck);
+    checkbox(textureCheck);
     label(settingsInfo, assetStore.smallFont, TextSoft);
 
     label(pauseTitle, assetStore.titleFont, TextMain);
@@ -172,6 +180,7 @@ void Menu::styleAll()
     label(resultStats, assetStore.smallFont, TextSoft);
     button(resultPrimary);
     button(resultSecondary);
+    applyTextFilter(appliedSettings.textureFiltering);
 }
 
 void Menu::buildMainScreen()
@@ -237,7 +246,7 @@ void Menu::buildSettingsScreen()
 {
     std::shared_ptr<UI::Container> frame;
     settingsScreen = makeScreen(frames, frame);
-    settingsPanel = makePanel(frame, NE::Size2{740, 500}, NE::Vector2{270, 110}, 24, 8);
+    settingsPanel = makePanel(frame, NE::Size2{740, 540}, NE::Vector2{270, 90}, 24, 8);
 
     settingsTitle = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{660, 50}));
 
@@ -256,6 +265,7 @@ void Menu::buildSettingsScreen()
 
     vsyncCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
     shakeCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
+    textureCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
 
     auto actionRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{480, 46}));
     actionRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
@@ -284,6 +294,11 @@ void Menu::buildSettingsScreen()
     }));
     subscriptions.push_back(shakeCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft.screenShake = event.checked;
+    }));
+    subscriptions.push_back(textureCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
+        draft.textureFiltering = event.checked;
+        callbackSet.previewTextureFiltering(event.checked);
+        applyTextFilter(event.checked);
     }));
     subscriptions.push_back(saveSettingsButton->subscribe(UI::EventType::Click, [this] {
         click();
@@ -423,6 +438,7 @@ void Menu::setProfileWritable(bool writable)
 void Menu::setAppliedSettings(const Settings& settings)
 {
     appliedSettings = settings;
+    applyTextFilter(appliedSettings.textureFiltering);
 }
 
 void Menu::showMain()
@@ -474,6 +490,7 @@ void Menu::retranslate()
     soundLabel->setText(localizationRef.text("settings.sound"));
     vsyncCheck->setText(localizationRef.text("settings.vsync"));
     shakeCheck->setText(localizationRef.text("settings.shake"));
+    textureCheck->setText(localizationRef.text("settings.textureFilter"));
     saveSettingsButton->setText(localizationRef.text("settings.save"));
     settingsBackButton->setText(localizationRef.text("settings.back"));
     updateVolumeLabel();
@@ -597,6 +614,7 @@ void Menu::openSettings()
     settingsNotice.clear();
     vsyncCheck->setChecked(draft.vsync);
     shakeCheck->setChecked(draft.screenShake);
+    textureCheck->setChecked(draft.textureFiltering);
     vsyncCheck->setEnabled(vsyncSupported);
     updateVolumeLabel();
     updateLanguageButtons();
@@ -612,6 +630,8 @@ void Menu::cancelSettings()
         callbackSet.showMessage(error);
     }
     callbackSet.previewVolume(appliedSettings.soundVolume);
+    callbackSet.previewTextureFiltering(appliedSettings.textureFiltering);
+    applyTextFilter(appliedSettings.textureFiltering);
     retranslate();
     gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
 }
@@ -624,12 +644,14 @@ void Menu::applySettings()
     std::string error;
     if (!callbackSet.applySettings(draft, error)) {
         settingsNotice = error;
+        applyTextFilter(appliedSettings.textureFiltering);
         retranslate();
         callbackSet.showMessage(error);
         return;
     }
     appliedSettings = draft;
     settingsNotice.clear();
+    applyTextFilter(appliedSettings.textureFiltering);
     retranslate();
     gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
 }

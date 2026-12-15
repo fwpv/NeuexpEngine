@@ -33,6 +33,11 @@ constexpr float UpgradeDropChance = 0.12F;
 constexpr float ExplosiveDropChance = 0.30F;
 constexpr float MaximumParticles = 700;
 constexpr int MaximumBalls = 6;
+constexpr NE::Color Ink{Theme::Ink};
+constexpr NE::Color Paper{Theme::Paper};
+constexpr NE::Color Vermilion{Theme::Vermilion};
+constexpr NE::Color Teal{Theme::Teal};
+constexpr NE::Color Plum{0.660F, 0.200F, 0.450F, 1};
 
 constexpr NE::CollisionLayer BlockLayer = 1U << 0;
 constexpr NE::CollisionLayer PaddleLayer = 1U << 1;
@@ -107,6 +112,13 @@ public:
         hitPoints = std::max(0, hitPoints - amount);
         flash = 1;
         return hitPoints <= 0;
+    }
+
+    void setFilter(NE::TextureFilter filter)
+    {
+        for (NE::Sprite& frame : frames) {
+            frame.filter = filter;
+        }
     }
 
     void update(float deltaTime) override
@@ -200,14 +212,15 @@ public:
     void draw(NE::Renderer2D& renderer) const override
     {
         const NE::Vector2 center = transform().position;
-        const NE::Color glow = NE::Color{0.32F, 0.86F, 1.0F, 1};
+        const NE::Color glow = Vermilion;
         drawCapsule(renderer, center, width + 18, PaddleHeight + 12,
             NE::Color{glow.red, glow.green, glow.blue, 0.10F + 0.12F * pulseStrength}, drawLayer() - 1, 0);
-        drawCapsule(renderer, center, width, PaddleHeight, NE::Color{0.05F, 0.14F, 0.27F, 1}, drawLayer(), 0);
+        drawCapsule(renderer, center, width, PaddleHeight, Ink, drawLayer(), 0);
         drawCapsule(renderer, center, width - 8, PaddleHeight - 5,
-            NE::Color{0.18F + 0.16F * pulseStrength, 0.60F, 0.80F + 0.10F * pulseStrength, 0.96F}, drawLayer(), 1);
+            NE::Color{0.80F + 0.12F * pulseStrength, 0.34F + 0.14F * pulseStrength,
+                0.19F + 0.08F * pulseStrength, 1}, drawLayer(), 1);
         NE::DrawOptions highlight;
-        highlight.color = NE::Color{0.84F, 0.98F, 1.0F, 0.55F + 0.25F * pulseStrength};
+        highlight.color = NE::Color{Paper.red, Paper.green, Paper.blue, 0.55F + 0.25F * pulseStrength};
         highlight.layer = drawLayer();
         highlight.order = 2;
         renderer.drawRectangle(NE::Rect{center.x - width * 0.5F + 11, center.y - PaddleHeight * 0.5F + 2.5F,
@@ -216,12 +229,12 @@ public:
             for (float direction : {-1.0F, 1.0F}) {
                 const NE::Vector2 cannon{center.x + direction * (width * 0.5F - 11), center.y - PaddleHeight * 0.5F - 2};
                 NE::DrawOptions glowOptions;
-                glowOptions.color = NE::Color{1.0F, 0.40F, 0.88F, 0.28F};
+                glowOptions.color = NE::Color{Plum.red, Plum.green, Plum.blue, 0.24F};
                 glowOptions.layer = drawLayer();
                 glowOptions.order = 3;
                 renderer.drawCircle(NE::Circle{cannon, 7}, glowOptions, NE::ShapeFill::Filled, 20);
                 NE::DrawOptions coreOptions;
-                coreOptions.color = NE::Color{1.0F, 0.78F, 0.95F, 1};
+                coreOptions.color = Paper;
                 coreOptions.layer = drawLayer();
                 coreOptions.order = 4;
                 renderer.drawCircle(NE::Circle{cannon, 2.6F}, coreOptions, NE::ShapeFill::Filled, 16);
@@ -266,6 +279,11 @@ public:
     UpgradeKind kind() const
     {
         return pickupKind;
+    }
+
+    void setFilter(NE::TextureFilter filter)
+    {
+        animation.filter = filter;
     }
 
     void update(float deltaTime) override
@@ -355,6 +373,7 @@ struct Arena::Impl
 
     void start(const LevelData& data, int startLives, int startScore, std::uint32_t seed);
     void update(float deltaTime);
+    void setTextureFilter(NE::TextureFilter filter);
 
     void updateTimers(float deltaTime);
     void updatePaddle(float deltaTime);
@@ -534,6 +553,20 @@ void Arena::Impl::start(const LevelData& data, int startLives, int startScore, s
     respawnBall();
 }
 
+void Arena::Impl::setTextureFilter(NE::TextureFilter filter)
+{
+    for (BlockObject* block : blocks) {
+        if (block != nullptr) {
+            block->setFilter(filter);
+        }
+    }
+    for (NE::GameObject* object : scene.findByGroup("upgrade")) {
+        if (auto* upgrade = dynamic_cast<UpgradeObject*>(object)) {
+            upgrade->setFilter(filter);
+        }
+    }
+}
+
 void Arena::Impl::respawnBall()
 {
     balls.clear();
@@ -628,7 +661,7 @@ void Arena::Impl::bounceWalls(Ball& ball)
             sounds.push_back(SoundId::Shield);
             shieldSoundCooldown = 0.3F;
         }
-        spawnSparks(NE::Vector2{ball.position.x, InteriorBottom - 2}, NE::Color{0.42F, 1.0F, 0.80F, 1}, 4);
+        spawnSparks(NE::Vector2{ball.position.x, InteriorBottom - 2}, NE::Color{0.14F, 0.58F, 0.48F, 1}, 4);
         return;
     }
     ball.lost = true;
@@ -665,7 +698,7 @@ bool Arena::Impl::bouncePaddle(Ball& ball)
     paddle->pulse();
     sounds.push_back(SoundId::Paddle);
     trauma = std::min(1.0F, trauma + 0.025F);
-    spawnSparks(NE::Vector2{ball.position.x, PaddleY - PaddleHeight * 0.5F}, NE::Color{0.58F, 0.94F, 1.0F, 1}, 4);
+    spawnSparks(NE::Vector2{ball.position.x, PaddleY - PaddleHeight * 0.5F}, Vermilion, 4);
     return true;
 }
 
@@ -749,8 +782,8 @@ void Arena::Impl::fireLaser()
     bullets.push_back(Bullet{NE::Vector2{centerX - offset, y}});
     bullets.push_back(Bullet{NE::Vector2{centerX + offset, y}});
     sounds.push_back(SoundId::Laser);
-    spawnSparks(NE::Vector2{centerX - offset, y}, NE::Color{1.0F, 0.5F, 0.9F, 1}, 2);
-    spawnSparks(NE::Vector2{centerX + offset, y}, NE::Color{1.0F, 0.5F, 0.9F, 1}, 2);
+    spawnSparks(NE::Vector2{centerX - offset, y}, Plum, 2);
+    spawnSparks(NE::Vector2{centerX + offset, y}, Plum, 2);
 }
 
 void Arena::Impl::updateBullets(float deltaTime)
@@ -967,16 +1000,16 @@ void Arena::Impl::spawnBlockBurst(NE::Vector2 position, NE::Color color)
 
 void Arena::Impl::spawnExplosionBurst(NE::Vector2 position)
 {
-    const NE::Color fire{1.0F, 0.38F, 0.22F, 1};
+    const NE::Color fire{0.86F, 0.30F, 0.16F, 1};
     addShockwave(position, 14, ExplosionRadius, 0.38F, fire);
-    addShockwave(position, 6, ExplosionRadius * 0.62F, 0.30F, NE::Color{1.0F, 0.86F, 0.44F, 1});
+    addShockwave(position, 6, ExplosionRadius * 0.62F, 0.30F, NE::Color{0.95F, 0.72F, 0.25F, 1});
     for (int index = 0; index < 30; ++index) {
         const float angle = randomUnit() * NE::Pi * 2.0F;
         const float speed = 110.0F + randomUnit() * 390.0F;
         Particle particle;
         particle.position = position + NE::Vector2{(randomUnit() - 0.5F) * 34, (randomUnit() - 0.5F) * 26};
         particle.velocity = NE::Vector2{std::cos(angle), std::sin(angle)} * speed;
-        particle.color = index % 4 == 0 ? NE::Color{1.0F, 0.92F, 0.68F, 1} : fire;
+        particle.color = index % 4 == 0 ? NE::Color{1.0F, 0.86F, 0.58F, 1} : fire;
         particle.maximumLife = 0.35F + randomUnit() * 0.55F;
         particle.life = particle.maximumLife;
         particle.size = 2.2F + randomUnit() * 4.8F;
@@ -1012,8 +1045,8 @@ void Arena::Impl::addPopup(NE::Vector2 position, int points, NE::Color tint)
     Popup popup;
     popup.position = position + NE::Vector2{0, -6};
     popup.text = "+" + std::to_string(points);
-    popup.color = tint.red > tint.blue ? NE::Color{1.0F, 0.82F, 0.48F, 1}
-        : NE::Color{0.74F, 0.96F, 1.0F, 1};
+    popup.color = tint.red > tint.blue ? NE::Color{0.70F, 0.22F, 0.10F, 1}
+        : NE::Color{0.07F, 0.42F, 0.42F, 1};
     popup.maximumLife = 0.85F;
     popup.life = popup.maximumLife;
     popups.push_back(popup);
@@ -1201,40 +1234,49 @@ void Arena::Impl::update(float deltaTime)
 
 void Arena::Impl::drawFieldFrame(NE::Renderer2D& renderer) const
 {
-    const NE::Color cyan{0.32F, 0.82F, 0.98F, 1};
-    NE::DrawOptions glow;
-    glow.color = NE::Color{cyan.red, cyan.green, cyan.blue, 0.13F};
-    glow.layer = 1;
-    glow.order = -20;
-    renderer.drawRectangle(NE::Rect{FieldLeft - 5, FieldTop - 5, FieldRight - FieldLeft + 10, 10}, glow);
-    renderer.drawRectangle(NE::Rect{FieldLeft - 5, FieldBottom - 5, FieldRight - FieldLeft + 10, 10}, glow);
-    renderer.drawRectangle(NE::Rect{FieldLeft - 5, FieldTop - 5, 10, FieldBottom - FieldTop + 10}, glow);
-    renderer.drawRectangle(NE::Rect{FieldRight - 5, FieldTop - 5, 10, FieldBottom - FieldTop + 10}, glow);
+    NE::DrawOptions shade;
+    shade.color = NE::Color{Ink.red, Ink.green, Ink.blue, 0.08F};
+    shade.layer = 1;
+    shade.order = -20;
+    renderer.drawRectangle(NE::Rect{FieldLeft - 5, FieldTop - 5, FieldRight - FieldLeft + 10, 10}, shade);
+    renderer.drawRectangle(NE::Rect{FieldLeft - 5, FieldBottom - 5, FieldRight - FieldLeft + 10, 10}, shade);
+    renderer.drawRectangle(NE::Rect{FieldLeft - 5, FieldTop - 5, 10, FieldBottom - FieldTop + 10}, shade);
+    renderer.drawRectangle(NE::Rect{FieldRight - 5, FieldTop - 5, 10, FieldBottom - FieldTop + 10}, shade);
 
     NE::DrawOptions edge;
-    edge.color = NE::Color{cyan.red, cyan.green, cyan.blue, 0.46F};
+    edge.color = NE::Color{Ink.red, Ink.green, Ink.blue, 0.88F};
     edge.layer = 1;
     edge.order = -15;
-    renderer.drawRectangle(NE::Rect{FieldLeft, FieldTop, FieldRight - FieldLeft, 1}, edge);
-    renderer.drawRectangle(NE::Rect{FieldLeft, FieldBottom - 1, FieldRight - FieldLeft, 1}, edge);
-    renderer.drawRectangle(NE::Rect{FieldLeft, FieldTop, 1, FieldBottom - FieldTop}, edge);
-    renderer.drawRectangle(NE::Rect{FieldRight - 1, FieldTop, 1, FieldBottom - FieldTop}, edge);
+    constexpr float Border = 2;
+    renderer.drawRectangle(NE::Rect{FieldLeft, FieldTop, FieldRight - FieldLeft, Border}, edge);
+    renderer.drawRectangle(NE::Rect{FieldLeft, FieldBottom - Border, FieldRight - FieldLeft, Border}, edge);
+    renderer.drawRectangle(NE::Rect{FieldLeft, FieldTop, Border, FieldBottom - FieldTop}, edge);
+    renderer.drawRectangle(NE::Rect{FieldRight - Border, FieldTop, Border, FieldBottom - FieldTop}, edge);
+
+    NE::DrawOptions inner;
+    inner.color = NE::Color{Ink.red, Ink.green, Ink.blue, 0.20F};
+    inner.layer = 1;
+    inner.order = -16;
+    renderer.drawRectangle(NE::Rect{FieldLeft + 8, FieldTop + 8, FieldRight - FieldLeft - 16, 1}, inner);
+    renderer.drawRectangle(NE::Rect{FieldLeft + 8, FieldBottom - 9, FieldRight - FieldLeft - 16, 1}, inner);
+    renderer.drawRectangle(NE::Rect{FieldLeft + 8, FieldTop + 9, 1, FieldBottom - FieldTop - 18}, inner);
+    renderer.drawRectangle(NE::Rect{FieldRight - 9, FieldTop + 9, 1, FieldBottom - FieldTop - 18}, inner);
 
     NE::DrawOptions corner;
-    corner.color = NE::Color{0.72F, 0.96F, 1.0F, 0.88F};
+    corner.color = Vermilion;
     corner.layer = 1;
     corner.order = -10;
-    constexpr float Length = 22;
-    constexpr float Thickness = 2;
-    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldTop - 3, Length, Thickness}, corner);
-    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldTop - 3, Thickness, Length}, corner);
-    renderer.drawRectangle(NE::Rect{FieldRight - Length + 3, FieldTop - 3, Length, Thickness}, corner);
-    renderer.drawRectangle(NE::Rect{FieldRight - Thickness + 3, FieldTop - 3, Thickness, Length}, corner);
-    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldBottom - Thickness + 3, Length, Thickness}, corner);
-    renderer.drawRectangle(NE::Rect{FieldLeft - 3, FieldBottom - Length + 3, Thickness, Length}, corner);
-    renderer.drawRectangle(NE::Rect{FieldRight - Length + 3, FieldBottom - Thickness + 3, Length, Thickness},
+    constexpr float Length = 24;
+    constexpr float Thickness = 3;
+    renderer.drawRectangle(NE::Rect{FieldLeft - 4, FieldTop - 4, Length, Thickness}, corner);
+    renderer.drawRectangle(NE::Rect{FieldLeft - 4, FieldTop - 4, Thickness, Length}, corner);
+    renderer.drawRectangle(NE::Rect{FieldRight - Length + 4, FieldTop - 4, Length, Thickness}, corner);
+    renderer.drawRectangle(NE::Rect{FieldRight - Thickness + 4, FieldTop - 4, Thickness, Length}, corner);
+    renderer.drawRectangle(NE::Rect{FieldLeft - 4, FieldBottom - Thickness + 4, Length, Thickness}, corner);
+    renderer.drawRectangle(NE::Rect{FieldLeft - 4, FieldBottom - Length + 4, Thickness, Length}, corner);
+    renderer.drawRectangle(NE::Rect{FieldRight - Length + 4, FieldBottom - Thickness + 4, Length, Thickness},
         corner);
-    renderer.drawRectangle(NE::Rect{FieldRight - Thickness + 3, FieldBottom - Length + 3, Thickness, Length},
+    renderer.drawRectangle(NE::Rect{FieldRight - Thickness + 4, FieldBottom - Length + 4, Thickness, Length},
         corner);
 }
 
@@ -1247,7 +1289,8 @@ void Arena::Impl::drawBalls(NE::Renderer2D& renderer) const
             const NE::Vector2 direction = ball.velocity / speed;
             for (int ghost = 1; ghost <= 4; ++ghost) {
                 NE::DrawOptions options;
-                options.color = NE::Color{0.36F, 0.82F, 1.0F, 0.14F / static_cast<float>(ghost)};
+                options.color = NE::Color{Vermilion.red, Vermilion.green, Vermilion.blue,
+                    0.14F / static_cast<float>(ghost)};
                 options.layer = 6;
                 options.order = -4 + static_cast<float>(ghost);
                 renderer.drawCircle(NE::Circle{center - direction * (static_cast<float>(ghost) * 11),
@@ -1255,25 +1298,27 @@ void Arena::Impl::drawBalls(NE::Renderer2D& renderer) const
             }
         }
         NE::DrawOptions glow;
-        glow.color = NE::Color{0.36F, 0.86F, 1.0F, 0.10F};
+        glow.color = NE::Color{Vermilion.red, Vermilion.green, Vermilion.blue, 0.10F};
         glow.layer = 6;
         glow.order = 0;
         renderer.drawCircle(NE::Circle{center, BallRadius * 2.8F}, glow, NE::ShapeFill::Filled, 24);
-        glow.color = NE::Color{0.56F, 0.94F, 1.0F, 0.17F};
+        glow.color = NE::Color{Vermilion.red, Vermilion.green, Vermilion.blue, 0.15F};
         renderer.drawCircle(NE::Circle{center, BallRadius * 1.65F}, glow, NE::ShapeFill::Filled, 24);
 
         NE::DrawOptions core;
-        core.color = NE::Color{0.84F, 0.98F, 1.0F, 1};
+        core.color = Paper;
         core.layer = 7;
         core.order = 0;
         renderer.drawCircle(NE::Circle{center, BallRadius}, core, NE::ShapeFill::Filled, 24);
-        core.color = NE::Color{0.32F, 0.82F, 1.0F, 0.9F};
+        core.color = Ink;
         core.layer = 7;
         core.order = 1;
-        renderer.drawCircle(NE::Circle{center, BallRadius + 1}, core, NE::ShapeFill::Outline, 24);
-        core.color = NE::Color{1.0F, 1.0F, 1.0F, 0.9F};
+        core.lineWidth = 2.0F;
+        renderer.drawCircle(NE::Circle{center, BallRadius + 0.5F}, core, NE::ShapeFill::Outline, 24);
+        core.color = NE::Color{1.0F, 1.0F, 1.0F, 0.95F};
         core.layer = 7;
         core.order = 2;
+        core.lineWidth = 1.0F;
         renderer.drawCircle(NE::Circle{center + NE::Vector2{-2.1F, -2.2F}, 2.2F}, core, NE::ShapeFill::Filled, 12);
     }
 
@@ -1290,7 +1335,7 @@ void Arena::Impl::drawBalls(NE::Renderer2D& renderer) const
         for (int index = 0; index < 4; ++index) {
             const float distance = 30.0F + static_cast<float>(index) * 17.0F;
             NE::DrawOptions dot;
-            dot.color = NE::Color{0.50F, 0.92F, 1.0F, 0.42F - static_cast<float>(index) * 0.09F};
+            dot.color = NE::Color{Ink.red, Ink.green, Ink.blue, 0.42F - static_cast<float>(index) * 0.09F};
             dot.layer = 6;
             dot.order = 5;
             renderer.drawCircle(NE::Circle{source + NE::Vector2{0, -distance}, 2.6F}, dot,
@@ -1303,17 +1348,17 @@ void Arena::Impl::drawBullets(NE::Renderer2D& renderer) const
 {
     for (const Bullet& bullet : bullets) {
         NE::DrawOptions glow;
-        glow.color = NE::Color{1.0F, 0.36F, 0.86F, 0.26F};
+        glow.color = NE::Color{Plum.red, Plum.green, Plum.blue, 0.22F};
         glow.layer = 6;
         glow.order = 0;
         renderer.drawCircle(NE::Circle{bullet.position, 7}, glow, NE::ShapeFill::Filled, 16);
         NE::DrawOptions line;
-        line.color = NE::Color{1.0F, 0.70F, 0.96F, 0.92F};
+        line.color = Plum;
         line.layer = 6;
         line.order = 1;
         line.lineWidth = 2;
         renderer.drawLine(bullet.position, bullet.position + NE::Vector2{0, -18}, line);
-        line.color = NE::Color{1.0F, 0.96F, 1.0F, 1};
+        line.color = Paper;
         renderer.drawCircle(NE::Circle{bullet.position, 2.6F}, line, NE::ShapeFill::Filled, 12);
     }
 }
@@ -1327,17 +1372,17 @@ void Arena::Impl::drawShield(NE::Renderer2D& renderer) const
     const float left = InteriorLeft + 8;
     const float right = InteriorRight - 8;
     NE::DrawOptions glow;
-    glow.color = NE::Color{0.36F, 1.0F, 0.78F, 0.07F + 0.05F * pulse};
+    glow.color = NE::Color{Teal.red, Teal.green, Teal.blue, 0.07F + 0.05F * pulse};
     glow.layer = 3;
     glow.order = 0;
     renderer.drawRectangle(NE::Rect{left, InteriorBottom - 10, right - left, 15}, glow);
     NE::DrawOptions line;
-    line.color = NE::Color{0.50F, 1.0F, 0.82F, 0.48F + 0.30F * pulse};
+    line.color = NE::Color{0.09F, 0.43F, 0.40F, 0.50F + 0.30F * pulse};
     line.layer = 3;
     line.order = 1;
     renderer.drawRectangle(NE::Rect{left, InteriorBottom - 4, right - left, 2}, line);
     for (float x = left + 4; x < right; x += 54) {
-        line.color = NE::Color{0.78F, 1.0F, 0.92F, 0.34F};
+        line.color = NE::Color{0.36F, 0.72F, 0.58F, 0.38F};
         renderer.drawRectangle(NE::Rect{x, InteriorBottom - 7, 2, 5}, line);
     }
 }
@@ -1430,6 +1475,11 @@ void Arena::setKeyboardAxis(float axis)
 void Arena::requestLaunch()
 {
     impl->launchRequested = true;
+}
+
+void Arena::setTextureFilter(NeuexpEngine::TextureFilter filter)
+{
+    impl->setTextureFilter(filter);
 }
 
 void Arena::draw(NeuexpEngine::Renderer2D& renderer) const

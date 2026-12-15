@@ -43,6 +43,8 @@ struct MenuCallbacks
     std::function<bool(const std::string&, std::string&)> previewLanguage;
     // Применяет громкость звука в интерфейсе без записи профиля.
     std::function<void(int)> previewVolume;
+    // Применяет фильтрацию текстур в интерфейсе и сцене без записи профиля.
+    std::function<void(bool)> previewTextureFiltering;
     std::function<void(const std::string&)> showMessage;
     std::function<void()> uiClick;
 };
@@ -88,6 +90,7 @@ private:
     void buildResultScreen();
     void styleAll();
     void stylePanel(NeuexpEngine::Gui::Container& panel) const;
+    void applyTextFilter(bool enabled);
     void openSettings();
     void cancelSettings();
     void applySettings();
@@ -143,6 +146,7 @@ private:
     std::shared_ptr<NeuexpEngine::Gui::Button> volumePlus;
     std::shared_ptr<NeuexpEngine::Gui::Checkbox> vsyncCheck;
     std::shared_ptr<NeuexpEngine::Gui::Checkbox> shakeCheck;
+    std::shared_ptr<NeuexpEngine::Gui::Checkbox> textureCheck;
     std::shared_ptr<NeuexpEngine::Gui::Button> saveSettingsButton;
     std::shared_ptr<NeuexpEngine::Gui::Button> settingsBackButton;
     std::shared_ptr<NeuexpEngine::Gui::Label> settingsInfo;
