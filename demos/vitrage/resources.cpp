@@ -28,14 +28,14 @@ constexpr std::array<NeuexpEngine::Color, 6> BlockGlows{{
 }};
 
 bool loadRegion(const NeuexpEngine::TextureAtlas& atlas, std::string_view name,
-    NeuexpEngine::Sprite& result, NeuexpEngine::ResourceError& error)
+    NeuexpEngine::TextureFilter filter, NeuexpEngine::Sprite& result, NeuexpEngine::ResourceError& error)
 {
     if (!atlas.createSprite(name, result)) {
         error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
             "Missing atlas region: " + std::string(name)};
         return false;
     }
-    result.filter = NeuexpEngine::TextureFilter::Linear;
+    result.filter = filter;
     return true;
 }
 
@@ -43,7 +43,8 @@ bool loadStateSet(const NeuexpEngine::TextureAtlas& atlas, std::string_view pref
     std::array<NeuexpEngine::Sprite, 4>& result, NeuexpEngine::ResourceError& error)
 {
     for (std::size_t index = 0; index < SkinStates.size(); ++index) {
-        if (!loadRegion(atlas, std::string(prefix) + "_" + SkinStates[index], result[index], error)) {
+        if (!loadRegion(atlas, std::string(prefix) + "_" + SkinStates[index],
+                NeuexpEngine::TextureFilter::Linear, result[index], error)) {
             return false;
         }
     }
@@ -70,8 +71,10 @@ bool Assets::load(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Resour
     for (std::size_t kind = 0; kind < blocks.size(); ++kind) {
         blocks[kind].glow = BlockGlows[kind];
         for (std::size_t stage = 0; stage < blocks[kind].frames.size(); ++stage) {
+            // Игровые спрайты остаются чёткими при масштабировании и повороте,
+            // в том числе во время показа блоков в меню.
             if (!loadRegion(blockAtlas, std::string(BlockNames[kind]) + "_" + std::to_string(stage),
-                    blocks[kind].frames[stage], error)) {
+                    NeuexpEngine::TextureFilter::Nearest, blocks[kind].frames[stage], error)) {
                 return false;
             }
         }
@@ -96,7 +99,7 @@ bool Assets::load(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Resour
             return false;
         }
         upgrades[index].setMode(NeuexpEngine::AnimationMode::Loop);
-        upgrades[index].filter = NeuexpEngine::TextureFilter::Linear;
+        upgrades[index].filter = NeuexpEngine::TextureFilter::Nearest;
     }
 
     NeuexpEngine::Texture uiTexture;
