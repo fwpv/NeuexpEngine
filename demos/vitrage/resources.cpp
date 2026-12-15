@@ -114,8 +114,9 @@ bool Assets::load(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Resour
         return false;
     }
 
+    // Эксперимент: основной текст рисуется шрифтом fnt14 вместо fnt18.
     return renderer.loadFont(files, "font/fnt14.fnt", smallFont, error)
-        && renderer.loadFont(files, "font/fnt18.fnt", bodyFont, error)
+        && renderer.loadFont(files, "font/fnt14.fnt", bodyFont, error)
         && renderer.loadFont(files, "font/fnt20.fnt", titleFont, error);
 }
 }

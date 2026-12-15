@@ -12,8 +12,10 @@ constexpr char ProfileFileName[] = "vitrage.neuexp";
 
 constexpr int DefaultWindowWidth = 1280;
 constexpr int DefaultWindowHeight = 720;
-constexpr int MinimumWindowWidth = 960;
-constexpr int MinimumWindowHeight = 600;
+// 90% опорной рамки: при меньшем масштабе подписи HUD перестают помещаться
+// в отведённые места и накладываются на соседние строки.
+constexpr int MinimumWindowWidth = 1152;
+constexpr int MinimumWindowHeight = 648;
 
 constexpr int VolumeStep = 10;
 
