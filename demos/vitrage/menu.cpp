@@ -96,7 +96,7 @@ void Menu::styleAll()
         style.font = font;
         style.foreground = color;
         style.textAlignment = alignment;
-        style.textFilter = NE::TextureFilter::Linear;
+        style.textFilter = NE::TextureFilter::Nearest;
         style.padding = padding;
         style.images = {};
         style.checkedImages = {};

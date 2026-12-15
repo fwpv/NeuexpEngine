@@ -45,7 +45,7 @@ bool drawText(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::string_
     draw.color = color;
     draw.layer = layer;
     draw.order = order;
-    renderer.drawText(layout, position, draw, NE::TextureFilter::Linear);
+    renderer.drawText(layout, position, draw, NE::TextureFilter::Nearest);
     return true;
 }
 
