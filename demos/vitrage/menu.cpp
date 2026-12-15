@@ -87,10 +87,9 @@ void Menu::stylePanel(UI::Container& panel) const
     style.accent = Theme::Vermilion;
 }
 
-void Menu::applyTextFilter()
+void Menu::applyTextFilter(bool enabled)
 {
-    const NE::TextureFilter filter = appliedSettings.textureFiltering
-        ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
+    const NE::TextureFilter filter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
     for (const std::shared_ptr<UI::Element>& element : textElements) {
         element->style().textFilter = filter;
     }
@@ -181,7 +180,7 @@ void Menu::styleAll()
     label(resultStats, assetStore.smallFont, TextSoft);
     button(resultPrimary);
     button(resultSecondary);
-    applyTextFilter();
+    applyTextFilter(appliedSettings.textureFiltering);
 }
 
 void Menu::buildMainScreen()
@@ -298,6 +297,8 @@ void Menu::buildSettingsScreen()
     }));
     subscriptions.push_back(textureCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft.textureFiltering = event.checked;
+        callbackSet.previewTextureFiltering(event.checked);
+        applyTextFilter(event.checked);
     }));
     subscriptions.push_back(saveSettingsButton->subscribe(UI::EventType::Click, [this] {
         click();
@@ -437,7 +438,7 @@ void Menu::setProfileWritable(bool writable)
 void Menu::setAppliedSettings(const Settings& settings)
 {
     appliedSettings = settings;
-    applyTextFilter();
+    applyTextFilter(appliedSettings.textureFiltering);
 }
 
 void Menu::showMain()
@@ -629,6 +630,8 @@ void Menu::cancelSettings()
         callbackSet.showMessage(error);
     }
     callbackSet.previewVolume(appliedSettings.soundVolume);
+    callbackSet.previewTextureFiltering(appliedSettings.textureFiltering);
+    applyTextFilter(appliedSettings.textureFiltering);
     retranslate();
     gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
 }
@@ -641,13 +644,14 @@ void Menu::applySettings()
     std::string error;
     if (!callbackSet.applySettings(draft, error)) {
         settingsNotice = error;
+        applyTextFilter(appliedSettings.textureFiltering);
         retranslate();
         callbackSet.showMessage(error);
         return;
     }
     appliedSettings = draft;
     settingsNotice.clear();
-    applyTextFilter();
+    applyTextFilter(appliedSettings.textureFiltering);
     retranslate();
     gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
 }

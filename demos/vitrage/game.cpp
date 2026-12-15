@@ -242,6 +242,7 @@ MenuCallbacks Game::makeCallbacks()
         return previewLanguage(code, error);
     };
     callbacks.previewVolume = [this](int percent) { audio.setVolume(percent); };
+    callbacks.previewTextureFiltering = [this](bool enabled) { applyTextureFiltering(enabled); };
     callbacks.showMessage = [](const std::string& text) { std::cerr << text << '\n'; };
     callbacks.uiClick = [this] { audio.play(SoundId::UiClick); };
     return callbacks;
@@ -252,6 +253,7 @@ bool Game::applySettings(const Settings& settings, std::string& error)
     const std::string appliedLanguage = profile.settings.language;
     auto restoreAppliedState = [this, &appliedLanguage, &error]() {
         audio.setVolume(profile.settings.soundVolume);
+        applyTextureFiltering(profile.settings.textureFiltering);
         if (localization.language() != appliedLanguage && !localization.setLanguage(appliedLanguage)) {
             error += " / Cannot restore the interface language.";
         }
@@ -304,6 +306,7 @@ bool Game::applySettings(const Settings& settings, std::string& error)
 
 void Game::applyTextureFiltering(bool enabled)
 {
+    textureFilteringEnabled = enabled;
     const NE::TextureFilter filter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
     for (BlockVisual& block : assets.blocks) {
         for (NE::Sprite& frame : block.frames) {
@@ -570,7 +573,7 @@ bool Game::drawText(NE::Renderer2D& renderer, const NE::BitmapFont& font, std::s
     NE::Vector2 position, float scale, NE::Color color, NE::TextAlignment alignment,
     float wrapWidth, int layer, float order, NE::ResourceError& error, float lineSpacing)
 {
-    const NE::TextureFilter filter = profile.settings.textureFiltering
+    const NE::TextureFilter filter = textureFilteringEnabled
         ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
     return drawTextFiltered(renderer, font, text, position, scale, color, alignment, wrapWidth, layer, order,
         error, filter, lineSpacing);
