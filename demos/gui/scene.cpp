@@ -54,7 +54,7 @@ void GameScene::build()
     pauseButton_ = hud->addButton(UI::Placement::horizontalCenter(buttonSize(resources_, 180)));
     elements_.buttons.push_back(pauseButton_);
     elements_.text.push_back(pauseButton_);
-    subscriptions_.push_back(pauseButton_->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(pauseButton_->subscribe(UI::EventType::Click, [this] {
         pauseRequested_();
     }));
 
@@ -69,7 +69,7 @@ void GameScene::build()
     elements_.buttons.push_back(restart);
     elements_.text.push_back(restart);
     restart->style().background = ResetButtonColor;
-    subscriptions_.push_back(restart->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(restart->subscribe(UI::EventType::Click, [this] {
         elapsed_ = 0;
     }));
 
@@ -80,7 +80,7 @@ void GameScene::build()
     elements_.checkboxes.push_back(orbit);
     elements_.text.push_back(orbit);
     orbit->setChecked(true);
-    subscriptions_.push_back(orbit->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
+    subs.push_back(orbit->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         showOrbit_ = event.checked;
     }));
     orbit_ = orbit;

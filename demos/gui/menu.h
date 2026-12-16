@@ -133,7 +133,7 @@ private:
 
     UiElements elements_;
     std::vector<Panel> panels_;
-    std::vector<UI::Subscription> subscriptions_;
+    std::vector<UI::Subscription> subs;
 
     Settings draft_;
     Controls draftControls_;

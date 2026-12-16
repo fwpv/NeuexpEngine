@@ -60,7 +60,7 @@ private:
     std::shared_ptr<UI::Checkbox> orbit_;
     std::shared_ptr<UI::Label> orbitLabel_;
     UiElements elements_;
-    std::vector<UI::Subscription> subscriptions_;
+    std::vector<UI::Subscription> subs;
 
     NE::UiView view_;
     Controls controls_;
