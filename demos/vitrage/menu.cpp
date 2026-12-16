@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -22,12 +23,6 @@ constexpr NE::Color TextMain{Theme::Ink};
 constexpr NE::Color TextSoft{Theme::InkSoft};
 constexpr NE::Color Accent{Theme::Vermilion};
 constexpr NE::Color ErrorWarm{0.660F, 0.140F, 0.110F, 1};
-
-NE::Size2 buttonSize(const Assets& assets, float width, bool small)
-{
-    const NE::Size2 image = (small ? assets.skin.smallButton : assets.skin.wideButton)[0].size;
-    return NE::Size2{width, width * image.height / image.width};
-}
 
 std::shared_ptr<UI::Screen> makeScreen(std::vector<std::shared_ptr<UI::Container>>& frames,
     std::shared_ptr<UI::Container>& frame)
@@ -63,6 +58,20 @@ Menu::Menu(const Assets& assets, const NE::Localization& localization, const Set
     , appliedSettings(settings)
     , draft(settings)
 {
+    assert(callbackSet.startCampaign);
+    assert(callbackSet.startLevel);
+    assert(callbackSet.resumeGame);
+    assert(callbackSet.restartLevel);
+    assert(callbackSet.nextLevel);
+    assert(callbackSet.retryLevel);
+    assert(callbackSet.toMainMenu);
+    assert(callbackSet.exitApplication);
+    assert(callbackSet.applySettings);
+    assert(callbackSet.previewLanguage);
+    assert(callbackSet.previewVolume);
+    assert(callbackSet.previewTextureFiltering);
+    assert(callbackSet.showMessage);
+    assert(callbackSet.uiClick);
 }
 
 void Menu::build()
@@ -191,33 +200,36 @@ void Menu::buildMainScreen()
     mainScreen = makeScreen(frames, frame);
     mainPanel = makePanel(frame, NE::Size2{404, 456}, NE::Vector2{762, 132}, 28, 12);
 
+    const NE::Size2 image = assetStore.skin.wideButton[0].size;
+    const NE::Size2 buttonSize{320.0F, 320.0F * image.height / image.width};
+
     mainHeading = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{330, 26}));
     textElements.push_back(mainHeading);
-    playButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    playButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(playButton);
-    levelsButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    levelsButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(levelsButton);
-    mainSettingsButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    mainSettingsButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(mainSettingsButton);
-    exitButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    exitButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(exitButton);
     progressLabel = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{330, 36}));
     textElements.push_back(progressLabel);
 
     subscriptions.push_back(playButton->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         callbackSet.startCampaign();
     }));
     subscriptions.push_back(levelsButton->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         showLevelSelect();
     }));
     subscriptions.push_back(mainSettingsButton->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         openSettings();
     }));
     subscriptions.push_back(exitButton->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         callbackSet.exitApplication();
     }));
 }
@@ -227,6 +239,9 @@ void Menu::buildLevelSelectScreen()
     std::shared_ptr<UI::Container> frame;
     levelScreen = makeScreen(frames, frame);
     levelPanel = makePanel(frame, NE::Size2{900, 610}, NE::Vector2{190, 55}, 24, 12);
+
+    const NE::Size2 image = assetStore.skin.wideButton[0].size;
+    const NE::Size2 buttonSize{230.0F, 230.0F * image.height / image.width};
 
     levelTitle = levelPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{760, 50}));
     textElements.push_back(levelTitle);
@@ -241,14 +256,14 @@ void Menu::buildLevelSelectScreen()
         textElements.push_back(levelButtons[static_cast<std::size_t>(index)]);
         subscriptions.push_back(levelButtons[static_cast<std::size_t>(index)]->subscribe(
             UI::EventType::Click, [this, index] {
-            click();
+            callbackSet.uiClick();
             callbackSet.startLevel(index + 1);
         }));
     }
-    levelsBackButton = levelPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 230, false)));
+    levelsBackButton = levelPanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(levelsBackButton);
     subscriptions.push_back(levelsBackButton->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         showMain();
     }));
 }
@@ -259,6 +274,12 @@ void Menu::buildSettingsScreen()
     settingsScreen = makeScreen(frames, frame);
     settingsPanel = makePanel(frame, NE::Size2{740, 540}, NE::Vector2{270, 90}, 24, 8);
 
+    const NE::Size2 wideImage = assetStore.skin.wideButton[0].size;
+    const NE::Size2 smallImage = assetStore.skin.smallButton[0].size;
+    const NE::Size2 languageButtonSize{170.0F, 170.0F * wideImage.height / wideImage.width};
+    const NE::Size2 volumeButtonSize{72.0F, 72.0F * smallImage.height / smallImage.width};
+    const NE::Size2 actionButtonSize{220.0F, 220.0F * wideImage.height / wideImage.width};
+
     settingsTitle = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{660, 50}));
     textElements.push_back(settingsTitle);
 
@@ -266,20 +287,20 @@ void Menu::buildSettingsScreen()
     textElements.push_back(languageLabel);
     auto languageRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{360, 34}));
     languageRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
-    languageRu = languageRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 170, false)));
+    languageRu = languageRow->addButton(UI::Placement::horizontalCenter(languageButtonSize));
     textElements.push_back(languageRu);
-    languageEn = languageRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 170, false)));
+    languageEn = languageRow->addButton(UI::Placement::horizontalCenter(languageButtonSize));
     textElements.push_back(languageEn);
 
     soundLabel = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{672, 24}));
     textElements.push_back(soundLabel);
     auto soundRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{300, 42}));
     soundRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
-    volumeMinus = soundRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 72, true)), "-");
+    volumeMinus = soundRow->addButton(UI::Placement::horizontalCenter(volumeButtonSize), "-");
     textElements.push_back(volumeMinus);
     volumeValue = soundRow->addLabel(UI::Placement::horizontalCenter(NE::Size2{96, 42}));
     textElements.push_back(volumeValue);
-    volumePlus = soundRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 72, true)), "+");
+    volumePlus = soundRow->addButton(UI::Placement::horizontalCenter(volumeButtonSize), "+");
     textElements.push_back(volumePlus);
 
     vsyncCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
@@ -291,27 +312,27 @@ void Menu::buildSettingsScreen()
 
     auto actionRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{480, 46}));
     actionRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
-    saveSettingsButton = actionRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 220, false)));
+    saveSettingsButton = actionRow->addButton(UI::Placement::horizontalCenter(actionButtonSize));
     textElements.push_back(saveSettingsButton);
-    settingsBackButton = actionRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 220, false)));
+    settingsBackButton = actionRow->addButton(UI::Placement::horizontalCenter(actionButtonSize));
     textElements.push_back(settingsBackButton);
     settingsInfo = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{680, 96}));
     textElements.push_back(settingsInfo);
 
     subscriptions.push_back(languageRu->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         changeLanguage("ru");
     }));
     subscriptions.push_back(languageEn->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         changeLanguage("en");
     }));
     subscriptions.push_back(volumeMinus->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         changeVolume(-VolumeStep);
     }));
     subscriptions.push_back(volumePlus->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         changeVolume(VolumeStep);
     }));
     subscriptions.push_back(vsyncCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
@@ -326,11 +347,11 @@ void Menu::buildSettingsScreen()
         applyTextFilter(event.checked);
     }));
     subscriptions.push_back(saveSettingsButton->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         applySettings();
     }));
     subscriptions.push_back(settingsBackButton->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         cancelSettings();
     }));
 }
@@ -341,33 +362,36 @@ void Menu::buildPauseScreen()
     pauseScreen = makeScreen(frames, frame);
     pausePanel = makePanel(frame, NE::Size2{380, 440}, NE::Vector2{450, 140}, 26, 12);
 
+    const NE::Size2 image = assetStore.skin.wideButton[0].size;
+    const NE::Size2 buttonSize{300.0F, 300.0F * image.height / image.width};
+
     pauseTitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 50}));
     textElements.push_back(pauseTitle);
     pauseSubtitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
     textElements.push_back(pauseSubtitle);
-    resumeButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    resumeButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(resumeButton);
-    restartButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    restartButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(restartButton);
-    pauseSettingsButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    pauseSettingsButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(pauseSettingsButton);
-    pauseMainMenuButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    pauseMainMenuButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(pauseMainMenuButton);
 
     subscriptions.push_back(resumeButton->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         callbackSet.resumeGame();
     }));
     subscriptions.push_back(restartButton->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         callbackSet.restartLevel();
     }));
     subscriptions.push_back(pauseSettingsButton->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         openSettings();
     }));
     subscriptions.push_back(pauseMainMenuButton->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         callbackSet.toMainMenu();
     }));
 }
@@ -378,19 +402,22 @@ void Menu::buildResultScreen()
     resultScreen = makeScreen(frames, frame);
     resultPanel = makePanel(frame, NE::Size2{540, 404}, NE::Vector2{370, 158}, 28, 12);
 
+    const NE::Size2 image = assetStore.skin.wideButton[0].size;
+    const NE::Size2 buttonSize{300.0F, 300.0F * image.height / image.width};
+
     resultTitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 50}));
     textElements.push_back(resultTitle);
     resultSubtitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 24}));
     textElements.push_back(resultSubtitle);
     resultStats = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 96}));
     textElements.push_back(resultStats);
-    resultPrimary = resultPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    resultPrimary = resultPanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(resultPrimary);
-    resultSecondary = resultPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    resultSecondary = resultPanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(resultSecondary);
 
     subscriptions.push_back(resultPrimary->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         if (resultMode == ResultMode::Cleared) {
             callbackSet.nextLevel();
         } else if (resultMode == ResultMode::Lost) {
@@ -400,7 +427,7 @@ void Menu::buildResultScreen()
         }
     }));
     subscriptions.push_back(resultSecondary->subscribe(UI::EventType::Click, [this] {
-        click();
+        callbackSet.uiClick();
         callbackSet.toMainMenu();
     }));
 }
@@ -727,12 +754,5 @@ void Menu::updateLanguageButtons()
 void Menu::updateVolumeLabel()
 {
     volumeValue->setText(std::to_string(draft.soundVolume) + "%");
-}
-
-void Menu::click()
-{
-    if (callbackSet.uiClick) {
-        callbackSet.uiClick();
-    }
 }
 }

@@ -102,7 +102,6 @@ private:
     void refreshPauseText();
     void refreshResultText();
     void refreshSettingsInfo();
-    void click();
 
     const Assets& assetStore;
     const NeuexpEngine::Localization& localizationRef;
