@@ -1,13 +1,13 @@
 #pragma once
 
-#include "core/camera.h"
-#include "gui/context.h"
 #include "app/input.h"
-#include "graphics/renderer.h"
+#include "core/camera.h"
 #include "core/resources.h"
+#include "graphics/renderer.h"
+#include "graphics/ui_view.h"
+#include "gui/context.h"
 #include "localization/localization.h"
 #include "profile.h"
-#include "graphics/ui_view.h"
 #include "ui_theme.h"
 
 #include <functional>
@@ -60,7 +60,7 @@ private:
     std::shared_ptr<UI::Checkbox> orbit_;
     std::shared_ptr<UI::Label> orbitLabel_;
     UiElements elements_;
-    std::vector<UI::Subscription> subscriptions_;
+    std::vector<UI::Subscription> subs;
 
     NE::UiView view_;
     Controls controls_;

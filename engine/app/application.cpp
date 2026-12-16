@@ -1,16 +1,16 @@
 #include "application.h"
+#include "core/math2d.h"
+#include "detail/cleanup_error.h"
 #include "fixed_step_clock.h"
 #include "frame_clock.h"
-#include "detail/cleanup_error.h"
-#include "core/math2d.h"
 #include "platform.h"
 
 #include <chrono>
 #include <cmath>
 #include <exception>
+#include <optional>
 #include <thread>
 #include <utility>
-#include <optional>
 
 namespace NeuexpEngine
 {

@@ -1,10 +1,10 @@
-#include "storage/user_data.h"
 #include "detail/text_format.h"
+#include "storage/user_data.h"
 
 #ifdef _WIN32
-#include <windows.h>
-#include <shlobj.h>
 #include <objbase.h>
+#include <shlobj.h>
+#include <windows.h>
 #else
 #include <cstdlib>
 #endif

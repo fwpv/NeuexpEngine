@@ -1,7 +1,6 @@
 #include "run.h"
-
-#include "core/geometry.h"
 #include "assets.h"
+#include "core/geometry.h"
 #include "tiles.h"
 
 #include <algorithm>

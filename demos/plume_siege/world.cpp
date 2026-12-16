@@ -1,5 +1,4 @@
 #include "world.h"
-
 #include "collision/query.h"
 #include "collision/shape.h"
 #include "core/geometry.h"

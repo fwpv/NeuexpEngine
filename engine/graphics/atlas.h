@@ -1,9 +1,9 @@
 #pragma once
 
-#include "sprite.h"
 #include "core/geometry.h"
 #include "core/resources.h"
 #include "core/texture.h"
+#include "sprite.h"
 
 #include <functional>
 #include <map>

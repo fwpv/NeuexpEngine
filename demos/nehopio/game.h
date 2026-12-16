@@ -1,8 +1,8 @@
 #pragma once
 
 #include "core/camera.h"
-#include "graphics/font.h"
 #include "core/resources.h"
+#include "graphics/font.h"
 #include "run.h"
 
 #include <array>

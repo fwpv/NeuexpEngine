@@ -1,10 +1,9 @@
-#include "game.h"
-#include "profile.h"
-
 #include "app/application.h"
 #include "app/entry_point.h"
 #include "app/platform.h"
 #include "core/resources.h"
+#include "game.h"
+#include "profile.h"
 
 #include <filesystem>
 #include <string>

@@ -1,8 +1,8 @@
 #include "sprite.h"
 #include "core/geometry.h"
 #include "core/math2d.h"
-#include "core/texture.h"
 #include "core/resources.h"
+#include "core/texture.h"
 #include "core/transform.h"
 
 #include <cstddef>

@@ -1,23 +1,24 @@
+#include "app/input.h"
 #include "app/platform.h"
 #include "detail/cleanup_error.h"
-#include "window_validation.h"
-#include "key_codes.h"
-#include "extension_names.h"
 #include "detail/platform_input.h"
 #include "detail/unicode.h"
-#include "app/input.h"
+#include "extension_names.h"
+#include "key_codes.h"
+#include "window_validation.h"
 
+#include <GL/gl.h>
 #include <windows.h>
 #include <mmsystem.h>
-#include <GL/gl.h>
+
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <iostream>
 #include <memory>
-#include <utility>
-#include <cstddef>
 #include <optional>
 #include <string>
+#include <utility>
 
 #ifndef WM_DPICHANGED
 #define WM_DPICHANGED 0x02E0

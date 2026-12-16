@@ -1,7 +1,8 @@
-#include "app/platform.h"
 #include "app/input.h"
+#include "app/platform.h"
 
 #include <windows.h>
+
 #include <exception>
 #include <iostream>
 #include <stdexcept>

@@ -1,6 +1,6 @@
 #include "app/application.h"
-#include "application_runtime.h"
 #include "app/events.h"
+#include "application_runtime.h"
 
 #include <algorithm>
 #include <chrono>

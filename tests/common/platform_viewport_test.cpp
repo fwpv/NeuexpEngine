@@ -2,8 +2,9 @@
 #include "platform_test_diagnostics.h"
 
 #ifdef _WIN32
-#include <windows.h>
 #include "../windows/window_frame.h"
+
+#include <windows.h>
 #else
 #include <GL/glx.h>
 #endif

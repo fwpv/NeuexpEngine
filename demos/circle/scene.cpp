@@ -1,9 +1,9 @@
 #include "scene.h"
-#include "entities.h"
 #include "core/geometry.h"
 #include "core/math2d.h"
-#include "graphics/renderer.h"
 #include "core/transform.h"
+#include "entities.h"
+#include "graphics/renderer.h"
 
 namespace Game
 {

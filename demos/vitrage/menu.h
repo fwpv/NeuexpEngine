@@ -1,13 +1,12 @@
 #pragma once
 
-#include "profile.h"
-#include "resources.h"
-
 #include "app/input.h"
 #include "core/camera.h"
 #include "graphics/renderer.h"
 #include "gui/context.h"
 #include "localization/localization.h"
+#include "profile.h"
+#include "resources.h"
 
 #include <array>
 #include <functional>
@@ -89,7 +88,6 @@ private:
     void buildPauseScreen();
     void buildResultScreen();
     void styleAll();
-    void stylePanel(NeuexpEngine::Gui::Container& panel) const;
     void applyTextFilter(bool enabled);
     void openSettings();
     void cancelSettings();
@@ -103,7 +101,6 @@ private:
     void refreshPauseText();
     void refreshResultText();
     void refreshSettingsInfo();
-    void click();
 
     const Assets& assetStore;
     const NeuexpEngine::Localization& localizationRef;
@@ -168,7 +165,7 @@ private:
     std::shared_ptr<NeuexpEngine::Gui::Button> resultPrimary;
     std::shared_ptr<NeuexpEngine::Gui::Button> resultSecondary;
 
-    std::vector<NeuexpEngine::Gui::Subscription> subscriptions;
+    std::vector<NeuexpEngine::Gui::Subscription> subs;
     std::vector<std::shared_ptr<NeuexpEngine::Gui::Element>> textElements;
 
     Settings appliedSettings;

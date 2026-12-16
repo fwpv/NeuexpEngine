@@ -1,10 +1,10 @@
 #pragma once
 
+#include "core/math2d.h"
+#include "core/resources.h"
 #include "graphics/animation.h"
 #include "level.h"
-#include "core/math2d.h"
 #include "player.h"
-#include "core/resources.h"
 #include "sound.h"
 
 #include <vector>

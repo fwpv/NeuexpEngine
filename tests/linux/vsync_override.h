@@ -1,7 +1,7 @@
 #pragma once
 
-#include <X11/Xlib.h>
 #include <GL/glx.h>
+#include <X11/Xlib.h>
 
 namespace Platform::Testing
 {

@@ -1,29 +1,30 @@
-#include "renderer.h"
-#include "detail/texture_data.h"
-#include "detail/font_data.h"
 #include "core/geometry.h"
 #include "core/math2d.h"
 #include "core/resources.h"
-#include "sprite.h"
 #include "core/texture.h"
+#include "detail/font_data.h"
+#include "detail/texture_data.h"
+#include "renderer.h"
+#include "sprite.h"
 
 #ifdef _WIN32
 #include <windows.h>
 #endif
 
 #include <GL/gl.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <limits>
 #include <memory>
-#include <utility>
-#include <cstddef>
-#include <filesystem>
 #include <optional>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace NeuexpEngine

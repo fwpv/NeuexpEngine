@@ -1,8 +1,8 @@
 #pragma once
 
-#include "platform.h"
-#include "graphics/renderer.h"
 #include "core/math2d.h"
+#include "graphics/renderer.h"
+#include "platform.h"
 
 namespace NeuexpEngine
 {

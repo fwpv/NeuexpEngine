@@ -1,6 +1,6 @@
-#include "app/platform.h"
 #include "platform_input.h"
 #include "app/input.h"
+#include "app/platform.h"
 
 #include <chrono>
 #include <utility>

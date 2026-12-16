@@ -1,7 +1,7 @@
 #include "query.h"
+#include "core/math2d.h"
 #include "manifold.h"
 #include "shape.h"
-#include "core/math2d.h"
 
 #include <algorithm>
 #include <array>

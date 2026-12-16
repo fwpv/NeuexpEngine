@@ -1,9 +1,10 @@
-#include "app/platform.h"
 #include "../common/platform_test_diagnostics.h"
+#include "app/platform.h"
 
 #include <GL/glx.h>
-#include <cstdlib>
+
 #include <cstdarg>
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <string>

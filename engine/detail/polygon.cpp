@@ -1,12 +1,12 @@
 #include "polygon.h"
-#include "segments.h"
 #include "core/math2d.h"
+#include "segments.h"
 
 #include <algorithm>
-#include <cmath>
-#include <numeric>
 #include <array>
+#include <cmath>
 #include <cstddef>
+#include <numeric>
 #include <vector>
 
 namespace NeuexpEngine::Detail

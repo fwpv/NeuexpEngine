@@ -1,7 +1,7 @@
-#include "graphics/atlas.h"
-#include "graphics/animation.h"
-#include "graphics/renderer.h"
 #include "app/platform.h"
+#include "graphics/animation.h"
+#include "graphics/atlas.h"
+#include "graphics/renderer.h"
 #include "platform_test_diagnostics.h"
 #include "render_target.h"
 

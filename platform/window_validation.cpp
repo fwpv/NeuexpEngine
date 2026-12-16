@@ -2,8 +2,8 @@
 #include "app/platform.h"
 #include "detail/unicode.h"
 
-#include <limits>
 #include <cstddef>
+#include <limits>
 #include <optional>
 #include <string>
 

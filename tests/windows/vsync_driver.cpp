@@ -1,5 +1,5 @@
-#include "app/platform.h"
 #include "../vsync/vsync_driver.h"
+#include "app/platform.h"
 
 #include <windows.h>
 

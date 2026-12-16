@@ -1,14 +1,14 @@
 #include "game.h"
-#include "app/entry_point.h"
 #include "app/application.h"
-#include "entities.h"
+#include "app/entry_point.h"
 #include "app/input.h"
-#include "core/math2d.h"
 #include "app/platform.h"
-#include "scene.h"
-#include "graphics/renderer.h"
 #include "core/camera.h"
+#include "core/math2d.h"
+#include "entities.h"
+#include "graphics/renderer.h"
 #include "graphics/ui_view.h"
+#include "scene.h"
 
 #include <cmath>
 #include <optional>

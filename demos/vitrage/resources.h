@@ -1,13 +1,12 @@
 #pragma once
 
-#include "types.h"
-
 #include "core/resources.h"
 #include "core/texture.h"
 #include "graphics/animation.h"
 #include "graphics/atlas.h"
 #include "graphics/font.h"
 #include "graphics/sprite.h"
+#include "types.h"
 
 #include <array>
 #include <cstddef>

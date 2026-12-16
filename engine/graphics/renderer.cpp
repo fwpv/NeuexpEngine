@@ -1,23 +1,24 @@
 #include "renderer.h"
-#include "detail/polygon.h"
-#include "detail/texture_data.h"
 #include "core/camera.h"
 #include "core/geometry.h"
 #include "core/math2d.h"
 #include "core/texture.h"
 #include "core/transform.h"
+#include "detail/polygon.h"
+#include "detail/texture_data.h"
 
 #ifdef _WIN32
 #include <windows.h>
 #endif
 
 #include <GL/gl.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <cstddef>
 #include <optional>
 #include <vector>
 

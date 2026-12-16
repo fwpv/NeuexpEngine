@@ -1,5 +1,4 @@
 #include "game.h"
-
 #include "assets.h"
 #include "graphics/renderer.h"
 #include "graphics/ui_view.h"

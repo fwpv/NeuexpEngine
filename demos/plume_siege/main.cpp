@@ -112,7 +112,7 @@ private:
     std::array<std::shared_ptr<UI::Button>, LevelCount> levelButtons;
     std::array<std::shared_ptr<UI::Label>, LevelCount> levelScoreLabels;
     std::shared_ptr<UI::Label> totalScoreLabel;
-    std::vector<UI::Subscription> guiSubs;
+    std::vector<UI::Subscription> subs;
 
     std::size_t currentLevel = 0;
     std::array<bool, LevelCount> unlockedLevels{true, false, false};
@@ -224,27 +224,27 @@ void PlumeSiegeApplication::buildGui()
     };
 
     auto levelsBtn = makeBtn(u8"УРОВНИ", 98);
-    guiSubs.push_back(levelsBtn->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(levelsBtn->subscribe(UI::EventType::Click, [this] {
         openLevelMenu();
     }));
 
     auto resetCamBtn = makeBtn(u8"ОБЗОР", 94);
-    guiSubs.push_back(resetCamBtn->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(resetCamBtn->subscribe(UI::EventType::Click, [this] {
         world.resetCameraToAuto();
     }));
 
     auto restartBtn = makeBtn(u8"ЗАНОВО", 98);
-    guiSubs.push_back(restartBtn->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(restartBtn->subscribe(UI::EventType::Click, [this] {
         restartMatch();
     }));
 
     auto pauseBtn = makeBtn(u8"ПАУЗА", 92);
-    guiSubs.push_back(pauseBtn->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(pauseBtn->subscribe(UI::EventType::Click, [this] {
         togglePause();
     }));
 
     auto exitBtn = makeBtn(u8"ВЫХОД", 92);
-    guiSubs.push_back(exitBtn->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(exitBtn->subscribe(UI::EventType::Click, [this] {
         requestExit();
     }));
 
@@ -262,17 +262,17 @@ void PlumeSiegeApplication::buildGui()
     };
 
     auto trajChk = makeCheck(u8"ДУГА", 112, true);
-    guiSubs.push_back(trajChk->subscribe(UI::EventType::Change, [this](const UI::Event& ev) {
+    subs.push_back(trajChk->subscribe(UI::EventType::Change, [this](const UI::Event& ev) {
         world.setShowTrajectory(ev.checked);
     }));
 
     auto physChk = makeCheck(u8"КОЛЛАЙДЕРЫ", 216, false);
-    guiSubs.push_back(physChk->subscribe(UI::EventType::Change, [this](const UI::Event& ev) {
+    subs.push_back(physChk->subscribe(UI::EventType::Change, [this](const UI::Event& ev) {
         world.setShowDebugPhysics(ev.checked);
     }));
 
     auto sndChk = makeCheck(u8"ЗВУК", 112, true);
-    guiSubs.push_back(sndChk->subscribe(UI::EventType::Change, [this](const UI::Event& ev) {
+    subs.push_back(sndChk->subscribe(UI::EventType::Change, [this](const UI::Event& ev) {
         audio.setEnabled(ev.checked);
     }));
 
@@ -310,7 +310,7 @@ void PlumeSiegeApplication::buildGui()
     modalNextLevel->style().images = assets.buttonImages;
     modalNextLevel->style().debugPixel = 2;
     modalNextLevel->setVisible(false);
-    guiSubs.push_back(modalNextLevel->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(modalNextLevel->subscribe(UI::EventType::Click, [this] {
         if (currentLevel + 1 < LevelCount && unlockedLevels[currentLevel + 1]) {
             startLevel(currentLevel + 1);
         }
@@ -321,7 +321,7 @@ void PlumeSiegeApplication::buildGui()
     modalResumeBtn->style().images = assets.buttonImages;
     modalResumeBtn->style().debugPixel = 2;
     modalResume = modalResumeBtn;
-    guiSubs.push_back(modalResumeBtn->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(modalResumeBtn->subscribe(UI::EventType::Click, [this] {
         if (isPaused()) {
             togglePause();
         }
@@ -331,7 +331,7 @@ void PlumeSiegeApplication::buildGui()
         u8"ИГРАТЬ ЗАНОВО");
     modalRestartBtn->style().images = assets.buttonImages;
     modalRestartBtn->style().debugPixel = 2;
-    guiSubs.push_back(modalRestartBtn->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(modalRestartBtn->subscribe(UI::EventType::Click, [this] {
         restartMatch();
     }));
 
@@ -339,7 +339,7 @@ void PlumeSiegeApplication::buildGui()
         u8"ВЫБОР УРОВНЯ");
     modalLevelsBtn->style().images = assets.buttonImages;
     modalLevelsBtn->style().debugPixel = 2;
-    guiSubs.push_back(modalLevelsBtn->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(modalLevelsBtn->subscribe(UI::EventType::Click, [this] {
         openLevelMenu();
     }));
 
@@ -370,7 +370,7 @@ void PlumeSiegeApplication::buildGui()
         btn->style().images = assets.buttonImages;
         btn->style().debugPixel = 2;
         levelButtons[index] = btn;
-        guiSubs.push_back(btn->subscribe(UI::EventType::Click, [this, index] {
+        subs.push_back(btn->subscribe(UI::EventType::Click, [this, index] {
             if (unlockedLevels[index]) {
                 startLevel(index);
             }
@@ -385,7 +385,7 @@ void PlumeSiegeApplication::buildGui()
     auto backBtn = selectPanel->addButton(UI::Placement::horizontalCenter(NE::Size2{220, 36}), u8"ЗАКРЫТЬ");
     backBtn->style().images = assets.buttonImages;
     backBtn->style().debugPixel = 2;
-    guiSubs.push_back(backBtn->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(backBtn->subscribe(UI::EventType::Click, [this] {
         closeLevelMenu();
     }));
 

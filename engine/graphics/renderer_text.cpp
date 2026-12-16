@@ -1,11 +1,12 @@
-#include "renderer.h"
 #include "detail/font_data.h"
 #include "detail/texture_data.h"
+#include "renderer.h"
 
 #ifdef _WIN32
 #include <windows.h>
 #endif
 #include <GL/gl.h>
+
 #include <cmath>
 #include <filesystem>
 #include <utility>

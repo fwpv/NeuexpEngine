@@ -1,9 +1,9 @@
-#include "scene/scene.h"
 #include "app/platform.h"
-#include "graphics/renderer.h"
-#include "render_target.h"
 #include "core/resources.h"
+#include "graphics/renderer.h"
 #include "graphics/sprite.h"
+#include "render_target.h"
+#include "scene/scene.h"
 
 #include <array>
 #include <cstdint>

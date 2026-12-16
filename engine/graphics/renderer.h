@@ -1,23 +1,23 @@
 #pragma once
 
 #include "core/camera.h"
-#include "font.h"
-#include "ui_view.h"
-#include "core/texture.h"
-#include "sprite.h"
 #include "core/geometry.h"
+#include "core/image.h"
 #include "core/math2d.h"
 #include "core/resources.h"
-#include "core/image.h"
+#include "core/texture.h"
 #include "core/transform.h"
+#include "font.h"
+#include "sprite.h"
+#include "ui_view.h"
 
 #include <array>
 #include <cstddef>
+#include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
-#include <memory>
-#include <string>
 
 namespace NeuexpEngine
 {

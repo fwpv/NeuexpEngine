@@ -3,8 +3,8 @@
 #include "image.h"
 #include "math2d.h"
 
-#include <memory>
 #include <cstddef>
+#include <memory>
 
 namespace NeuexpEngine
 {

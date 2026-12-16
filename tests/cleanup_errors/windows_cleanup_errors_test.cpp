@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <mmsystem.h>
+
 #include <array>
 #include <cstddef>
 #include <cstring>
