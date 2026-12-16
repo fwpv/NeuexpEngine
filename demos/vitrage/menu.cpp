@@ -67,6 +67,7 @@ Menu::Menu(const Assets& assets, const NE::Localization& localization, const Set
 
 void Menu::build()
 {
+    textElements.clear();
     buildMainScreen();
     buildLevelSelectScreen();
     buildSettingsScreen();
@@ -76,15 +77,6 @@ void Menu::build()
     // Текст подписей заполняется только в retranslate(), поэтому он нужен сразу после построения экранов.
     retranslate();
     gui.setScreen(mainScreen);
-}
-
-void Menu::stylePanel(UI::Container& panel) const
-{
-    UI::Style& style = panel.style();
-    style.background = NE::Color{Theme::Paper.red, Theme::Paper.green, Theme::Paper.blue, 0.97F};
-    style.pressed = Theme::PaperShade;
-    style.border = Theme::Ink;
-    style.accent = Theme::Vermilion;
 }
 
 void Menu::applyTextFilter(bool enabled)
@@ -97,89 +89,99 @@ void Menu::applyTextFilter(bool enabled)
 
 void Menu::styleAll()
 {
-    textElements.clear();
-    auto prepareText = [this](const std::shared_ptr<UI::Element>& element, const NE::BitmapFont& font,
-        NE::Color color, NE::TextAlignment alignment, float padding) {
-        UI::Style& style = element->style();
-        style.font = font;
-        style.foreground = color;
-        style.textAlignment = alignment;
-        style.padding = padding;
-        style.images = {};
-        style.checkedImages = {};
-        textElements.push_back(element);
-    };
-    auto label = [&](const std::shared_ptr<UI::Label>& element, const NE::BitmapFont& font,
-        NE::Color color, NE::TextAlignment alignment = NE::TextAlignment::Center) {
-        prepareText(element, font, color, alignment, 4);
-    };
-    auto button = [&](const std::shared_ptr<UI::Button>& element, bool small = false) {
-        prepareText(element, assetStore.bodyFont, TextMain, NE::TextAlignment::Center, 8);
-        UI::Style& style = element->style();
-        const std::array<NE::Sprite, 4>& images = small ? assetStore.skin.smallButton : assetStore.skin.wideButton;
-        for (std::size_t index = 0; index < images.size(); ++index) {
-            style.images[index] = images[index];
-        }
-    };
-    auto checkbox = [&](const std::shared_ptr<UI::Checkbox>& element) {
-        prepareText(element, assetStore.bodyFont, TextMain, NE::TextAlignment::Left, 6);
-        UI::Style& style = element->style();
-        for (std::size_t index = 0; index < 4; ++index) {
-            style.images[index] = assetStore.skin.checkOff[index];
-            style.checkedImages[index] = assetStore.skin.checkOn[index];
-        }
-    };
+    UI::Style panelStyle;
+    panelStyle.background = NE::Color{Theme::Paper.red, Theme::Paper.green, Theme::Paper.blue, 0.97F};
+    panelStyle.pressed = Theme::PaperShade;
+    panelStyle.border = Theme::Ink;
+    panelStyle.accent = Theme::Vermilion;
+
+    UI::Style labelStyle;
+    labelStyle.font = assetStore.bodyFont;
+    labelStyle.foreground = TextMain;
+    labelStyle.textAlignment = NE::TextAlignment::Center;
+    labelStyle.padding = 4;
+
+    UI::Style titleStyle = labelStyle;
+    titleStyle.font = assetStore.titleFont;
+
+    UI::Style softLabelStyle = labelStyle;
+    softLabelStyle.foreground = TextSoft;
+
+    UI::Style softSmallLabelStyle = softLabelStyle;
+    softSmallLabelStyle.font = assetStore.smallFont;
+
+    UI::Style accentLabelStyle = labelStyle;
+    accentLabelStyle.foreground = Accent;
+
+    UI::Style leftLabelStyle = labelStyle;
+    leftLabelStyle.textAlignment = NE::TextAlignment::Left;
+
+    UI::Style buttonStyle = labelStyle;
+    buttonStyle.padding = 8;
+    buttonStyle.images = assetStore.skin.wideButton;
+
+    UI::Style smallButtonStyle = buttonStyle;
+    smallButtonStyle.images = assetStore.skin.smallButton;
+
+    UI::Style levelButtonStyle = buttonStyle;
+    levelButtonStyle.font = assetStore.smallFont;
+    levelButtonStyle.padding = 4;
+
+    UI::Style checkboxStyle = labelStyle;
+    checkboxStyle.textAlignment = NE::TextAlignment::Left;
+    checkboxStyle.padding = 6;
+    checkboxStyle.images = assetStore.skin.checkOff;
+    checkboxStyle.checkedImages = assetStore.skin.checkOn;
 
     for (const std::shared_ptr<UI::Container>& frame : frames) {
-        stylePanel(*frame);
+        frame->style() = panelStyle;
     }
-    for (const auto& panel : {mainPanel, levelPanel, settingsPanel, pausePanel, resultPanel}) {
-        stylePanel(*panel);
-    }
+    mainPanel->style() = panelStyle;
+    levelPanel->style() = panelStyle;
+    settingsPanel->style() = panelStyle;
+    pausePanel->style() = panelStyle;
+    resultPanel->style() = panelStyle;
 
-    label(mainHeading, assetStore.bodyFont, Accent);
-    label(progressLabel, assetStore.smallFont, TextSoft);
-    button(playButton);
-    button(levelsButton);
-    button(mainSettingsButton);
-    button(exitButton);
+    mainHeading->style() = accentLabelStyle;
+    progressLabel->style() = softSmallLabelStyle;
+    playButton->style() = buttonStyle;
+    levelsButton->style() = buttonStyle;
+    mainSettingsButton->style() = buttonStyle;
+    exitButton->style() = buttonStyle;
 
-    label(levelTitle, assetStore.titleFont, TextMain);
+    levelTitle->style() = titleStyle;
     for (const auto& levelButton : levelButtons) {
-        button(levelButton);
-        levelButton->style().font = assetStore.smallFont;
-        levelButton->style().padding = 4;
-        levelButton->style().textAlignment = NE::TextAlignment::Center;
+        levelButton->style() = levelButtonStyle;
     }
-    button(levelsBackButton);
+    levelsBackButton->style() = buttonStyle;
 
-    label(settingsTitle, assetStore.titleFont, TextMain);
-    label(languageLabel, assetStore.bodyFont, TextMain, NE::TextAlignment::Left);
-    label(soundLabel, assetStore.bodyFont, TextMain, NE::TextAlignment::Left);
-    label(volumeValue, assetStore.bodyFont, Accent);
-    button(languageRu);
-    button(languageEn);
-    button(volumeMinus, true);
-    button(volumePlus, true);
-    button(saveSettingsButton);
-    button(settingsBackButton);
-    checkbox(vsyncCheck);
-    checkbox(shakeCheck);
-    checkbox(textureCheck);
-    label(settingsInfo, assetStore.smallFont, TextSoft);
+    settingsTitle->style() = titleStyle;
+    languageLabel->style() = leftLabelStyle;
+    soundLabel->style() = leftLabelStyle;
+    volumeValue->style() = accentLabelStyle;
+    languageRu->style() = buttonStyle;
+    languageEn->style() = buttonStyle;
+    volumeMinus->style() = smallButtonStyle;
+    volumePlus->style() = smallButtonStyle;
+    saveSettingsButton->style() = buttonStyle;
+    settingsBackButton->style() = buttonStyle;
+    vsyncCheck->style() = checkboxStyle;
+    shakeCheck->style() = checkboxStyle;
+    textureCheck->style() = checkboxStyle;
+    settingsInfo->style() = softSmallLabelStyle;
 
-    label(pauseTitle, assetStore.titleFont, TextMain);
-    label(pauseSubtitle, assetStore.bodyFont, TextSoft);
-    button(resumeButton);
-    button(restartButton);
-    button(pauseSettingsButton);
-    button(pauseMainMenuButton);
+    pauseTitle->style() = titleStyle;
+    pauseSubtitle->style() = softLabelStyle;
+    resumeButton->style() = buttonStyle;
+    restartButton->style() = buttonStyle;
+    pauseSettingsButton->style() = buttonStyle;
+    pauseMainMenuButton->style() = buttonStyle;
 
-    label(resultTitle, assetStore.titleFont, TextMain);
-    label(resultSubtitle, assetStore.bodyFont, Accent);
-    label(resultStats, assetStore.smallFont, TextSoft);
-    button(resultPrimary);
-    button(resultSecondary);
+    resultTitle->style() = titleStyle;
+    resultSubtitle->style() = accentLabelStyle;
+    resultStats->style() = softSmallLabelStyle;
+    resultPrimary->style() = buttonStyle;
+    resultSecondary->style() = buttonStyle;
     applyTextFilter(appliedSettings.textureFiltering);
 }
 
@@ -190,11 +192,17 @@ void Menu::buildMainScreen()
     mainPanel = makePanel(frame, NE::Size2{404, 456}, NE::Vector2{762, 132}, 28, 12);
 
     mainHeading = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{330, 26}));
+    textElements.push_back(mainHeading);
     playButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    textElements.push_back(playButton);
     levelsButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    textElements.push_back(levelsButton);
     mainSettingsButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    textElements.push_back(mainSettingsButton);
     exitButton = mainPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 320, false)));
+    textElements.push_back(exitButton);
     progressLabel = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{330, 36}));
+    textElements.push_back(progressLabel);
 
     subscriptions.push_back(playButton->subscribe(UI::EventType::Click, [this] {
         click();
@@ -221,6 +229,7 @@ void Menu::buildLevelSelectScreen()
     levelPanel = makePanel(frame, NE::Size2{900, 610}, NE::Vector2{190, 55}, 24, 12);
 
     levelTitle = levelPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{760, 50}));
+    textElements.push_back(levelTitle);
     auto grid = levelPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{750, 398}));
     grid->layout() = UI::Layout{UI::Flow::Manual, 0, 0, UI::Align::Start};
     for (int index = 0; index < LevelCount; ++index) {
@@ -229,6 +238,7 @@ void Menu::buildLevelSelectScreen()
         levelButtons[static_cast<std::size_t>(index)] = grid->addButton(
             UI::Placement::sized(NE::Size2{360, 70}, NE::Vector2{static_cast<float>(column) * 390.0F,
                 static_cast<float>(row) * 82.0F}));
+        textElements.push_back(levelButtons[static_cast<std::size_t>(index)]);
         subscriptions.push_back(levelButtons[static_cast<std::size_t>(index)]->subscribe(
             UI::EventType::Click, [this, index] {
             click();
@@ -236,6 +246,7 @@ void Menu::buildLevelSelectScreen()
         }));
     }
     levelsBackButton = levelPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 230, false)));
+    textElements.push_back(levelsBackButton);
     subscriptions.push_back(levelsBackButton->subscribe(UI::EventType::Click, [this] {
         click();
         showMain();
@@ -249,29 +260,43 @@ void Menu::buildSettingsScreen()
     settingsPanel = makePanel(frame, NE::Size2{740, 540}, NE::Vector2{270, 90}, 24, 8);
 
     settingsTitle = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{660, 50}));
+    textElements.push_back(settingsTitle);
 
     languageLabel = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{672, 24}));
+    textElements.push_back(languageLabel);
     auto languageRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{360, 34}));
     languageRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
     languageRu = languageRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 170, false)));
+    textElements.push_back(languageRu);
     languageEn = languageRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 170, false)));
+    textElements.push_back(languageEn);
 
     soundLabel = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{672, 24}));
+    textElements.push_back(soundLabel);
     auto soundRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{300, 42}));
     soundRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
     volumeMinus = soundRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 72, true)), "-");
+    textElements.push_back(volumeMinus);
     volumeValue = soundRow->addLabel(UI::Placement::horizontalCenter(NE::Size2{96, 42}));
+    textElements.push_back(volumeValue);
     volumePlus = soundRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 72, true)), "+");
+    textElements.push_back(volumePlus);
 
     vsyncCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
+    textElements.push_back(vsyncCheck);
     shakeCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
+    textElements.push_back(shakeCheck);
     textureCheck = settingsPanel->addCheckbox(UI::Placement::horizontalCenter(NE::Size2{680, 30}));
+    textElements.push_back(textureCheck);
 
     auto actionRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{480, 46}));
     actionRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
     saveSettingsButton = actionRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 220, false)));
+    textElements.push_back(saveSettingsButton);
     settingsBackButton = actionRow->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 220, false)));
+    textElements.push_back(settingsBackButton);
     settingsInfo = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{680, 96}));
+    textElements.push_back(settingsInfo);
 
     subscriptions.push_back(languageRu->subscribe(UI::EventType::Click, [this] {
         click();
@@ -317,11 +342,17 @@ void Menu::buildPauseScreen()
     pausePanel = makePanel(frame, NE::Size2{380, 440}, NE::Vector2{450, 140}, 26, 12);
 
     pauseTitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 50}));
+    textElements.push_back(pauseTitle);
     pauseSubtitle = pausePanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{320, 24}));
+    textElements.push_back(pauseSubtitle);
     resumeButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    textElements.push_back(resumeButton);
     restartButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    textElements.push_back(restartButton);
     pauseSettingsButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    textElements.push_back(pauseSettingsButton);
     pauseMainMenuButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    textElements.push_back(pauseMainMenuButton);
 
     subscriptions.push_back(resumeButton->subscribe(UI::EventType::Click, [this] {
         click();
@@ -348,10 +379,15 @@ void Menu::buildResultScreen()
     resultPanel = makePanel(frame, NE::Size2{540, 404}, NE::Vector2{370, 158}, 28, 12);
 
     resultTitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 50}));
+    textElements.push_back(resultTitle);
     resultSubtitle = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 24}));
+    textElements.push_back(resultSubtitle);
     resultStats = resultPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{480, 96}));
+    textElements.push_back(resultStats);
     resultPrimary = resultPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    textElements.push_back(resultPrimary);
     resultSecondary = resultPanel->addButton(UI::Placement::horizontalCenter(buttonSize(assetStore, 300, false)));
+    textElements.push_back(resultSecondary);
 
     subscriptions.push_back(resultPrimary->subscribe(UI::EventType::Click, [this] {
         click();

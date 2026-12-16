@@ -89,7 +89,6 @@ private:
     void buildPauseScreen();
     void buildResultScreen();
     void styleAll();
-    void stylePanel(NeuexpEngine::Gui::Container& panel) const;
     void applyTextFilter(bool enabled);
     void openSettings();
     void cancelSettings();
