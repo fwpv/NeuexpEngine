@@ -286,9 +286,9 @@ void Menu::buildSettingsScreen()
     textElements.push_back(languageLabel);
     auto languageRow = settingsPanel->addContainer(UI::Placement::horizontalCenter(NE::Size2{360, 34}));
     languageRow->layout() = UI::Layout{UI::Flow::Row, 0, 12, UI::Align::Center};
-    languageRu = languageRow->addButton(UI::Placement::horizontalCenter(languageButtonSize));
+    languageRu = languageRow->addButton(UI::Placement::horizontalCenter(languageButtonSize), "РУССКИЙ");
     textElements.push_back(languageRu);
-    languageEn = languageRow->addButton(UI::Placement::horizontalCenter(languageButtonSize));
+    languageEn = languageRow->addButton(UI::Placement::horizontalCenter(languageButtonSize), "ENGLISH");
     textElements.push_back(languageEn);
 
     soundLabel = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{672, 24}));
@@ -547,8 +547,6 @@ void Menu::retranslate()
 
     settingsTitle->setText(localizationRef.text("settings.title"));
     languageLabel->setText(localizationRef.text("settings.language"));
-    languageRu->setText(localizationRef.text("language.ru"));
-    languageEn->setText(localizationRef.text("language.en"));
     soundLabel->setText(localizationRef.text("settings.sound"));
     vsyncCheck->setText(localizationRef.text("settings.vsync"));
     shakeCheck->setText(localizationRef.text("settings.shake"));

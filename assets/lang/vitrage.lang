@@ -51,14 +51,6 @@ lockHint
     ru = "ОТКРОЙТЕ УРОВЕНЬ"
     en = "UNLOCK LEVEL"
 
-[language]
-ru
-    ru = "РУССКИЙ"
-    en = "RUSSIAN"
-en
-    ru = "АНГЛИЙСКИЙ"
-    en = "ENGLISH"
-
 [settings]
 title
     ru = "НАСТРОЙКИ"
