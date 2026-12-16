@@ -4,7 +4,6 @@
 #include "widgets.h"
 
 #include <algorithm>
-#include <array>
 #include <cassert>
 #include <cstddef>
 #include <memory>
@@ -216,19 +215,19 @@ void Menu::buildMainScreen()
     progressLabel = mainPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{330, 36}));
     textElements.push_back(progressLabel);
 
-    subscriptions.push_back(playButton->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(playButton->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         callbackSet.startCampaign();
     }));
-    subscriptions.push_back(levelsButton->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(levelsButton->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         showLevelSelect();
     }));
-    subscriptions.push_back(mainSettingsButton->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(mainSettingsButton->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         openSettings();
     }));
-    subscriptions.push_back(exitButton->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(exitButton->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         callbackSet.exitApplication();
     }));
@@ -250,11 +249,12 @@ void Menu::buildLevelSelectScreen()
     for (int index = 0; index < LevelCount; ++index) {
         const int column = index % 2;
         const int row = index / 2;
-        levelButtons[static_cast<std::size_t>(index)] = grid->addButton(
+        std::shared_ptr<UI::Button>& levelButton = levelButtons[static_cast<std::size_t>(index)];
+        levelButton = grid->addButton(
             UI::Placement::sized(NE::Size2{360, 70}, NE::Vector2{static_cast<float>(column) * 390.0F,
                 static_cast<float>(row) * 82.0F}));
-        textElements.push_back(levelButtons[static_cast<std::size_t>(index)]);
-        subscriptions.push_back(levelButtons[static_cast<std::size_t>(index)]->subscribe(
+        textElements.push_back(levelButton);
+        subs.push_back(levelButton->subscribe(
             UI::EventType::Click, [this, index] {
             callbackSet.uiClick();
             callbackSet.startLevel(index + 1);
@@ -262,7 +262,7 @@ void Menu::buildLevelSelectScreen()
     }
     levelsBackButton = levelPanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(levelsBackButton);
-    subscriptions.push_back(levelsBackButton->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(levelsBackButton->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         showMain();
     }));
@@ -319,38 +319,38 @@ void Menu::buildSettingsScreen()
     settingsInfo = settingsPanel->addLabel(UI::Placement::horizontalCenter(NE::Size2{680, 96}));
     textElements.push_back(settingsInfo);
 
-    subscriptions.push_back(languageRu->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(languageRu->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         changeLanguage("ru");
     }));
-    subscriptions.push_back(languageEn->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(languageEn->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         changeLanguage("en");
     }));
-    subscriptions.push_back(volumeMinus->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(volumeMinus->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         changeVolume(-VolumeStep);
     }));
-    subscriptions.push_back(volumePlus->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(volumePlus->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         changeVolume(VolumeStep);
     }));
-    subscriptions.push_back(vsyncCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
+    subs.push_back(vsyncCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft.vsync = event.checked;
     }));
-    subscriptions.push_back(shakeCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
+    subs.push_back(shakeCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft.screenShake = event.checked;
     }));
-    subscriptions.push_back(textureCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
+    subs.push_back(textureCheck->subscribe(UI::EventType::Change, [this](const UI::Event& event) {
         draft.textureFiltering = event.checked;
         callbackSet.previewTextureFiltering(event.checked);
         applyTextFilter(event.checked);
     }));
-    subscriptions.push_back(saveSettingsButton->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(saveSettingsButton->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         applySettings();
     }));
-    subscriptions.push_back(settingsBackButton->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(settingsBackButton->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         cancelSettings();
     }));
@@ -378,19 +378,19 @@ void Menu::buildPauseScreen()
     pauseMainMenuButton = pausePanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(pauseMainMenuButton);
 
-    subscriptions.push_back(resumeButton->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(resumeButton->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         callbackSet.resumeGame();
     }));
-    subscriptions.push_back(restartButton->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(restartButton->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         callbackSet.restartLevel();
     }));
-    subscriptions.push_back(pauseSettingsButton->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(pauseSettingsButton->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         openSettings();
     }));
-    subscriptions.push_back(pauseMainMenuButton->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(pauseMainMenuButton->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         callbackSet.toMainMenu();
     }));
@@ -416,7 +416,7 @@ void Menu::buildResultScreen()
     resultSecondary = resultPanel->addButton(UI::Placement::horizontalCenter(buttonSize));
     textElements.push_back(resultSecondary);
 
-    subscriptions.push_back(resultPrimary->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(resultPrimary->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         if (resultMode == ResultMode::Cleared) {
             callbackSet.nextLevel();
@@ -426,7 +426,7 @@ void Menu::buildResultScreen()
             callbackSet.toMainMenu();
         }
     }));
-    subscriptions.push_back(resultSecondary->subscribe(UI::EventType::Click, [this] {
+    subs.push_back(resultSecondary->subscribe(UI::EventType::Click, [this] {
         callbackSet.uiClick();
         callbackSet.toMainMenu();
     }));
@@ -624,28 +624,32 @@ void Menu::refreshResultText()
     const std::string recordLine = localizationRef.text("result.newRecord");
     const std::string subtitle = resultLevelKey.empty() ? std::string{} : localizationRef.text(resultLevelKey);
 
+    resultSubtitle->setText(subtitle);
+    resultSecondary->setText(localizationRef.text("result.toMain"));
+
+    std::string stats = levelLine + "\n";
+    if (resultMode == ResultMode::Lost) {
+        stats += bestLine;
+    } else {
+        stats += bonusLine + "\n";
+        if (lastResult.newRecord) {
+            stats += recordLine;
+        } else {
+            stats += bestLine;
+        }
+    }
+    if (lastResult.saveFailed) {
+        stats += "\n" + localizationRef.text("menu.saveUnavailable");
+    }
+    resultStats->setText(std::move(stats));
+
     if (resultMode == ResultMode::Lost) {
         resultTitle->setText(localizationRef.text("result.lost"));
-        resultSubtitle->setText(subtitle);
-        std::string stats = levelLine + "\n" + bestLine;
-        if (lastResult.saveFailed) {
-            stats += "\n" + localizationRef.text("menu.saveUnavailable");
-        }
-        resultStats->setText(std::move(stats));
         resultPrimary->setText(localizationRef.text("result.retry"));
-        resultSecondary->setText(localizationRef.text("result.toMain"));
         resultSecondary->setVisible(true);
     } else {
         resultTitle->setText(localizationRef.text(resultMode == ResultMode::FinalVictory
             ? "result.victory" : "result.cleared"));
-        resultSubtitle->setText(subtitle);
-        std::string stats = levelLine + "\n" + bonusLine + "\n"
-            + (lastResult.newRecord ? recordLine : bestLine);
-        if (lastResult.saveFailed) {
-            stats += "\n" + localizationRef.text("menu.saveUnavailable");
-        }
-        resultStats->setText(std::move(stats));
-        resultSecondary->setText(localizationRef.text("result.toMain"));
         if (resultMode == ResultMode::FinalVictory) {
             resultPrimary->setText(localizationRef.text("result.toMain"));
             resultSecondary->setVisible(false);
