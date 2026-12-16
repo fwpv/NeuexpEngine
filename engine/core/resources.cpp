@@ -1,15 +1,15 @@
 #include "resources.h"
 #include "image.h"
 
-#include <fstream>
-#include <limits>
-#include <utility>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <ios>
+#include <limits>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace NeuexpEngine

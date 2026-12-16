@@ -2,14 +2,15 @@
 #include "decode_memory.h"
 
 #include <stb_image.h>
+
 #include <algorithm>
 #include <array>
-#include <limits>
-#include <memory>
-#include <utility>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace NeuexpEngine

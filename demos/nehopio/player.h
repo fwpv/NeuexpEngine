@@ -1,8 +1,8 @@
 #pragma once
 
-#include "graphics/animation.h"
 #include "core/geometry.h"
 #include "core/math2d.h"
+#include "graphics/animation.h"
 
 #include <array>
 #include <cstddef>

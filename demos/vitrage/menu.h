@@ -1,13 +1,12 @@
 #pragma once
 
-#include "profile.h"
-#include "resources.h"
-
 #include "app/input.h"
 #include "core/camera.h"
 #include "graphics/renderer.h"
 #include "gui/context.h"
 #include "localization/localization.h"
+#include "profile.h"
+#include "resources.h"
 
 #include <array>
 #include <functional>

@@ -1,11 +1,11 @@
 #include "app/application.h"
-#include "assets.h"
-#include "audio.h"
 #include "app/entry_point.h"
-#include "game.h"
 #include "app/input.h"
 #include "app/platform.h"
+#include "assets.h"
+#include "audio.h"
 #include "core/resources.h"
+#include "game.h"
 
 #include <array>
 #include <cmath>

@@ -1,5 +1,4 @@
 #include "entities.h"
-
 #include "graphics/renderer.h"
 
 #include <algorithm>

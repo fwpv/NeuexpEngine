@@ -1,5 +1,4 @@
 #include "arena.h"
-
 #include "collision/query.h"
 #include "graphics/renderer.h"
 #include "scene/object.h"

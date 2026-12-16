@@ -1,7 +1,7 @@
 #pragma once
 
-#include "resources.h"
 #include "level.h"
+#include "resources.h"
 #include "types.h"
 
 #include <cstdint>

@@ -2,9 +2,9 @@
 #include "input.h"
 
 #include <algorithm>
-#include <utility>
 #include <memory>
 #include <optional>
+#include <utility>
 
 namespace NeuexpEngine
 {

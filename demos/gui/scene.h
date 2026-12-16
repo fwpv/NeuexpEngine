@@ -1,13 +1,13 @@
 #pragma once
 
-#include "core/camera.h"
-#include "gui/context.h"
 #include "app/input.h"
-#include "graphics/renderer.h"
+#include "core/camera.h"
 #include "core/resources.h"
+#include "graphics/renderer.h"
+#include "graphics/ui_view.h"
+#include "gui/context.h"
 #include "localization/localization.h"
 #include "profile.h"
-#include "graphics/ui_view.h"
 #include "ui_theme.h"
 
 #include <functional>

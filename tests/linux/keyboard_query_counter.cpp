@@ -1,6 +1,7 @@
 #include "keyboard_query_counter.h"
 
 #include <X11/Xlib.h>
+
 #include <algorithm>
 #include <array>
 

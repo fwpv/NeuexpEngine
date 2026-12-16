@@ -1,8 +1,8 @@
 #pragma once
 
 #include "atlas.h"
-#include "sprite.h"
 #include "core/resources.h"
+#include "sprite.h"
 
 #include <cstddef>
 #include <initializer_list>

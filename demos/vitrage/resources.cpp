@@ -1,5 +1,4 @@
 #include "resources.h"
-
 #include "graphics/renderer.h"
 
 #include <array>

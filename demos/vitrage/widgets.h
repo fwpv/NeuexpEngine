@@ -1,7 +1,7 @@
 #pragma once
 
-#include "gui/element.h"
 #include "graphics/renderer.h"
+#include "gui/element.h"
 
 namespace Vitrage
 {

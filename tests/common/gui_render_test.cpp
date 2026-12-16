@@ -1,12 +1,12 @@
-#include "gui/context.h"
 #include "app/platform.h"
-#include "render_target.h"
 #include "detail/unicode.h"
+#include "gui/context.h"
+#include "render_target.h"
 
 #include <algorithm>
 #include <array>
-#include <cstdlib>
 #include <cmath>
+#include <cstdlib>
 #include <iostream>
 #include <stdexcept>
 #include <vector>

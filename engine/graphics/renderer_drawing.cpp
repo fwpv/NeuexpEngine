@@ -1,13 +1,13 @@
-#include <algorithm>
-#include "detail/unicode.h"
-#include "renderer.h"
-#include "detail/debug_font.h"
 #include "core/camera.h"
 #include "core/geometry.h"
 #include "core/math2d.h"
 #include "core/transform.h"
+#include "detail/debug_font.h"
+#include "detail/unicode.h"
+#include "renderer.h"
 #include "ui_view.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string_view>
 

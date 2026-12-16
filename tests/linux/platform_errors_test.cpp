@@ -2,14 +2,15 @@
 
 #include <GL/glx.h>
 #include <X11/XKBlib.h>
+
 #include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <optional>
-#include <stdexcept>
 #include <sstream>
-#include <string>
+#include <stdexcept>
 #include <streambuf>
+#include <string>
 
 namespace
 {

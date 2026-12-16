@@ -1,7 +1,7 @@
 #pragma once
 
-#include "entities.h"
 #include "core/math2d.h"
+#include "entities.h"
 #include "graphics/renderer.h"
 
 #include <vector>

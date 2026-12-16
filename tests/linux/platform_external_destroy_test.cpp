@@ -1,8 +1,9 @@
-#include "app/platform.h"
 #include "../common/platform_test_diagnostics.h"
+#include "app/platform.h"
 
 #include <GL/glx.h>
 #include <X11/Xlib.h>
+
 #include <cstdlib>
 #include <iostream>
 #include <vector>

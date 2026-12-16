@@ -1,8 +1,8 @@
-#include "app/platform.h"
 #include "../vsync/vsync_driver.h"
+#include "app/platform.h"
 
-#include <X11/Xlib.h>
 #include <GL/glx.h>
+#include <X11/Xlib.h>
 
 #include <cstring>
 

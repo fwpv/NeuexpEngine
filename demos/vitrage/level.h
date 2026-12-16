@@ -1,8 +1,7 @@
 #pragma once
 
-#include "types.h"
-
 #include "core/resources.h"
+#include "types.h"
 
 #include <string>
 #include <string_view>

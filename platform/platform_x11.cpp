@@ -1,35 +1,36 @@
+#include "app/input.h"
 #include "app/platform.h"
 #include "detail/cleanup_error.h"
-#include "window_validation.h"
-#include "key_codes.h"
-#include "extension_names.h"
 #include "detail/platform_input.h"
-#include "app/input.h"
+#include "extension_names.h"
+#include "key_codes.h"
+#include "window_validation.h"
 
-#include <X11/Xlib.h>
-#include <X11/keysym.h>
-#include <X11/Xutil.h>
-#include <X11/Xatom.h>
-#include <X11/XKBlib.h>
-#include <X11/Xresource.h>
 #include <GL/gl.h>
 #include <GL/glx.h>
+#include <X11/keysym.h>
+#include <X11/Xatom.h>
+#include <X11/XKBlib.h>
+#include <X11/Xlib.h>
+#include <X11/Xresource.h>
+#include <X11/Xutil.h>
+
+#include <array>
 #include <cerrno>
+#include <clocale>
+#include <cmath>
+#include <cstddef>
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
 #include <istream>
-#include <array>
-#include <clocale>
-#include <cstring>
-#include <string>
-#include <utility>
-#include <cmath>
 #include <locale>
 #include <memory>
-#include <sstream>
-#include <cstddef>
 #include <optional>
+#include <sstream>
+#include <string>
 #include <type_traits>
+#include <utility>
 
 namespace Platform
 {

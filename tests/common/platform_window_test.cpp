@@ -3,19 +3,22 @@
 #include "presentation_counter.h"
 
 #ifdef _WIN32
-#include <windows.h>
 #include "../windows/keyboard_input.h"
 #include "../windows/window_frame.h"
+
+#include <windows.h>
 #else
-#include <X11/Xlib.h>
-#include <X11/Xutil.h>
-#include <X11/keysym.h>
+#include "../linux/keyboard_query_counter.h"
+
 #include <GL/glx.h>
 #include <unistd.h>
-#include "../linux/keyboard_query_counter.h"
+#include <X11/keysym.h>
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
 #endif
 
 #include <GL/gl.h>
+
 #include <array>
 #include <chrono>
 #include <cstdlib>

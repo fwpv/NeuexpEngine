@@ -1,10 +1,11 @@
-#include "app/platform.h"
 #include "../common/platform_test_diagnostics.h"
+#include "app/platform.h"
 #include "windows_gl_context.h"
 
-#include <iostream>
 #include <windows.h>
+
 #include <initializer_list>
+#include <iostream>
 
 #undef wglMakeCurrent
 #undef wglDeleteContext

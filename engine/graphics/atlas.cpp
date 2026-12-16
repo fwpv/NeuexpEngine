@@ -1,8 +1,8 @@
 #include "atlas.h"
 #include "core/geometry.h"
 #include "core/resources.h"
-#include "sprite.h"
 #include "core/texture.h"
+#include "sprite.h"
 
 #include <cstddef>
 #include <functional>

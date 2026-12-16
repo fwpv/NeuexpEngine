@@ -1,5 +1,5 @@
-#include "graphics/ui_view.h"
 #include "app/platform.h"
+#include "graphics/ui_view.h"
 #include "platform_test_diagnostics.h"
 
 #ifdef _WIN32
@@ -8,12 +8,13 @@
 #define WM_DPICHANGED 0x02E0
 #endif
 #else
+#include <GL/glx.h>
+#include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
-#include <X11/Xatom.h>
-#include <GL/glx.h>
 #endif
 #include <GL/gl.h>
+
 #include <algorithm>
 #include <array>
 #include <chrono>

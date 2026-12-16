@@ -1,7 +1,7 @@
 #include "app/application.h"
 #include "app/entry_point.h"
-#include "graphics/font.h"
 #include "app/input.h"
+#include "graphics/font.h"
 
 #include <algorithm>
 #include <array>

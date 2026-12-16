@@ -1,11 +1,11 @@
 #pragma once
 
 #include "core/math2d.h"
-#include "scene/object.h"
 #include "core/resources.h"
-#include "scene/scene.h"
-#include "graphics/sprite.h"
 #include "core/texture.h"
+#include "graphics/sprite.h"
+#include "scene/object.h"
+#include "scene/scene.h"
 
 #include <string>
 

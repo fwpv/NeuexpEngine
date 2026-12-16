@@ -1,17 +1,16 @@
 #pragma once
 
+#include "app/application.h"
+#include "app/platform.h"
 #include "arena.h"
 #include "audio.h"
+#include "core/camera.h"
+#include "graphics/ui_view.h"
 #include "level.h"
+#include "localization/localization.h"
 #include "menu.h"
 #include "profile.h"
 #include "resources.h"
-
-#include "app/application.h"
-#include "app/platform.h"
-#include "core/camera.h"
-#include "graphics/ui_view.h"
-#include "localization/localization.h"
 
 #include <cstdint>
 #include <filesystem>

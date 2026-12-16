@@ -1,5 +1,4 @@
 #include "level.h"
-
 #include "core/geometry.h"
 #include "tiles.h"
 

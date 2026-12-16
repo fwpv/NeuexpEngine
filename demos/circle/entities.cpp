@@ -1,8 +1,8 @@
 #include "entities.h"
 #include "core/geometry.h"
 #include "core/math2d.h"
-#include "graphics/renderer.h"
 #include "core/transform.h"
+#include "graphics/renderer.h"
 
 #include <cmath>
 #include <optional>

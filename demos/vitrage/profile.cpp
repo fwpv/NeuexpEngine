@@ -1,5 +1,4 @@
 #include "profile.h"
-
 #include "storage/data_file.h"
 
 #include <cstddef>
