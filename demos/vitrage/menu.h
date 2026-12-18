@@ -89,6 +89,7 @@ private:
     void buildResultScreen();
     void styleAll();
     void applyTextFilter(bool enabled);
+    void resetSettingsDraft();
     void openSettings();
     void cancelSettings();
     void applySettings();

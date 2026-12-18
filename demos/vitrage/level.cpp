@@ -13,7 +13,6 @@ namespace Vitrage
 namespace
 {
 constexpr float MinimumBallSpeed = 300;
-constexpr float MaximumBallSpeed = 800;
 constexpr char LevelsFile[] = "vitrage/levels.txt";
 
 std::string_view trim(std::string_view text)
@@ -135,7 +134,7 @@ bool LevelSet::parse(std::string_view text, NeuexpEngine::ResourceError& error)
             return fail("Levels file, line " + std::to_string(speedLine)
                 + ": expected 'speed X' for level " + std::to_string(number) + ".");
         }
-        if (speed < MinimumBallSpeed || speed > MaximumBallSpeed) {
+        if (speed < MinimumBallSpeed || speed > MaxBallSpeed) {
             return fail("Levels file, line " + std::to_string(speedLine)
                 + ": ball speed is outside the supported range for level "
                 + std::to_string(number) + ".");

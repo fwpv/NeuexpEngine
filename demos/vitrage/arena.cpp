@@ -377,7 +377,7 @@ struct Arena::Impl
     void updateTimers(float deltaTime);
     void updatePaddle(float deltaTime);
     bool bouncePaddle(Ball& ball);
-    bool bounceBlocks(Ball& ball);
+    void bounceBlocks(Ball& ball);
     void bounceWalls(Ball& ball);
     void updateBalls(float deltaTime);
     void updateBullets(float deltaTime);
@@ -580,6 +580,7 @@ void Arena::Impl::launchAttached()
 {
     for (Ball& ball : balls) {
         if (ball.attached) {
+            ball.position = attachedBallPosition();
             ball.attached = false;
             ball.velocity = NE::Vector2{0, -currentBallSpeed()};
         }
@@ -701,7 +702,7 @@ bool Arena::Impl::bouncePaddle(Ball& ball)
     return true;
 }
 
-bool Arena::Impl::bounceBlocks(Ball& ball)
+void Arena::Impl::bounceBlocks(Ball& ball)
 {
     for (BlockObject* block : blocks) {
         NE::Manifold manifold;
@@ -720,9 +721,8 @@ bool Arena::Impl::bounceBlocks(Ball& ball)
             damageBlock(block, 1, true);
             resolveExplosions();
         }
-        return true;
+        return;
     }
-    return false;
 }
 
 void Arena::Impl::updateBalls(float deltaTime)
@@ -750,11 +750,8 @@ void Arena::Impl::updateBalls(float deltaTime)
             if (ball.lost) {
                 break;
             }
-            if (bouncePaddle(ball)) {
-                break;
-            }
-            if (bounceBlocks(ball)) {
-                break;
+            if (!bouncePaddle(ball)) {
+                bounceBlocks(ball);
             }
             if (clearTimer >= 0) {
                 break;

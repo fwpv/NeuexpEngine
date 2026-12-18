@@ -668,17 +668,22 @@ void Menu::refreshSettingsInfo()
     }
 }
 
-void Menu::openSettings()
+void Menu::resetSettingsDraft()
 {
     draft = appliedSettings;
     if (!vsyncSupported) {
         draft.vsync = false;
     }
-    settingsFromPause = gui.screen() == pauseScreen;
-    settingsNotice.clear();
     vsyncCheck->setChecked(draft.vsync);
     shakeCheck->setChecked(draft.screenShake);
     textureCheck->setChecked(draft.textureFiltering);
+}
+
+void Menu::openSettings()
+{
+    settingsFromPause = gui.screen() == pauseScreen;
+    settingsNotice.clear();
+    resetSettingsDraft();
     vsyncCheck->setEnabled(vsyncSupported);
     updateVolumeLabel();
     updateLanguageButtons();
@@ -708,6 +713,7 @@ void Menu::applySettings()
     std::string error;
     if (!callbackSet.applySettings(draft, error)) {
         settingsNotice = error;
+        resetSettingsDraft();
         applyTextFilter(appliedSettings.textureFiltering);
         retranslate();
         callbackSet.showMessage(error);

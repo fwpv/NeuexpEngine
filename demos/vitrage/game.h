@@ -85,6 +85,7 @@ private:
 
     Mode mode = Mode::Menu;
     int currentLevel = 1;
+    int levelStartLives = StartingLives;
     int levelStartScore = 0;
     std::uint32_t runCounter = 0;
     bool vsyncAvailable = false;
