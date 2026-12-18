@@ -59,6 +59,13 @@ struct DrawOptions
     float order = 0;
 };
 
+struct TextDrawOptions
+{
+    TextLayoutOptions layout;
+    DrawOptions draw;
+    TextureFilter filter = TextureFilter::Linear;
+};
+
 // Координаты, размеры, цвета и коэффициенты преобразований должны быть конечными.
 // Это предусловие вызывающего кода; диагностика NaN/Inf в обычном рисовании не гарантируется.
 // Ключ сортировки и числа повторений проверяются из-за требований алгоритмов.
@@ -100,6 +107,10 @@ public:
     // Раскладка рисуется одной командой с подготовленным массивом геометрии.
     void drawText(const TextLayout& text, Vector2 position, const DrawOptions& options = {},
         TextureFilter filter = TextureFilter::Linear);
+    // Строит раскладку при каждом вызове. Для измерения или повторного вывода используйте TextLayout.
+    // false означает ошибку раскладки; ошибки рисования по-прежнему сообщает endFrame().
+    bool drawText(const BitmapFont& font, std::string_view text, Vector2 position, ResourceError& error,
+        const TextDrawOptions& options = {});
     // Удаляет ресурсы без пользовательских ссылок и команд; также вызывается в beginFrame().
     void collectUnusedTextures();
     TextureStats textureStats() const;

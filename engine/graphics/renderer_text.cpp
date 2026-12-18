@@ -100,6 +100,17 @@ void Renderer2D::drawText(const TextLayout& text, Vector2 position, const DrawOp
         texture, sampling, std::nullopt, text});
 }
 
+bool Renderer2D::drawText(const BitmapFont& font, std::string_view text, Vector2 position,
+    ResourceError& error, const TextDrawOptions& options)
+{
+    TextLayout layout;
+    if (!layout.build(font, text, error, options.layout)) {
+        return false;
+    }
+    drawText(layout, position, options.draw, options.filter);
+    return true;
+}
+
 void Renderer2D::executeText(const Command& command) const
 {
     const auto& vertices = command.text->vertices(command.sampling.filter);

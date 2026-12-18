@@ -1082,12 +1082,47 @@ void textRendering(Renderer2D& renderer, const ResourceFiles& files)
     };
     TextLayout pair;
     check(measuredFont.layout("AB", pair, error), error);
+    // Временной раскладки должно хватить до выполнения команд кадра.
+    TextDrawOptions direct;
+    direct.layout.width = 20;
+    direct.layout.scale = 2;
+    direct.layout.alignment = TextAlignment::Right;
+    direct.draw.color = Red;
+    direct.draw.layer = 1;
+    direct.filter = TextureFilter::Nearest;
+    TextLayout aligned;
+    check(measuredFont.layout("AB", aligned, error, direct.layout), error);
+    frame(renderer);
+    renderer.drawText(aligned, Vector2{40, 60}, direct.draw, direct.filter);
+    check(renderer.endFrame(renderError), renderError);
+    const auto alignedPixels = readArea(36, 58);
+    frame(renderer);
+    check(renderer.drawText(measuredFont, std::string("AB"), Vector2{40, 60}, error, direct), error);
+    renderer.drawRectangle(Rect{36, 58, 24, 16}, Black);
+    check(renderer.endFrame(renderError), renderError);
+    require(readArea(36, 58) == alignedPixels, "Direct text differs from the prepared layout.");
+
+    frame(renderer);
+    direct.layout.scale = 0;
+    require(!renderer.drawText(measuredFont, "AB", Vector2{40, 60}, error, direct)
+        && !error.message.empty(), "Invalid direct text scale accepted.");
+    check(renderer.drawText(measuredFont, "AB", Vector2{40, 60}, error), error);
+    check(renderer.endFrame(renderError), renderError);
+    const auto defaultPixels = readArea(36, 58);
+    frame(renderer);
+    direct.layout.scale = 1;
+    direct.filter = static_cast<TextureFilter>(-1);
+    check(renderer.drawText(measuredFont, "AB", Vector2{40, 60}, error, direct), error);
+    require(!renderer.endFrame(renderError) && renderError == RenderError::InvalidOptions,
+        "Invalid direct text filter did not fail the frame.");
+
     // Сглаживание: без привязки дробное начало размывает глифы, с привязкой картинка
     // совпадает с целой позицией.
     frame(renderer);
     renderer.drawText(pair, Vector2{40, 60}, DrawOptions{}, TextureFilter::Linear);
     check(renderer.endFrame(renderError), renderError);
     const auto wholePixel = readArea(36, 58);
+    require(defaultPixels == wholePixel, "Default direct text differs from the prepared layout.");
     frame(renderer);
     renderer.drawText(pair, Vector2{40.2F, 60.2F}, DrawOptions{}, TextureFilter::Linear);
     check(renderer.endFrame(renderError), renderError);
