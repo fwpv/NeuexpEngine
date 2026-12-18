@@ -367,6 +367,7 @@ bool Game::onInput(const NE::FrameInfo& frame, Platform::Error& error)
 {
     realTime = frame.realTime;
     if (frame.window.minimized || frame.window.width <= 0 || frame.window.height <= 0) {
+        pauseGame();
         return true;
     }
     if (!updateViews(frame, error)) {
@@ -458,6 +459,7 @@ void Game::beginLevel(int level, int lives, int score)
         return;
     }
     currentLevel = level;
+    levelStartLives = lives;
     levelStartScore = score;
     ++runCounter;
     const std::uint32_t seed = static_cast<std::uint32_t>(level) * 7919U
@@ -472,7 +474,7 @@ void Game::restartCurrentLevel()
     if (mode != Mode::Paused && mode != Mode::GameOver) {
         return;
     }
-    beginLevel(currentLevel, StartingLives, levelStartScore);
+    beginLevel(currentLevel, levelStartLives, levelStartScore);
 }
 
 void Game::startNextLevel()
