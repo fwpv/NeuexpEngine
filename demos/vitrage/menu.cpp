@@ -1,8 +1,12 @@
 #include "menu.h"
+#include "field.h"
 #include "level.h"
+#include "text.h"
+#include "theme.h"
 #include "widgets.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cassert>
 #include <cstddef>
 #include <memory>
@@ -88,6 +92,7 @@ void Menu::build()
 
 void Menu::applyTextFilter(bool enabled)
 {
+    textFilter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
     const NE::TextureFilter filter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
     for (const std::shared_ptr<UI::Element>& element : textElements) {
         element->style().textFilter = filter;
@@ -741,5 +746,116 @@ void Menu::updateLanguageButtons()
 void Menu::updateVolumeLabel()
 {
     volumeValue->setText(std::to_string(draft.soundVolume) + "%");
+}
+
+bool Menu::drawBackground(NE::Renderer2D& renderer, const NE::UiView& hudView, float realTime, NE::ResourceError& error)
+{
+    const auto filter = textFilter;
+    NE::DrawOptions background;
+    background.layer = -20;
+    renderer.drawTexture(assetStore.backdrop, NE::Rect{0, 0, ReferenceWidth, ReferenceHeight}, background);
+
+    // Медленно плывущие кристаллы поддерживают атмосферу, не мешая чтению меню.
+    struct FloatingBlock
+    {
+        BlockKind kind;
+        NE::Vector2 position;
+        float scale;
+        float rotation;
+        float alpha;
+    };
+    const std::array<FloatingBlock, 5> floating{{
+        FloatingBlock{BlockKind::Crystal, NE::Vector2{548, 530}, 2.15F, -0.20F, 0.83F},
+        FloatingBlock{BlockKind::Hard, NE::Vector2{690, 596}, 1.45F, 0.34F, 0.68F},
+        FloatingBlock{BlockKind::Gift, NE::Vector2{156, 604}, 1.50F, 0.12F, 0.65F},
+        FloatingBlock{BlockKind::Core, NE::Vector2{404, 636}, 1.25F, -0.42F, 0.62F},
+        FloatingBlock{BlockKind::Explosive, NE::Vector2{688, 472}, 0.92F, 0.50F, 0.68F},
+    }};
+    for (std::size_t index = 0; index < floating.size(); ++index) {
+        const FloatingBlock& item = floating[index];
+        const BlockVisual& art = assetStore.blocks[blockVisualIndex(item.kind)];
+        NE::Sprite sprite = art.frames[0];
+        sprite.size = NE::Size2{BlockWidth * item.scale, BlockHeight * item.scale};
+        sprite.transform.origin = NE::Vector2{sprite.size.width * 0.5F, sprite.size.height * 0.5F};
+        sprite.transform.position = item.position + NE::Vector2{0,
+            std::sin(realTime * 0.55F + static_cast<float>(index) * 1.7F) * 5.0F};
+        sprite.transform.rotation = item.rotation
+            + std::sin(realTime * 0.30F + static_cast<float>(index)) * 0.045F;
+        sprite.color = NE::Color{1, 1, 1, item.alpha};
+        NE::DrawOptions spriteOptions;
+        spriteOptions.layer = -12;
+        renderer.drawSprite(sprite, spriteOptions);
+    }
+
+    // Глифы заголовка масштабируются плавно вместе с окном, но не мельче
+    // исходных размеров, поэтому блок собирается по фактическим высотам строк.
+    const float viewScale = hudView.uiToScreenTransform.m00;
+    auto scaledFont = [viewScale](float desired, int minimum) {
+        return std::max(desired * viewScale, static_cast<float>(minimum)) / viewScale;
+    };
+    const float titleScale = scaledFont(1.95F, 2);
+    const float taglineScale = scaledFont(0.92F, 1);
+    const float descriptionScale = scaledFont(0.92F, 1);
+    float cursorY = 176.0F;
+
+    if (!kicker.draw(renderer, assetStore.titleFont, localizationRef.text("menu.kicker"), NE::Vector2{116, cursorY},
+            taglineScale, NE::Color{Theme::Teal.red, Theme::Teal.green, Theme::Teal.blue, 0.95F}, NE::TextAlignment::Left, 0, -4, filter, error)) {
+        return false;
+    }
+    cursorY += assetStore.titleFont.lineHeight() * taglineScale + 8.0F;
+
+    if (!title.draw(renderer, assetStore.titleFont, "VITRAGE", NE::Vector2{112, cursorY}, titleScale,
+            Theme::Vermilion, NE::TextAlignment::Left, 0, -4, filter, error)) {
+        return false;
+    }
+    cursorY += assetStore.titleFont.lineHeight() * titleScale + 6.0F;
+
+    if (!tagline.draw(renderer, assetStore.titleFont, localizationRef.text("menu.tagline"), NE::Vector2{116, cursorY},
+            taglineScale, NE::Color{Theme::Teal.red, Theme::Teal.green, Theme::Teal.blue, 0.95F}, NE::TextAlignment::Left, 0, -4, filter, error)) {
+        return false;
+    }
+    cursorY += assetStore.titleFont.lineHeight() * taglineScale + 8.0F;
+
+    // Акцентная линия под заголовком.
+    NE::DrawOptions line;
+    line.color = Theme::Vermilion;
+    line.layer = -3;
+    renderer.drawRectangle(NE::Rect{116, cursorY, 124, 3}, line);
+    line.color = NE::Color{Theme::Ink.red, Theme::Ink.green, Theme::Ink.blue, 0.35F};
+    renderer.drawRectangle(NE::Rect{248, cursorY, 58, 3}, line);
+    const std::array<NE::Color, 3> diamondColors{{
+        NE::Color{0.910F, 0.670F, 0.190F, 0.90F},
+        NE::Color{0.141F, 0.545F, 0.533F, 0.80F},
+        NE::Color{0.847F, 0.298F, 0.180F, 0.70F},
+    }};
+    for (int index = 0; index < 3; ++index) {
+        const float cx = 330.0F + static_cast<float>(index) * 18.0F;
+        const float size = 4.0F - static_cast<float>(index) * 0.7F;
+        NE::Polygon diamond{
+            NE::Vector2{cx, cursorY + 1 - size}, NE::Vector2{cx + size, cursorY + 1},
+            NE::Vector2{cx, cursorY + 1 + size}, NE::Vector2{cx - size, cursorY + 1},
+        };
+        NE::DrawOptions diamondOptions;
+        diamondOptions.color = diamondColors[static_cast<std::size_t>(index)];
+        diamondOptions.layer = -3;
+        renderer.drawPolygon(diamond, diamondOptions);
+    }
+    cursorY += 12.0F;
+
+    if (!description.draw(renderer, assetStore.bodyFont, localizationRef.text("menu.description"), NE::Vector2{116, cursorY},
+            descriptionScale, NE::Color{Theme::InkSoft.red, Theme::InkSoft.green, Theme::InkSoft.blue, 0.95F},
+            NE::TextAlignment::Left, 430, -4, filter, error)) {
+        return false;
+    }
+    return true;
+}
+
+void Menu::drawShade(NE::Renderer2D& renderer, const NE::UiView& hudView, float alpha) const
+{
+    renderer.setUiView(hudView);
+    NE::DrawOptions options;
+    options.color = NE::Color{0.100F, 0.080F, 0.120F, alpha};
+    options.layer = 0;
+    renderer.drawRectangle(NE::Rect{0, 0, hudView.size.width, hudView.size.height}, options);
 }
 }

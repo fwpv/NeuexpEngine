@@ -1,11 +1,12 @@
 #pragma once
 
 #include "arena_objects.h"
+#include "assets.h"
+#include "audio.h"
 #include "effects.h"
 #include "level.h"
-#include "resources.h"
 #include "scene/scene.h"
-#include "types.h"
+#include "upgrade.h"
 
 #include <cstdint>
 #include <deque>
@@ -19,6 +20,16 @@ class Renderer2D;
 
 namespace Vitrage
 {
+constexpr int StartingLives = 3;
+constexpr int MaximumLives = 5;
+
+enum class LevelOutcome
+{
+    Playing,
+    Cleared,
+    Lost
+};
+
 // Игровая симуляция уровня: сцена с блоками, платформой и падающими
 // улучшениями, физика улучшений, ручное управление шаром и эффекты.
 class Arena

@@ -3,15 +3,15 @@
 #include "app/application.h"
 #include "app/platform.h"
 #include "arena.h"
+#include "assets.h"
 #include "audio.h"
 #include "core/camera.h"
 #include "graphics/ui_view.h"
+#include "hud.h"
 #include "level.h"
 #include "localization/localization.h"
 #include "menu.h"
-#include "overlay.h"
 #include "profile.h"
-#include "resources.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -85,6 +85,6 @@ private:
     NeuexpEngine::Camera2 camera;
     NeuexpEngine::CameraView baseView;
     NeuexpEngine::UiView hudView;
-    Overlay overlay{assets, localization, hudView};
+    Hud hud{assets, localization, hudView};
 };
 }

@@ -1,5 +1,6 @@
-#include "resources.h"
+#include "assets.h"
 #include "graphics/renderer.h"
+#include "upgrade.h"
 
 #include <array>
 #include <cstddef>

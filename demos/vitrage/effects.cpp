@@ -1,8 +1,8 @@
 #include "effects.h"
 #include "core/geometry.h"
 #include "core/transform.h"
+#include "field.h"
 #include "graphics/renderer.h"
-#include "types.h"
 
 #include <algorithm>
 #include <cmath>

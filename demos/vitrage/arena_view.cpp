@@ -1,5 +1,6 @@
 #include "arena_view.h"
-#include "types.h"
+#include "field.h"
+#include "theme.h"
 
 #include <cmath>
 

@@ -6,7 +6,8 @@
 #include "graphics/atlas.h"
 #include "graphics/font.h"
 #include "graphics/sprite.h"
-#include "types.h"
+#include "level.h"
+#include "upgrade.h"
 
 #include <array>
 #include <cstddef>

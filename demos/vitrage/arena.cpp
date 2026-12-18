@@ -1,11 +1,16 @@
 #include "arena.h"
 #include "arena_objects.h"
 #include "arena_view.h"
+#include "audio.h"
 #include "collision/query.h"
 #include "effects.h"
+#include "field.h"
 #include "graphics/renderer.h"
+#include "level.h"
 #include "scene/object.h"
 #include "scene/scene.h"
+#include "theme.h"
+#include "upgrade.h"
 
 #include <algorithm>
 #include <array>

@@ -1,12 +1,15 @@
 #pragma once
 
 #include "app/input.h"
+#include "assets.h"
 #include "core/camera.h"
 #include "graphics/renderer.h"
+#include "graphics/ui_view.h"
 #include "gui/context.h"
+#include "level.h"
 #include "localization/localization.h"
 #include "profile.h"
-#include "resources.h"
+#include "text.h"
 
 #include <array>
 #include <functional>
@@ -68,6 +71,9 @@ public:
     void showGameOver(const LevelResultView& result, const std::string& levelKey);
 
     bool needsDim() const;
+    bool drawBackground(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::UiView& hudView,
+        float realTime, NeuexpEngine::ResourceError& error);
+    void drawShade(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::UiView& hudView, float alpha) const;
 
 private:
     enum class ResultMode
@@ -166,6 +172,11 @@ private:
     std::vector<NeuexpEngine::Gui::Subscription> subs;
     std::vector<std::shared_ptr<NeuexpEngine::Gui::Element>> textElements;
 
+    NeuexpEngine::TextureFilter textFilter = NeuexpEngine::TextureFilter::Nearest;
+    TextLabel kicker;
+    TextLabel title;
+    TextLabel tagline;
+    TextLabel description;
     Settings draft;
     bool settingsFromPause = false;
     std::string settingsNotice;

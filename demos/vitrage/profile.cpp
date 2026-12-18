@@ -1,4 +1,5 @@
 #include "profile.h"
+#include "level.h"
 #include "storage/data_file.h"
 
 #include <cstddef>

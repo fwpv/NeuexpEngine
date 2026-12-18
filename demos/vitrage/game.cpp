@@ -1,4 +1,8 @@
 #include "game.h"
+#include "audio.h"
+#include "field.h"
+#include "level.h"
+#include "theme.h"
 
 #include <algorithm>
 #include <cmath>
@@ -192,7 +196,7 @@ bool Game::applySettings(const Settings& settings, std::string& error)
 void Game::applyTextureFiltering(bool enabled)
 {
     const NE::TextureFilter filter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
-    overlay.setTextFilter(filter);
+    hud.setTextFilter(filter);
     assets.setTextureFilter(filter);
     arena.setTextureFilter(filter);
 }
@@ -441,9 +445,9 @@ bool Game::onRender(const NE::FrameInfo& frame, Platform::Error& error)
 
     if (mode == Mode::Menu) {
         renderer.setWorldView(baseView);
-        drawn = overlay.drawMenuBackground(renderer, realTime, failure);
+        drawn = menu->drawBackground(renderer, hudView, realTime, failure);
         if (drawn && menu->needsDim()) {
-            overlay.drawShade(renderer, 0.42F);
+            menu->drawShade(renderer, hudView, 0.42F);
         }
         if (drawn) {
             drawn = menu->draw(renderer, failure);
@@ -473,9 +477,9 @@ bool Game::onRender(const NE::FrameInfo& frame, Platform::Error& error)
             background);
         arena.draw(renderer);
         const int best = profile.progress.bestScores[static_cast<std::size_t>(currentLevel - 1)];
-        drawn = overlay.drawHud(renderer, arena, best, mode == Mode::Playing, realTime, failure);
+        drawn = hud.drawHud(renderer, arena, best, mode == Mode::Playing, realTime, failure);
         if (drawn && mode != Mode::Playing) {
-            overlay.drawShade(renderer, 0.52F);
+            menu->drawShade(renderer, hudView, 0.52F);
             drawn = menu->draw(renderer, failure);
         }
     }

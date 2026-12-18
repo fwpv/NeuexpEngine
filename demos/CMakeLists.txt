@@ -131,13 +131,13 @@ add_executable(vitrage
     vitrage/arena_objects.cpp
     vitrage/arena_view.cpp
     vitrage/effects.cpp
-    vitrage/overlay.cpp
+    vitrage/hud.cpp
     vitrage/level.cpp
     vitrage/menu.cpp
     vitrage/profile.cpp
-    vitrage/resources.cpp
+    vitrage/assets.cpp
     vitrage/audio.cpp
-    vitrage/types.cpp
+    vitrage/text.cpp
     vitrage/widgets.cpp
 )
 if(WIN32)

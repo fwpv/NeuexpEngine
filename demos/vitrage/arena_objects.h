@@ -1,9 +1,11 @@
 #pragma once
 
+#include "assets.h"
 #include "collision/query.h"
-#include "resources.h"
+#include "field.h"
+#include "level.h"
 #include "scene/object.h"
-#include "types.h"
+#include "upgrade.h"
 
 #include <array>
 
