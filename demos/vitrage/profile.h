@@ -1,6 +1,7 @@
 #pragma once
 
-#include "types.h"
+#include "level.h"
+
 
 #include <array>
 #include <filesystem>

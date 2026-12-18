@@ -2,12 +2,31 @@
 
 #include "audio/audio.h"
 #include "core/resources.h"
-#include "types.h"
 
 #include <array>
 
 namespace Vitrage
 {
+enum class SoundId
+{
+    Paddle,
+    BlockHit,
+    BlockBreak,
+    Explode,
+    Laser,
+    Drop,
+    PowerUp,
+    BallLost,
+    Shield,
+    LevelClear,
+    LevelFail,
+    Victory,
+    UiClick,
+    Count
+};
+
+constexpr int SoundCount = static_cast<int>(SoundId::Count);
+
 // При отсутствии аудиоустройства демо продолжает работать без звука.
 class Audio
 {

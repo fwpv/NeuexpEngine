@@ -1,9 +1,15 @@
 #include "menu.h"
+#include "field.h"
+#include "graphics/font.h"
+#include "graphics/renderer.h"
+#include "gui/element.h"
+#include "hud.h"
 #include "level.h"
-#include "widgets.h"
+#include "theme.h"
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -17,6 +23,60 @@ namespace NE = NeuexpEngine;
 
 namespace
 {
+// Панель меню с собственным оформлением: бумажная карточка с плоской тенью,
+// рамкой и угловыми метками.
+// Наследует контейнер, поэтому дети раскладываются обычными средствами GUI.
+class MenuPanel final : public NeuexpEngine::Gui::Container
+{
+private:
+    bool paint(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Rect& bounds, float scale,
+        NeuexpEngine::Gui::State state, NeuexpEngine::ResourceError& error) const override;
+};
+
+bool MenuPanel::paint(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Rect& bounds, float,
+    UI::State, NeuexpEngine::ResourceError&) const
+{
+    if (bounds.size.width <= 0 || bounds.size.height <= 0) {
+        return true;
+    }
+    const UI::Style& look = style();
+    const float left = bounds.position.x;
+    const float top = bounds.position.y;
+    const float width = bounds.size.width;
+    const float height = bounds.size.height;
+    const float right = left + bounds.size.width;
+    const float bottom = top + bounds.size.height;
+    const NeuexpEngine::Color border = look.border;
+    const NeuexpEngine::Color accent = look.accent;
+
+    // Плоская смещённая тень и бумажная карточка в духе ретро-печати.
+    NeuexpEngine::Color shadow = border;
+    shadow.alpha *= 0.30F;
+    renderer.drawRectangle(NeuexpEngine::Rect{left + 6, top + 6, width, height}, shadow);
+    renderer.drawRectangle(NeuexpEngine::Rect{left, top, width, height}, look.background);
+    renderer.drawRectangle(NeuexpEngine::Rect{left + 2, top + 2, width - 4, 8}, look.pressed);
+
+    // Толстая тёмная рамка.
+    renderer.drawRectangle(NeuexpEngine::Rect{left, top, width, 2}, border);
+    renderer.drawRectangle(NeuexpEngine::Rect{left, bottom - 2, width, 2}, border);
+    renderer.drawRectangle(NeuexpEngine::Rect{left, top + 2, 2, height - 4}, border);
+    renderer.drawRectangle(NeuexpEngine::Rect{right - 2, top + 2, 2, height - 4}, border);
+
+    // Вторая тонкая рамка и цветные угловые метки.
+    NeuexpEngine::Color inner = border;
+    inner.alpha *= 0.30F;
+    renderer.drawRectangle(NeuexpEngine::Rect{left + 7, top + 7, width - 14, 1}, inner);
+    renderer.drawRectangle(NeuexpEngine::Rect{left + 7, bottom - 8, width - 14, 1}, inner);
+    renderer.drawRectangle(NeuexpEngine::Rect{left + 7, top + 8, 1, height - 16}, inner);
+    renderer.drawRectangle(NeuexpEngine::Rect{right - 8, top + 8, 1, height - 16}, inner);
+    constexpr float Marker = 10;
+    renderer.drawRectangle(NeuexpEngine::Rect{left + 7, top + 7, Marker, Marker}, accent);
+    renderer.drawRectangle(NeuexpEngine::Rect{left + 7, bottom - 7 - Marker, Marker, Marker}, accent);
+    renderer.drawRectangle(NeuexpEngine::Rect{right - 7 - Marker, top + 7, Marker, Marker}, accent);
+    renderer.drawRectangle(NeuexpEngine::Rect{right - 7 - Marker, bottom - 7 - Marker, Marker, Marker}, accent);
+    return true;
+}
+
 constexpr NE::Color TextMain{Theme::Ink};
 constexpr NE::Color TextSoft{Theme::InkSoft};
 constexpr NE::Color Accent{Theme::Vermilion};
@@ -46,15 +106,15 @@ std::shared_ptr<MenuPanel> makePanel(const std::shared_ptr<UI::Container>& frame
 }
 }
 
-Menu::Menu(const Assets& assets, const NE::Localization& localization, const Settings& settings,
+Menu::Menu(const Assets& assets, const NE::Localization& localization, const Profile& gameProfile,
     bool vsyncAvailable, bool profileWritable, MenuCallbacks callbacks)
     : assetStore(assets)
     , localizationRef(localization)
+    , profile(gameProfile)
     , callbackSet(std::move(callbacks))
     , vsyncSupported(vsyncAvailable)
     , canSaveProfile(profileWritable)
-    , appliedSettings(settings)
-    , draft(settings)
+    , draft(profile.settings)
 {
     assert(callbackSet.startCampaign);
     assert(callbackSet.startLevel);
@@ -88,9 +148,9 @@ void Menu::build()
 
 void Menu::applyTextFilter(bool enabled)
 {
-    const NE::TextureFilter filter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
+    textFilter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
     for (const std::shared_ptr<UI::Element>& element : textElements) {
-        element->style().textFilter = filter;
+        element->style().textFilter = textFilter;
     }
 }
 
@@ -189,7 +249,7 @@ void Menu::styleAll()
     resultStats->style() = softSmallLabelStyle;
     resultPrimary->style() = buttonStyle;
     resultSecondary->style() = buttonStyle;
-    applyTextFilter(appliedSettings.textureFiltering);
+    applyTextFilter(profile.settings.textureFiltering);
 }
 
 void Menu::buildMainScreen()
@@ -484,25 +544,6 @@ bool Menu::needsDim() const
     return gui.screen() != mainScreen;
 }
 
-void Menu::setProgress(const Progress& progressValue)
-{
-    progress = progressValue;
-    refreshMainText();
-    refreshLevelButtons();
-}
-
-void Menu::setProfileWritable(bool writable)
-{
-    canSaveProfile = writable;
-    refreshMainText();
-}
-
-void Menu::setAppliedSettings(const Settings& settings)
-{
-    appliedSettings = settings;
-    applyTextFilter(appliedSettings.textureFiltering);
-}
-
 void Menu::showMain()
 {
     refreshMainText();
@@ -570,7 +611,7 @@ void Menu::refreshMainText()
     exitButton->setText(localizationRef.text("menu.exit"));
     if (canSaveProfile) {
         progressLabel->setText(localizationRef.text("menu.progress") + ": "
-            + std::to_string(progress.unlockedLevel) + " / " + std::to_string(LevelCount));
+            + std::to_string(profile.progress.unlockedLevel) + " / " + std::to_string(LevelCount));
     } else {
         progressLabel->setText(localizationRef.text("menu.saveUnavailable"));
     }
@@ -581,12 +622,12 @@ void Menu::refreshLevelButtons()
     const std::string dash = "—";
     for (int index = 0; index < LevelCount; ++index) {
         const int level = index + 1;
-        const bool unlocked = level <= progress.unlockedLevel;
+        const bool unlocked = level <= profile.progress.unlockedLevel;
         const std::string number = twoDigits(level);
         std::string caption;
         if (unlocked) {
             const std::string name = localizationRef.text(levelNameKey(level));
-            const int best = progress.bestScores[static_cast<std::size_t>(index)];
+            const int best = profile.progress.bestScores[static_cast<std::size_t>(index)];
             caption = number + "  " + name + "\n" + localizationRef.text("levels.best") + ": "
                 + (best > 0 ? formatNumber(best) : dash);
         } else {
@@ -670,7 +711,7 @@ void Menu::refreshSettingsInfo()
 
 void Menu::resetSettingsDraft()
 {
-    draft = appliedSettings;
+    draft = profile.settings;
     if (!vsyncSupported) {
         draft.vsync = false;
     }
@@ -693,14 +734,14 @@ void Menu::openSettings()
 
 void Menu::cancelSettings()
 {
-    draft = appliedSettings;
+    resetSettingsDraft();
     std::string error;
-    if (!callbackSet.previewLanguage(appliedSettings.language, error)) {
+    if (!callbackSet.previewLanguage(draft.language, error)) {
         callbackSet.showMessage(error);
     }
-    callbackSet.previewVolume(appliedSettings.soundVolume);
-    callbackSet.previewTextureFiltering(appliedSettings.textureFiltering);
-    applyTextFilter(appliedSettings.textureFiltering);
+    callbackSet.previewVolume(draft.soundVolume);
+    callbackSet.previewTextureFiltering(draft.textureFiltering);
+    applyTextFilter(draft.textureFiltering);
     retranslate();
     gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
 }
@@ -714,14 +755,13 @@ void Menu::applySettings()
     if (!callbackSet.applySettings(draft, error)) {
         settingsNotice = error;
         resetSettingsDraft();
-        applyTextFilter(appliedSettings.textureFiltering);
+        applyTextFilter(draft.textureFiltering);
         retranslate();
         callbackSet.showMessage(error);
         return;
     }
-    appliedSettings = draft;
     settingsNotice.clear();
-    applyTextFilter(appliedSettings.textureFiltering);
+    applyTextFilter(profile.settings.textureFiltering);
     retranslate();
     gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
 }
@@ -761,5 +801,125 @@ void Menu::updateLanguageButtons()
 void Menu::updateVolumeLabel()
 {
     volumeValue->setText(std::to_string(draft.soundVolume) + "%");
+}
+
+bool Menu::drawBackground(NE::Renderer2D& renderer, const NE::UiView& hudView, float realTime, NE::ResourceError& error)
+{
+    NE::DrawOptions background;
+    background.layer = -20;
+    renderer.drawTexture(assetStore.backdrop, NE::Rect{0, 0, ReferenceWidth, ReferenceHeight}, background);
+
+    // Медленно плывущие кристаллы поддерживают атмосферу, не мешая чтению меню.
+    struct FloatingBlock
+    {
+        BlockKind kind;
+        NE::Vector2 position;
+        float scale;
+        float rotation;
+        float alpha;
+    };
+    const std::array<FloatingBlock, 5> floating{{
+        FloatingBlock{BlockKind::Crystal, NE::Vector2{548, 530}, 2.15F, -0.20F, 0.83F},
+        FloatingBlock{BlockKind::Hard, NE::Vector2{690, 596}, 1.45F, 0.34F, 0.68F},
+        FloatingBlock{BlockKind::Gift, NE::Vector2{156, 604}, 1.50F, 0.12F, 0.65F},
+        FloatingBlock{BlockKind::Core, NE::Vector2{404, 636}, 1.25F, -0.42F, 0.62F},
+        FloatingBlock{BlockKind::Explosive, NE::Vector2{688, 472}, 0.92F, 0.50F, 0.68F},
+    }};
+    for (std::size_t index = 0; index < floating.size(); ++index) {
+        const FloatingBlock& item = floating[index];
+        const BlockVisual& art = assetStore.blocks[blockVisualIndex(item.kind)];
+        NE::Sprite sprite = art.frames[0];
+        sprite.size = NE::Size2{BlockWidth * item.scale, BlockHeight * item.scale};
+        sprite.transform.origin = NE::Vector2{sprite.size.width * 0.5F, sprite.size.height * 0.5F};
+        sprite.transform.position = item.position + NE::Vector2{0,
+            std::sin(realTime * 0.55F + static_cast<float>(index) * 1.7F) * 5.0F};
+        sprite.transform.rotation = item.rotation
+            + std::sin(realTime * 0.30F + static_cast<float>(index)) * 0.045F;
+        sprite.color = NE::Color{1, 1, 1, item.alpha};
+        NE::DrawOptions spriteOptions;
+        spriteOptions.layer = -12;
+        renderer.drawSprite(sprite, spriteOptions);
+    }
+
+    // Глифы заголовка масштабируются плавно вместе с окном, но не мельче
+    // исходных размеров, поэтому блок собирается по фактическим высотам строк.
+    const float viewScale = hudView.uiToScreenTransform.m00;
+    auto scaledFont = [viewScale](float desired, int minimum) {
+        return std::max(desired * viewScale, static_cast<float>(minimum)) / viewScale;
+    };
+    const float titleScale = scaledFont(1.95F, 2);
+    const float taglineScale = scaledFont(0.92F, 1);
+    const float descriptionScale = scaledFont(0.92F, 1);
+    float cursorY = 176.0F;
+
+    NE::TextDrawOptions tagline;
+    tagline.layout.scale = taglineScale;
+    tagline.draw.color = NE::Color{Theme::Teal.red, Theme::Teal.green, Theme::Teal.blue, 0.95F};
+    tagline.draw.layer = -4;
+    tagline.filter = textFilter;
+    if (!renderer.drawText(assetStore.titleFont, localizationRef.text("menu.kicker"),
+            NE::Vector2{116, cursorY}, error, tagline)) {
+        return false;
+    }
+    cursorY += assetStore.titleFont.lineHeight() * taglineScale + 8.0F;
+
+    NE::TextDrawOptions title = tagline;
+    title.layout.scale = titleScale;
+    title.draw.color = Theme::Vermilion;
+    if (!renderer.drawText(assetStore.titleFont, "VITRAGE", NE::Vector2{112, cursorY}, error, title)) {
+        return false;
+    }
+    cursorY += assetStore.titleFont.lineHeight() * titleScale + 6.0F;
+
+    if (!renderer.drawText(assetStore.titleFont, localizationRef.text("menu.tagline"),
+            NE::Vector2{116, cursorY}, error, tagline)) {
+        return false;
+    }
+    cursorY += assetStore.titleFont.lineHeight() * taglineScale + 8.0F;
+
+    // Акцентная линия под заголовком.
+    NE::DrawOptions line;
+    line.color = Theme::Vermilion;
+    line.layer = -3;
+    renderer.drawRectangle(NE::Rect{116, cursorY, 124, 3}, line);
+    line.color = NE::Color{Theme::Ink.red, Theme::Ink.green, Theme::Ink.blue, 0.35F};
+    renderer.drawRectangle(NE::Rect{248, cursorY, 58, 3}, line);
+    const std::array<NE::Color, 3> diamondColors{{
+        NE::Color{0.910F, 0.670F, 0.190F, 0.90F},
+        NE::Color{0.141F, 0.545F, 0.533F, 0.80F},
+        NE::Color{0.847F, 0.298F, 0.180F, 0.70F},
+    }};
+    for (int index = 0; index < 3; ++index) {
+        const float cx = 330.0F + static_cast<float>(index) * 18.0F;
+        const float size = 4.0F - static_cast<float>(index) * 0.7F;
+        NE::Polygon diamond{
+            NE::Vector2{cx, cursorY + 1 - size}, NE::Vector2{cx + size, cursorY + 1},
+            NE::Vector2{cx, cursorY + 1 + size}, NE::Vector2{cx - size, cursorY + 1},
+        };
+        NE::DrawOptions diamondOptions;
+        diamondOptions.color = diamondColors[static_cast<std::size_t>(index)];
+        diamondOptions.layer = -3;
+        renderer.drawPolygon(diamond, diamondOptions);
+    }
+    cursorY += 12.0F;
+
+    NE::TextDrawOptions description = tagline;
+    description.layout.scale = descriptionScale;
+    description.layout.width = 430;
+    description.draw.color = NE::Color{Theme::InkSoft.red, Theme::InkSoft.green, Theme::InkSoft.blue, 0.95F};
+    if (!renderer.drawText(assetStore.bodyFont, localizationRef.text("menu.description"),
+            NE::Vector2{116, cursorY}, error, description)) {
+        return false;
+    }
+    return true;
+}
+
+void Menu::drawShade(NE::Renderer2D& renderer, const NE::UiView& hudView, float alpha) const
+{
+    renderer.setUiView(hudView);
+    NE::DrawOptions options;
+    options.color = NE::Color{0.100F, 0.080F, 0.120F, alpha};
+    options.layer = 0;
+    renderer.drawRectangle(NE::Rect{0, 0, hudView.size.width, hudView.size.height}, options);
 }
 }

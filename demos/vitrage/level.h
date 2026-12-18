@@ -1,7 +1,6 @@
 #pragma once
 
 #include "core/resources.h"
-#include "types.h"
 
 #include <string>
 #include <string_view>
@@ -9,6 +8,64 @@
 
 namespace Vitrage
 {
+constexpr int LevelCount = 10;
+constexpr int BlockColumns = 12;
+constexpr int MaxBlockRows = 12;
+constexpr float MaxBallSpeed = 780;
+
+enum class BlockKind
+{
+    Crystal,
+    Hard,
+    Core,
+    Explosive,
+    Gift,
+    Anchor
+};
+
+constexpr int blockHitPoints(BlockKind kind)
+{
+    switch (kind) {
+    case BlockKind::Crystal:
+        return 1;
+    case BlockKind::Hard:
+        return 2;
+    case BlockKind::Core:
+        return 3;
+    case BlockKind::Explosive:
+        return 1;
+    case BlockKind::Gift:
+        return 1;
+    case BlockKind::Anchor:
+        return 0;
+    }
+    return 0;
+}
+
+constexpr int blockScore(BlockKind kind)
+{
+    switch (kind) {
+    case BlockKind::Crystal:
+        return 100;
+    case BlockKind::Hard:
+        return 80;
+    case BlockKind::Core:
+        return 90;
+    case BlockKind::Explosive:
+        return 120;
+    case BlockKind::Gift:
+        return 100;
+    case BlockKind::Anchor:
+        return 0;
+    }
+    return 0;
+}
+
+constexpr bool blockIsDestructible(BlockKind kind)
+{
+    return kind != BlockKind::Anchor;
+}
+
 struct LevelBlock
 {
     // Индексы от левого верхнего угла сетки блоков.

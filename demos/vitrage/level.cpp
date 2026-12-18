@@ -12,6 +12,32 @@ namespace Vitrage
 {
 namespace
 {
+bool blockFromSymbol(char symbol, BlockKind& kind)
+{
+    switch (symbol) {
+    case 'a':
+        kind = BlockKind::Crystal;
+        return true;
+    case 'b':
+        kind = BlockKind::Hard;
+        return true;
+    case 'c':
+        kind = BlockKind::Core;
+        return true;
+    case 'x':
+        kind = BlockKind::Explosive;
+        return true;
+    case 'g':
+        kind = BlockKind::Gift;
+        return true;
+    case '#':
+        kind = BlockKind::Anchor;
+        return true;
+    default:
+        return false;
+    }
+}
+
 constexpr float MinimumBallSpeed = 300;
 constexpr char LevelsFile[] = "vitrage/levels.txt";
 

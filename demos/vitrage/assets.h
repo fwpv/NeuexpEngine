@@ -1,12 +1,13 @@
 #pragma once
 
+#include "arena_objects.h"
 #include "core/resources.h"
 #include "core/texture.h"
 #include "graphics/animation.h"
 #include "graphics/atlas.h"
 #include "graphics/font.h"
 #include "graphics/sprite.h"
-#include "types.h"
+#include "level.h"
 
 #include <array>
 #include <cstddef>
@@ -38,6 +39,8 @@ struct Assets
 {
     bool load(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::ResourceFiles& files,
         NeuexpEngine::ResourceError& error);
+
+    void setTextureFilter(NeuexpEngine::TextureFilter filter);
 
     NeuexpEngine::Texture backdrop;
     NeuexpEngine::Texture field;

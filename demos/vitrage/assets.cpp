@@ -1,4 +1,5 @@
-#include "resources.h"
+#include "assets.h"
+#include "arena_objects.h"
 #include "graphics/renderer.h"
 
 #include <array>
@@ -120,5 +121,17 @@ bool Assets::load(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Resour
     return renderer.loadFont(files, "font/fnt14.fnt", smallFont, error)
         && renderer.loadFont(files, "font/fnt14.fnt", bodyFont, error)
         && renderer.loadFont(files, "font/fnt20.fnt", titleFont, error);
+}
+
+void Assets::setTextureFilter(NeuexpEngine::TextureFilter filter)
+{
+    for (BlockVisual& block : blocks) {
+        for (NeuexpEngine::Sprite& frame : block.frames) {
+            frame.filter = filter;
+        }
+    }
+    for (NeuexpEngine::Animation& upgrade : upgrades) {
+        upgrade.filter = filter;
+    }
 }
 }
