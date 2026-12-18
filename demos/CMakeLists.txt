@@ -136,7 +136,6 @@ add_executable(vitrage
     vitrage/profile.cpp
     vitrage/assets.cpp
     vitrage/audio.cpp
-    vitrage/text.cpp
 )
 if(WIN32)
     set_target_properties(vitrage PROPERTIES WIN32_EXECUTABLE TRUE)

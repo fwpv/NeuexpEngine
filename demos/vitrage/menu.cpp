@@ -1,9 +1,10 @@
 #include "menu.h"
 #include "field.h"
+#include "graphics/font.h"
 #include "graphics/renderer.h"
 #include "gui/element.h"
+#include "hud.h"
 #include "level.h"
-#include "text.h"
 #include "theme.h"
 
 #include <algorithm>
@@ -148,9 +149,8 @@ void Menu::build()
 void Menu::applyTextFilter(bool enabled)
 {
     textFilter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
-    const NE::TextureFilter filter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
     for (const std::shared_ptr<UI::Element>& element : textElements) {
-        element->style().textFilter = filter;
+        element->style().textFilter = textFilter;
     }
 }
 
@@ -805,7 +805,6 @@ void Menu::updateVolumeLabel()
 
 bool Menu::drawBackground(NE::Renderer2D& renderer, const NE::UiView& hudView, float realTime, NE::ResourceError& error)
 {
-    const auto filter = textFilter;
     NE::DrawOptions background;
     background.layer = -20;
     renderer.drawTexture(assetStore.backdrop, NE::Rect{0, 0, ReferenceWidth, ReferenceHeight}, background);
@@ -853,21 +852,45 @@ bool Menu::drawBackground(NE::Renderer2D& renderer, const NE::UiView& hudView, f
     const float descriptionScale = scaledFont(0.92F, 1);
     float cursorY = 176.0F;
 
-    if (!kicker.draw(renderer, assetStore.titleFont, localizationRef.text("menu.kicker"), NE::Vector2{116, cursorY},
-            taglineScale, NE::Color{Theme::Teal.red, Theme::Teal.green, Theme::Teal.blue, 0.95F}, NE::TextAlignment::Left, 0, -4, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = taglineScale;
+        NE::TextLayout layout;
+        if (!layout.build(assetStore.titleFont, localizationRef.text("menu.kicker"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = NE::Color{Theme::Teal.red, Theme::Teal.green, Theme::Teal.blue, 0.95F};
+        draw.layer = -4;
+        renderer.drawText(layout, NE::Vector2{116, cursorY}, draw, textFilter);
     }
     cursorY += assetStore.titleFont.lineHeight() * taglineScale + 8.0F;
 
-    if (!title.draw(renderer, assetStore.titleFont, "VITRAGE", NE::Vector2{112, cursorY}, titleScale,
-            Theme::Vermilion, NE::TextAlignment::Left, 0, -4, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = titleScale;
+        NE::TextLayout layout;
+        if (!layout.build(assetStore.titleFont, "VITRAGE", error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = Theme::Vermilion;
+        draw.layer = -4;
+        renderer.drawText(layout, NE::Vector2{112, cursorY}, draw, textFilter);
     }
     cursorY += assetStore.titleFont.lineHeight() * titleScale + 6.0F;
 
-    if (!tagline.draw(renderer, assetStore.titleFont, localizationRef.text("menu.tagline"), NE::Vector2{116, cursorY},
-            taglineScale, NE::Color{Theme::Teal.red, Theme::Teal.green, Theme::Teal.blue, 0.95F}, NE::TextAlignment::Left, 0, -4, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = taglineScale;
+        NE::TextLayout layout;
+        if (!layout.build(assetStore.titleFont, localizationRef.text("menu.tagline"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = NE::Color{Theme::Teal.red, Theme::Teal.green, Theme::Teal.blue, 0.95F};
+        draw.layer = -4;
+        renderer.drawText(layout, NE::Vector2{116, cursorY}, draw, textFilter);
     }
     cursorY += assetStore.titleFont.lineHeight() * taglineScale + 8.0F;
 
@@ -897,10 +920,18 @@ bool Menu::drawBackground(NE::Renderer2D& renderer, const NE::UiView& hudView, f
     }
     cursorY += 12.0F;
 
-    if (!description.draw(renderer, assetStore.bodyFont, localizationRef.text("menu.description"), NE::Vector2{116, cursorY},
-            descriptionScale, NE::Color{Theme::InkSoft.red, Theme::InkSoft.green, Theme::InkSoft.blue, 0.95F},
-            NE::TextAlignment::Left, 430, -4, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = descriptionScale;
+        options.width = 430;
+        NE::TextLayout layout;
+        if (!layout.build(assetStore.bodyFont, localizationRef.text("menu.description"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = NE::Color{Theme::InkSoft.red, Theme::InkSoft.green, Theme::InkSoft.blue, 0.95F};
+        draw.layer = -4;
+        renderer.drawText(layout, NE::Vector2{116, cursorY}, draw, textFilter);
     }
     return true;
 }

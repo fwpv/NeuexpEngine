@@ -9,7 +9,6 @@
 #include "level.h"
 #include "localization/localization.h"
 #include "profile.h"
-#include "text.h"
 
 #include <array>
 #include <functional>
@@ -173,10 +172,6 @@ private:
     std::vector<std::shared_ptr<NeuexpEngine::Gui::Element>> textElements;
 
     NeuexpEngine::TextureFilter textFilter = NeuexpEngine::TextureFilter::Nearest;
-    TextLabel kicker;
-    TextLabel title;
-    TextLabel tagline;
-    TextLabel description;
     Settings draft;
     bool settingsFromPause = false;
     std::string settingsNotice;

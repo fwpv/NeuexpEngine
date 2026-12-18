@@ -1,8 +1,8 @@
 #include "hud.h"
 #include "arena_objects.h"
 #include "field.h"
+#include "graphics/font.h"
 #include "level.h"
-#include "text.h"
 #include "theme.h"
 
 #include <algorithm>
@@ -106,37 +106,111 @@ bool Hud::drawHud(NE::Renderer2D& renderer, const Arena& arena, int best, bool p
     const std::string levelNameText = localization.text(levelNameKey(level.number));
     const std::string scoreText = formatNumber(arena.score());
 
-    if (!heading.draw(renderer, assets.bodyFont, "VITRAGE", at(40, 98), textScale, Accent,
-            NE::TextAlignment::Left, 0, 2, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, "VITRAGE", error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = Accent;
+        draw.layer = 2;
+        renderer.drawText(layout, at(40, 98), draw, filter);
     }
     drawSeparator(renderer, originX + 40, originY + 128, 168, 1);
-    if (!levelCaption.draw(renderer, assets.bodyFont, localization.text("hud.level"), at(40, 136), textScale, TextSoft,
-            NE::TextAlignment::Left, 0, 2, filter, error)
-        || !levelNumber.draw(renderer, assets.titleFont, levelNumberText, at(40, 161), textScale, TextMain,
-            NE::TextAlignment::Left, 0, 2, filter, error)
-        || !levelName.draw(renderer, assets.bodyFont, levelNameText, at(40, 214), textScale, Accent,
-            NE::TextAlignment::Left, 166, 2, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, localization.text("hud.level"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = TextSoft;
+        draw.layer = 2;
+        renderer.drawText(layout, at(40, 136), draw, filter);
+    }
+
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        NE::TextLayout layout;
+        if (!layout.build(assets.titleFont, levelNumberText, error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = TextMain;
+        draw.layer = 2;
+        renderer.drawText(layout, at(40, 161), draw, filter);
+    }
+
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        options.width = 166;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, levelNameText, error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = Accent;
+        draw.layer = 2;
+        renderer.drawText(layout, at(40, 214), draw, filter);
     }
     drawSeparator(renderer, originX + 40, originY + 270, 168, 1);
-    if (!scoreCaption.draw(renderer, assets.bodyFont, localization.text("hud.score"), at(40, 278), textScale, TextSoft,
-            NE::TextAlignment::Left, 0, 2, filter, error)
-        || !score.draw(renderer, assets.titleFont, scoreText, at(40, 303), textScale, Warm,
-            NE::TextAlignment::Left, 0, 2, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, localization.text("hud.score"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = TextSoft;
+        draw.layer = 2;
+        renderer.drawText(layout, at(40, 278), draw, filter);
+    }
+
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        NE::TextLayout layout;
+        if (!layout.build(assets.titleFont, scoreText, error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = Warm;
+        draw.layer = 2;
+        renderer.drawText(layout, at(40, 303), draw, filter);
     }
     if (arena.combo() > 0) {
         const std::string comboText = localization.text("hud.combo") + " x" + std::to_string(arena.combo());
-        if (!combo.draw(renderer, assets.bodyFont, comboText, at(40, 357), textScale,
-                arena.combo() > 1 ? Warm : TextSoft, NE::TextAlignment::Left, 0, 2, filter, error)) {
-            return false;
+        {
+            NE::TextLayoutOptions options;
+            options.scale = textScale;
+            NE::TextLayout layout;
+            if (!layout.build(assets.bodyFont, comboText, error, options)) {
+                return false;
+            }
+            NE::DrawOptions draw;
+            draw.color = arena.combo() > 1 ? Warm : TextSoft;
+            draw.layer = 2;
+            renderer.drawText(layout, at(40, 357), draw, filter);
         }
     }
     drawSeparator(renderer, originX + 40, originY + 389, 168, 1);
-    if (!lives.draw(renderer, assets.bodyFont, localization.text("hud.lives"), at(40, 397), textScale, TextSoft,
-            NE::TextAlignment::Left, 0, 2, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, localization.text("hud.lives"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = TextSoft;
+        draw.layer = 2;
+        renderer.drawText(layout, at(40, 397), draw, filter);
     }
     for (int index = 0; index < MaximumLives; ++index) {
         const float cx = originX + 48.0F + static_cast<float>(index) * 23.0F;
@@ -153,14 +227,31 @@ bool Hud::drawHud(NE::Renderer2D& renderer, const Arena& arena, int best, bool p
         diamondOptions.layer = 2;
         renderer.drawPolygon(diamond, diamondOptions, alive ? NE::ShapeFill::Filled : NE::ShapeFill::Outline);
     }
-    if (!footer.draw(renderer, assets.bodyFont, localization.text("hud.footer"), at(40, 646), textScale,
-            NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.90F}, NE::TextAlignment::Left, 176, 2, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        options.width = 176;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, localization.text("hud.footer"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.90F};
+        draw.layer = 2;
+        renderer.drawText(layout, at(40, 646), draw, filter);
     }
 
-    if (!effects.draw(renderer, assets.bodyFont, localization.text("hud.effects"), at(1072, 98), textScale, Accent,
-            NE::TextAlignment::Left, 0, 2, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, localization.text("hud.effects"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = Accent;
+        draw.layer = 2;
+        renderer.drawText(layout, at(1072, 98), draw, filter);
     }
     drawSeparator(renderer, originX + 1072, originY + 128, 160, 1);
     for (std::size_t index = 0; index < TimedUpgrades.size(); ++index) {
@@ -174,9 +265,18 @@ bool Hud::drawHud(NE::Renderer2D& renderer, const Arena& arena, int best, bool p
             NE::Rect{originX + 1072, originY + rowY, 24, 24}, iconColor, 2, 0);
         const NE::Color nameColor = active ? TextMain
             : NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.80F};
-        if (!effectNames[index].draw(renderer, assets.bodyFont, localization.text(upgradeNameKey(kind)),
-                at(1102, rowY), textScale, nameColor, NE::TextAlignment::Left, 130, 2, filter, error)) {
-            return false;
+        {
+            NE::TextLayoutOptions options;
+            options.scale = textScale;
+            options.width = 130;
+            NE::TextLayout layout;
+            if (!layout.build(assets.bodyFont, localization.text(upgradeNameKey(kind)), error, options)) {
+                return false;
+            }
+            NE::DrawOptions draw;
+            draw.color = nameColor;
+            draw.layer = 2;
+            renderer.drawText(layout, at(1102, rowY), draw, filter);
         }
         std::string remainingText;
         if (active) {
@@ -187,11 +287,19 @@ bool Hud::drawHud(NE::Renderer2D& renderer, const Arena& arena, int best, bool p
         }
         const float secondLineY = rowY + bodyHeight + 4.0F;
         // Ширина нужна для выравнивания: при width = 0 TextLayout не сдвигает строку.
-        if (!effectTimers[index].draw(renderer, assets.bodyFont, remainingText, at(1182, secondLineY), textScale,
-                active ? tint : NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.80F},
-                NE::TextAlignment::Right,
-                50, 2, filter, error)) {
-            return false;
+        {
+            NE::TextLayoutOptions options;
+            options.scale = textScale;
+            options.width = 50;
+            options.alignment = NE::TextAlignment::Right;
+            NE::TextLayout layout;
+            if (!layout.build(assets.bodyFont, remainingText, error, options)) {
+                return false;
+            }
+            NE::DrawOptions draw;
+            draw.color = active ? tint : NE::Color{TextSoft.red, TextSoft.green, TextSoft.blue, 0.80F};
+            draw.layer = 2;
+            renderer.drawText(layout, at(1182, secondLineY), draw, filter);
         }
         NE::DrawOptions bar;
         bar.layer = 2;
@@ -207,9 +315,17 @@ bool Hud::drawHud(NE::Renderer2D& renderer, const Arena& arena, int best, bool p
     }
 
     drawSeparator(renderer, originX + 1072, originY + 392, 160, 1);
-    if (!progress.draw(renderer, assets.bodyFont, localization.text("hud.progress"), at(1072, 400), textScale, TextSoft,
-            NE::TextAlignment::Left, 0, 2, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, localization.text("hud.progress"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = TextSoft;
+        draw.layer = 2;
+        renderer.drawText(layout, at(1072, 400), draw, filter);
     }
     {
         const int total = std::max(1, arena.blocksTotal());
@@ -222,29 +338,102 @@ bool Hud::drawHud(NE::Renderer2D& renderer, const Arena& arena, int best, bool p
         bar.color = Teal;
         renderer.drawRectangle(NE::Rect{originX + 1072, originY + 430, 160 * fraction, 6}, bar);
     }
-    if (!blocks.draw(renderer, assets.bodyFont, localization.text("hud.blocks") + ": "
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        options.width = 160;
+        const std::string blockCount = localization.text("hud.blocks") + ": "
             + std::to_string(arena.blocksTotal() - arena.blocksRemaining()) + " / "
-            + std::to_string(arena.blocksTotal()), at(1072, 442), textScale, TextSoft,
-            NE::TextAlignment::Left, 160, 2, filter, error)) {
-        return false;
+            + std::to_string(arena.blocksTotal());
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, blockCount, error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = TextSoft;
+        draw.layer = 2;
+        renderer.drawText(layout, at(1072, 442), draw, filter);
     }
-    if (!bestCaption.draw(renderer, assets.bodyFont, localization.text("hud.best"), at(1072, 474), textScale, TextSoft,
-            NE::TextAlignment::Left, 0, 2, filter, error)
-        || !bestScore.draw(renderer, assets.titleFont, formatNumber(best), at(1072, 500), textScale, Warm,
-            NE::TextAlignment::Left, 0, 2, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, localization.text("hud.best"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = TextSoft;
+        draw.layer = 2;
+        renderer.drawText(layout, at(1072, 474), draw, filter);
+    }
+
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        NE::TextLayout layout;
+        if (!layout.build(assets.titleFont, formatNumber(best), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = Warm;
+        draw.layer = 2;
+        renderer.drawText(layout, at(1072, 500), draw, filter);
     }
 
     drawSeparator(renderer, originX + 1072, originY + 557, 160, 1);
-    if (!controls.draw(renderer, assets.bodyFont, localization.text("hud.controls"), at(1072, 565), textScale, TextSoft,
-            NE::TextAlignment::Left, 0, 2, filter, error)
-        || !controlsMove.draw(renderer, assets.bodyFont, localization.text("hud.controlsMove"), at(1072, 594), textScale,
-            TextSoft, NE::TextAlignment::Left, 160, 2, filter, error)
-        || !controlsLaunch.draw(renderer, assets.bodyFont, localization.text("hud.controlsLaunch"), at(1072, 618), textScale,
-            TextSoft, NE::TextAlignment::Left, 160, 2, filter, error)
-        || !controlsPause.draw(renderer, assets.bodyFont, localization.text("hud.controlsPause"), at(1072, 642), textScale,
-            TextSoft, NE::TextAlignment::Left, 160, 2, filter, error)) {
-        return false;
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, localization.text("hud.controls"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = TextSoft;
+        draw.layer = 2;
+        renderer.drawText(layout, at(1072, 565), draw, filter);
+    }
+
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        options.width = 160;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, localization.text("hud.controlsMove"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = TextSoft;
+        draw.layer = 2;
+        renderer.drawText(layout, at(1072, 594), draw, filter);
+    }
+
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        options.width = 160;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, localization.text("hud.controlsLaunch"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = TextSoft;
+        draw.layer = 2;
+        renderer.drawText(layout, at(1072, 618), draw, filter);
+    }
+
+    {
+        NE::TextLayoutOptions options;
+        options.scale = textScale;
+        options.width = 160;
+        NE::TextLayout layout;
+        if (!layout.build(assets.bodyFont, localization.text("hud.controlsPause"), error, options)) {
+            return false;
+        }
+        NE::DrawOptions draw;
+        draw.color = TextSoft;
+        draw.layer = 2;
+        renderer.drawText(layout, at(1072, 642), draw, filter);
     }
 
     if (arena.waitingForLaunch() && playing) {
@@ -257,12 +446,35 @@ bool Hud::drawHud(NE::Renderer2D& renderer, const Arena& arena, int best, bool p
         edge.color = NE::Color{1.0F, 0.965F, 0.886F, 0.35F};
         edge.layer = 1;
         renderer.drawRectangle(NE::Rect{originX + 448, originY + 566, 384, 1}, edge);
-        if (!launchHint.draw(renderer, assets.bodyFont, localization.text("hud.launchHint"),
-                at(448, 573), textScale, NE::Color{1.0F, 0.965F, 0.886F, pulse}, NE::TextAlignment::Center,
-                384, 3, filter, error)) {
-            return false;
+        {
+            NE::TextLayoutOptions options;
+            options.scale = textScale;
+            options.width = 384;
+            options.alignment = NE::TextAlignment::Center;
+            NE::TextLayout layout;
+            if (!layout.build(assets.bodyFont, localization.text("hud.launchHint"), error, options)) {
+                return false;
+            }
+            NE::DrawOptions draw;
+            draw.color = NE::Color{1.0F, 0.965F, 0.886F, pulse};
+            draw.layer = 3;
+            renderer.drawText(layout, at(448, 573), draw, filter);
         }
     }
     return true;
+}
+
+std::string twoDigits(int value)
+{
+    return (value < 10 ? "0" : "") + std::to_string(value);
+}
+
+std::string formatNumber(int value)
+{
+    std::string digits = std::to_string(value);
+    for (int position = static_cast<int>(digits.size()) - 3; position > 0; position -= 3) {
+        digits.insert(static_cast<std::size_t>(position), 1, ' ');
+    }
+    return digits;
 }
 }
