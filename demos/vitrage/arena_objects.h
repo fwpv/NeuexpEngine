@@ -117,17 +117,9 @@ class BlockObject final : public NeuexpEngine::GameObject
 public:
     BlockObject(BlockKind kind, const BlockVisual& art);
 
-    BlockKind kind() const
-    {
-        return blockKind;
-    }
-
-    bool isAnchor() const
-    {
-        return blockKind == BlockKind::Anchor;
-    }
-
-    bool destroyed() const { return !isAnchor() && hitPoints == 0; }
+    BlockKind kind() const;
+    bool isAnchor() const;
+    bool destroyed() const;
     void hit();
 
     void setFilter(NeuexpEngine::TextureFilter filter);
@@ -155,22 +147,10 @@ public:
     void setPointerTarget(float worldX, bool active);
     void setKeyboardAxis(float axis);
     void move(float deltaTime, bool wide);
-    float velocityX() const { return velocity; }
-
-    float widthValue() const
-    {
-        return width;
-    }
-
-    void setLaser(bool active)
-    {
-        laser = active;
-    }
-
-    void pulse()
-    {
-        pulseStrength = 1;
-    }
+    float velocityX() const;
+    float widthValue() const;
+    void setLaser(bool active);
+    void pulse();
 
     void update(float deltaTime) override;
 
@@ -193,15 +173,8 @@ class UpgradeObject final : public NeuexpEngine::GameObject
 public:
     UpgradeObject(UpgradeKind kind, const NeuexpEngine::Animation& art, NeuexpEngine::Vector2 velocity);
 
-    UpgradeKind kind() const
-    {
-        return pickupKind;
-    }
-
-    void setFilter(NeuexpEngine::TextureFilter filter)
-    {
-        animation.filter = filter;
-    }
+    UpgradeKind kind() const;
+    void setFilter(NeuexpEngine::TextureFilter filter);
 
     void update(float deltaTime) override;
 

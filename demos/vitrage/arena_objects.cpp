@@ -81,6 +81,21 @@ BlockObject::BlockObject(BlockKind kind, const BlockVisual& art)
     collider() = collision;
 }
 
+BlockKind BlockObject::kind() const
+{
+    return blockKind;
+}
+
+bool BlockObject::isAnchor() const
+{
+    return blockKind == BlockKind::Anchor;
+}
+
+bool BlockObject::destroyed() const
+{
+    return !isAnchor() && hitPoints == 0;
+}
+
 void BlockObject::hit()
 {
     if (!isAnchor() && hitPoints > 0) {
@@ -150,6 +165,26 @@ void PaddleObject::setWidth(float value)
     }
     width = value;
     collider().shape = NE::Box{NE::Vector2{}, NE::Size2{width, PaddleHeight}, 0};
+}
+
+float PaddleObject::velocityX() const
+{
+    return velocity;
+}
+
+float PaddleObject::widthValue() const
+{
+    return width;
+}
+
+void PaddleObject::setLaser(bool active)
+{
+    laser = active;
+}
+
+void PaddleObject::pulse()
+{
+    pulseStrength = 1;
 }
 
 void PaddleObject::update(float deltaTime)
@@ -255,6 +290,16 @@ void UpgradeObject::update(float deltaTime)
 {
     age += deltaTime;
     animation.update(deltaTime);
+}
+
+UpgradeKind UpgradeObject::kind() const
+{
+    return pickupKind;
+}
+
+void UpgradeObject::setFilter(NE::TextureFilter filter)
+{
+    animation.filter = filter;
 }
 
 void UpgradeObject::draw(NE::Renderer2D& renderer) const
