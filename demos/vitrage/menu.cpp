@@ -175,7 +175,7 @@ void Menu::styleAll()
     softLabelStyle.foreground = TextSoft;
 
     UI::Style softSmallLabelStyle = softLabelStyle;
-    softSmallLabelStyle.font = assetStore.smallFont;
+    softSmallLabelStyle.font = assetStore.bodyFont;
 
     UI::Style accentLabelStyle = labelStyle;
     accentLabelStyle.foreground = Accent;
@@ -191,7 +191,7 @@ void Menu::styleAll()
     smallButtonStyle.images = assetStore.skin.smallButton;
 
     UI::Style levelButtonStyle = buttonStyle;
-    levelButtonStyle.font = assetStore.smallFont;
+    levelButtonStyle.font = assetStore.bodyFont;
     levelButtonStyle.padding = 4;
 
     UI::Style checkboxStyle = labelStyle;

@@ -49,7 +49,6 @@ struct Assets
     std::array<NeuexpEngine::Animation, UpgradeKindCount> upgrades;
     UiSkin skin;
 
-    NeuexpEngine::BitmapFont smallFont;
     NeuexpEngine::BitmapFont bodyFont;
     NeuexpEngine::BitmapFont titleFont;
 };
