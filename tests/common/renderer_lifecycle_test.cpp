@@ -54,6 +54,9 @@ class LifecycleApplication final : public Application
 {
 public:
     Failure failure = Failure::None;
+    bool started = false;
+    bool rendered = false;
+    bool reachedFailure = false;
     int stops = 0;
     bool stopHadContext = false;
     bool stopHadRenderer = false;
@@ -85,6 +88,7 @@ private:
 
     bool onStart(Platform::Error& error) override
     {
+        started = true;
         RenderError renderError;
         if (failure == Failure::Initialize) {
 #ifdef _WIN32
@@ -107,6 +111,7 @@ private:
             require(error.operation == "Renderer2D::initialize"
                 && error.message == renderErrorMessage(RenderError::NoCurrentContext),
                 "Initialization lost its rendering diagnostic.");
+            reachedFailure = true;
             return false;
         }
         require(renderer().initialize(renderError), "Renderer initialization failed.");
@@ -117,6 +122,7 @@ private:
             "Could not create lifecycle texture.");
         if (failure == Failure::Start || failure == Failure::StartException) {
             queueFrame();
+            reachedFailure = true;
             if (failure == Failure::StartException) {
                 throw std::runtime_error("Expected startup exception.");
             }
@@ -128,16 +134,20 @@ private:
 
     bool onRender(const FrameInfo&, Platform::Error& error) override
     {
+        rendered = true;
         queueFrame();
         if (failure == Failure::RenderException) {
+            reachedFailure = true;
             throw std::runtime_error("Expected rendering exception.");
         }
         if (failure == Failure::Render) {
+            reachedFailure = true;
             error = { "onRender", "Expected rendering failure.", {} };
             return false;
         }
         if (failure == Failure::Drawing) {
             renderer().drawCircle({ {}, -1 });
+            reachedFailure = true;
             return endFrame(error);
         }
         require(endFrame(error), "Frame end failed.");
@@ -151,6 +161,7 @@ private:
         stopHadContext = glGetString(GL_VERSION) != nullptr;
         stopHadRenderer = rendererReady();
         if (failure == Failure::StopException) {
+            reachedFailure = true;
             throw std::runtime_error("Expected cleanup exception.");
         }
         return true;
@@ -173,8 +184,23 @@ int main()
             "Initialization without context succeeded.");
         standalone.shutdown();
         standalone.shutdown();
-        for (Failure failure : { Failure::None, Failure::Start, Failure::StartException,
-            Failure::Render, Failure::Drawing, Failure::RenderException, Failure::StopException, Failure::Initialize }) {
+        struct Scenario
+        {
+            Failure failure;
+            const char* name;
+        };
+        const Scenario scenarios[] = {
+            {Failure::None, "Normal exit"},
+            {Failure::Start, "Start"},
+            {Failure::StartException, "StartException"},
+            {Failure::Render, "Render"},
+            {Failure::Drawing, "Drawing"},
+            {Failure::RenderException, "RenderException"},
+            {Failure::StopException, "StopException"},
+            {Failure::Initialize, "Initialize"}
+        };
+        for (const Scenario& scenario : scenarios) {
+            const Failure failure = scenario.failure;
             LifecycleApplication app;
             app.failure = failure;
             ApplicationOptions options;
@@ -182,31 +208,46 @@ int main()
             options.window.height = 96;
             options.targetFramesPerSecond = 0;
             Platform::Error operationError;
-            const bool succeeded = app.run(options, operationError);
-            if (succeeded != (failure == Failure::None)) {
-                std::cerr << "Lifecycle scenario " << static_cast<int>(failure) << ":\n";
+            try {
+                const bool succeeded = app.run(options, operationError);
+                require(app.started, "Application failed before onStart.");
+                require(failure == Failure::None || app.reachedFailure,
+                    "Application did not reach the intended failure.");
+                require(succeeded == (failure == Failure::None), "Unexpected application result.");
+                require(operationError.operation.empty() == succeeded, "Application lost or duplicated lifecycle errors.");
+                if (failure == Failure::Drawing) {
+                    require(operationError.operation == "Renderer2D::endFrame"
+                        && operationError.message == renderErrorMessage(RenderError::InvalidGeometry),
+                        "Frame completion lost its rendering diagnostic.");
+                }
+                require(app.stops == 1, "Expected exactly one onStop call.");
+                require(app.stopHadContext, "No current OpenGL context in onStop.");
+                require(app.stopHadRenderer == (failure != Failure::Initialize), "Renderer lifetime ended before onStop.");
+                require(!app.rendererReady() && app.rejectedAfterStop(), "Application left a live renderer after shutdown.");
+                require(!app.texture.isValid() && app.texture.image() == nullptr,
+                    "Application retained a GPU texture or CPU image after shutdown.");
+                require(!glGetString(GL_VERSION), "Application left a current context.");
+            } catch (...) {
+                std::cerr << "Lifecycle scenario " << static_cast<int>(failure) << " (" << scenario.name << "): "
+                    << "onStart=" << app.started << ", onRender=" << app.rendered
+                    << ", reachedFailure=" << app.reachedFailure << ", onStop calls=" << app.stops << '\n';
+                if (app.stops != 0) {
+                    std::cerr << "In onStop: current context=" << app.stopHadContext
+                        << ", renderer initialized=" << app.stopHadRenderer << '\n';
+                }
                 PlatformTest::reportError(operationError);
+                throw;
             }
-            require(succeeded == (failure == Failure::None), "Unexpected application result.");
-            require(operationError.operation.empty() == succeeded, "Application lost or duplicated lifecycle errors.");
-            if (failure == Failure::Drawing) {
-                require(operationError.operation == "Renderer2D::endFrame"
-                    && operationError.message == renderErrorMessage(RenderError::InvalidGeometry),
-                    "Frame completion lost its rendering diagnostic.");
-            }
-            require(app.stops == 1 && app.stopHadContext, "Cleanup did not run before context destruction.");
-            require(app.stopHadRenderer == (failure != Failure::Initialize), "Renderer lifetime ended before onStop.");
-            require(!app.rendererReady() && app.rejectedAfterStop(), "Application left a live renderer after shutdown.");
-            require(!app.texture.isValid() && app.texture.image() == nullptr,
-                "Application retained a GPU texture or CPU image after shutdown.");
-            require(!glGetString(GL_VERSION), "Application left a current context.");
         }
         // После очистки приложения допустим новый контекст и повторное использование рендерера.
         Platform::WindowOptions window;
         window.width = 96;
         window.height = 96;
         Platform::Error operationError;
-        require(Platform::initialize(window, operationError), "Standalone context initialization failed.");
+        if (!Platform::initialize(window, operationError)) {
+            PlatformTest::reportError(operationError);
+            throw std::runtime_error("Standalone context initialization failed.");
+        }
         for (int restart = 0; restart < 2; ++restart) {
             require(standalone.initialize(error), "Renderer restart failed.");
             standalone.beginFrame(96, 96, Black);
@@ -220,7 +261,10 @@ int main()
             require(!standalone.isInitialized(), "Renderer shutdown failed.");
         }
         Platform::shutdown(operationError);
-        require(operationError.operation.empty(), "Standalone context cleanup failed.");
+        if (!operationError.operation.empty()) {
+            PlatformTest::reportError(operationError);
+            throw std::runtime_error("Standalone context cleanup failed.");
+        }
         result = 0;
     } catch (const std::exception& exception) {
         std::cerr << exception.what() << '\n';
