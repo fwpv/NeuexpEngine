@@ -133,7 +133,6 @@ public:
 private:
     BlockKind blockKind;
     std::array<NeuexpEngine::Sprite, 3> frames;
-    NeuexpEngine::Color glow;
     int maximumHitPoints;
     int hitPoints;
     float flash = 0;

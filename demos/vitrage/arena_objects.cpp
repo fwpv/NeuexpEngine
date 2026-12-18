@@ -65,7 +65,6 @@ bool Ball::bounce(const NE::GameObject& object, NE::Manifold& contact)
 BlockObject::BlockObject(BlockKind kind, const BlockVisual& art)
     : blockKind(kind)
     , frames(art.frames)
-    , glow(art.glow)
     , maximumHitPoints(blockHitPoints(kind))
     , hitPoints(maximumHitPoints)
 {
@@ -120,14 +119,6 @@ void BlockObject::draw(NE::Renderer2D& renderer) const
 {
     const NE::Vector2 center = transform().position;
     const int stage = std::clamp(maximumHitPoints - hitPoints, 0, 2);
-    NE::DrawOptions glowOptions;
-    glowOptions.color = glow;
-    glowOptions.color.alpha = 0.08F + 0.18F * flash;
-    glowOptions.layer = drawLayer() - 1;
-    glowOptions.order = -1;
-    renderer.drawRectangle(NE::Rect{center.x - BlockWidth * 0.5F - 3, center.y - BlockHeight * 0.5F - 3,
-        BlockWidth + 6, BlockHeight + 6}, glowOptions);
-
     NE::DrawOptions options;
     options.transform = transform().toAffine();
     options.layer = drawLayer();
