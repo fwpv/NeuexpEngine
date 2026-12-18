@@ -72,7 +72,7 @@ private:
     NeuexpEngine::Localization localization;
     Audio audio;
     LevelSet levels;
-    std::unique_ptr<Arena> arena;
+    Arena arena{assets};
     std::unique_ptr<Menu> menu;
 
     Mode mode = Mode::Menu;

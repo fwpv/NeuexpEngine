@@ -33,102 +33,34 @@ constexpr float ExplosiveDropChance = 0.30F;
 constexpr int MaximumBalls = 6;
 constexpr NE::Color Vermilion{Theme::Vermilion};
 using Theme::Plum;
-using BlockSnapshot = std::vector<NE::GameObject*>;
 }
 
-struct Arena::Impl
+Arena::Arena(const Assets& resources)
+    : assets(resources)
 {
-    explicit Impl(const Assets& resources)
-        : assets(resources)
-    {
-    }
+}
 
-    void start(const LevelData& data, int startLives, int startScore, std::uint32_t seed);
-    void update(float deltaTime);
-    void setTextureFilter(NE::TextureFilter filter);
-
-    void updateTimers(float deltaTime);
-    bool bouncePaddle(Ball& ball);
-    void bounceBlocks(Ball& ball, const BlockSnapshot& blocks);
-    void bounceWalls(Ball& ball);
-    void updateBalls(float deltaTime, const BlockSnapshot& blocks);
-    void updateBullets(float deltaTime, const BlockSnapshot& blocks);
-    void processContacts();
-    void removeMissedUpgrades();
-    void collectUpgrade(UpgradeKind kind, NE::Vector2 position);
-    void spawnUpgrade(UpgradeKind kind, NE::Vector2 position);
-    UpgradeKind chooseUpgrade();
-    void damageBlock(BlockObject& block, bool direct);
-    void resolveExplosions();
-    void loseLife();
-    void finalizeClear();
-    void respawnBall();
-    void launchAttached();
-    void fireLaser();
-    float currentBallSpeed() const;
-    float randomUnit();
-    NE::Vector2 attachedBallPosition() const;
-    float paddleCenterX() const;
-    float paddleWidthValue() const;
-    void clearTimedEffects();
-
-    void draw(NE::Renderer2D& renderer) const;
-
-    const Assets& assets;
-    NE::Scene scene;
-    PaddleObject* paddle = nullptr;
-    std::vector<Ball> balls;
-    std::vector<Bullet> bullets;
-    Effects effects;
-    std::vector<SoundId> sounds;
-    std::deque<NE::Vector2> pendingExplosions;
-
-    LevelData level;
-    LevelOutcome result = LevelOutcome::Playing;
-    int levelStartScore = 0;
-    int totalScore = 0;
-    int clearBonus = 0;
-    int lives = StartingLives;
-    int totalBlocks = 0;
-    int remainingBlocks = 0;
-    int combo = 0;
-
-    float elapsed = 0;
-    float trauma = 0;
-    float clearTimer = -1;
-    float wideTimer = 0;
-    float laserTimer = 0;
-    float laserCooldown = 0;
-    float slowTimer = 0;
-    float shieldTimer = 0;
-    float shieldSoundCooldown = 0;
-    bool launchRequested = false;
-
-    std::mt19937 rng{2026};
-    std::uniform_real_distribution<float> unit{0.0F, 1.0F};
-};
-
-float Arena::Impl::randomUnit()
+float Arena::randomUnit()
 {
     return unit(rng);
 }
 
-NE::Vector2 Arena::Impl::attachedBallPosition() const
+NE::Vector2 Arena::attachedBallPosition() const
 {
     return NE::Vector2{paddleCenterX(), PaddleY - PaddleHeight * 0.5F - BallRadius - 1.0F};
 }
 
-float Arena::Impl::paddleCenterX() const
+float Arena::paddleCenterX() const
 {
     return paddle != nullptr ? paddle->transform().position.x : (InteriorLeft + InteriorRight) * 0.5F;
 }
 
-float Arena::Impl::paddleWidthValue() const
+float Arena::paddleWidthValue() const
 {
     return paddle != nullptr ? paddle->widthValue() : PaddleBaseWidth;
 }
 
-void Arena::Impl::clearTimedEffects()
+void Arena::clearTimedEffects()
 {
     wideTimer = 0;
     laserTimer = 0;
@@ -139,25 +71,25 @@ void Arena::Impl::clearTimedEffects()
     bullets.clear();
 }
 
-float Arena::Impl::currentBallSpeed() const
+float Arena::currentBallSpeed() const
 {
     const int destroyed = totalBlocks - remainingBlocks;
-    const float speed = std::min(MaxBallSpeed, level.ballSpeed + static_cast<float>(destroyed) * 3.0F);
+    const float speed = std::min(MaxBallSpeed, currentLevel.ballSpeed + static_cast<float>(destroyed) * 3.0F);
     return speed * (slowTimer > 0 ? SlowScale : 1.0F);
 }
 
-void Arena::Impl::start(const LevelData& data, int startLives, int startScore, std::uint32_t seed)
+void Arena::startLevel(const LevelData& data, int startLives, int startScore, std::uint32_t seed)
 {
-    level = data;
+    currentLevel = data;
     rng.seed(seed);
     result = LevelOutcome::Playing;
     levelStartScore = startScore;
     totalScore = startScore;
-    clearBonus = 0;
-    lives = std::clamp(startLives, 1, MaximumLives);
+    completionBonus = 0;
+    remainingLives = std::clamp(startLives, 1, MaximumLives);
     totalBlocks = 0;
     remainingBlocks = 0;
-    combo = 0;
+    hitCombo = 0;
     elapsed = 0;
     trauma = 0;
     clearTimer = -1;
@@ -171,7 +103,7 @@ void Arena::Impl::start(const LevelData& data, int startLives, int startScore, s
     sounds.clear();
     paddle = nullptr;
 
-    for (const LevelBlock& cell : level.blocks) {
+    for (const LevelBlock& cell : currentLevel.blocks) {
         auto block = std::make_unique<BlockObject>(cell.kind, assets.blocks[blockVisualIndex(cell.kind)]);
         block->setPose(NE::Vector2{
             BlockGridLeft + static_cast<float>(cell.column) * BlockCellWidth + BlockCellWidth * 0.5F,
@@ -189,7 +121,7 @@ void Arena::Impl::start(const LevelData& data, int startLives, int startScore, s
     respawnBall();
 }
 
-void Arena::Impl::setTextureFilter(NE::TextureFilter filter)
+void Arena::setTextureFilter(NE::TextureFilter filter)
 {
     for (NE::GameObject* object : scene.findByGroup(BlockObject::Group)) {
         static_cast<BlockObject&>(*object).setFilter(filter);
@@ -201,17 +133,17 @@ void Arena::Impl::setTextureFilter(NE::TextureFilter filter)
     }
 }
 
-void Arena::Impl::respawnBall()
+void Arena::respawnBall()
 {
     balls.clear();
     Ball ball;
     ball.position = attachedBallPosition();
     ball.attached = true;
     balls.push_back(ball);
-    combo = 0;
+    hitCombo = 0;
 }
 
-void Arena::Impl::launchAttached()
+void Arena::launchAttached()
 {
     for (Ball& ball : balls) {
         if (ball.attached) {
@@ -222,7 +154,7 @@ void Arena::Impl::launchAttached()
     }
 }
 
-void Arena::Impl::updateTimers(float deltaTime)
+void Arena::updateTimers(float deltaTime)
 {
     wideTimer = std::max(0.0F, wideTimer - deltaTime);
     laserTimer = std::max(0.0F, laserTimer - deltaTime);
@@ -244,7 +176,7 @@ void Arena::Impl::updateTimers(float deltaTime)
     }
 }
 
-void Arena::Impl::bounceWalls(Ball& ball)
+void Arena::bounceWalls(Ball& ball)
 {
     if (ball.position.x - BallRadius < InteriorLeft) {
         ball.position.x = InteriorLeft + BallRadius;
@@ -273,7 +205,7 @@ void Arena::Impl::bounceWalls(Ball& ball)
     ball.lost = true;
 }
 
-bool Arena::Impl::bouncePaddle(Ball& ball)
+bool Arena::bouncePaddle(Ball& ball)
 {
     if (paddle == nullptr) {
         return false;
@@ -292,7 +224,7 @@ bool Arena::Impl::bouncePaddle(Ball& ball)
         ball.velocity = NE::Vector2{std::sin(angle), -std::cos(angle)} * currentBallSpeed();
         ball.position.y = std::min(ball.position.y, PaddleY - PaddleHeight * 0.5F - BallRadius - 0.2F);
     }
-    combo = 0;
+    hitCombo = 0;
     paddle->pulse();
     sounds.push_back(SoundId::Paddle);
     trauma = std::min(1.0F, trauma + 0.025F);
@@ -300,7 +232,7 @@ bool Arena::Impl::bouncePaddle(Ball& ball)
     return true;
 }
 
-void Arena::Impl::bounceBlocks(Ball& ball, const BlockSnapshot& blocks)
+void Arena::bounceBlocks(Ball& ball, const BlockSnapshot& blocks)
 {
     for (NE::GameObject* object : blocks) {
         auto& block = static_cast<BlockObject&>(*object);
@@ -318,7 +250,7 @@ void Arena::Impl::bounceBlocks(Ball& ball, const BlockSnapshot& blocks)
     }
 }
 
-void Arena::Impl::updateBalls(float deltaTime, const BlockSnapshot& blocks)
+void Arena::updateBalls(float deltaTime, const BlockSnapshot& blocks)
 {
     if (launchRequested) {
         launchAttached();
@@ -360,7 +292,7 @@ void Arena::Impl::updateBalls(float deltaTime, const BlockSnapshot& blocks)
     }
 }
 
-void Arena::Impl::fireLaser()
+void Arena::fireLaser()
 {
     if (paddle == nullptr) {
         return;
@@ -375,7 +307,7 @@ void Arena::Impl::fireLaser()
     effects.spawnSparks(NE::Vector2{centerX + offset, y}, Plum, 2);
 }
 
-void Arena::Impl::updateBullets(float deltaTime, const BlockSnapshot& blocks)
+void Arena::updateBullets(float deltaTime, const BlockSnapshot& blocks)
 {
     if (laserTimer <= 0) {
         bullets.clear();
@@ -417,7 +349,7 @@ void Arena::Impl::updateBullets(float deltaTime, const BlockSnapshot& blocks)
     bullets.erase(removed, bullets.end());
 }
 
-UpgradeKind Arena::Impl::chooseUpgrade()
+UpgradeKind Arena::chooseUpgrade()
 {
     constexpr std::array<int, UpgradeKindCount> Weights{24, 20, 18, 15, 13, 10};
     int roll = static_cast<int>(rng() % 100);
@@ -430,7 +362,7 @@ UpgradeKind Arena::Impl::chooseUpgrade()
     return UpgradeKind::Wide;
 }
 
-void Arena::Impl::spawnUpgrade(UpgradeKind kind, NE::Vector2 position)
+void Arena::spawnUpgrade(UpgradeKind kind, NE::Vector2 position)
 {
     const float x = std::clamp(position.x, InteriorLeft + 24, InteriorRight - 24);
     const NE::Vector2 velocity{(randomUnit() - 0.5F) * 70.0F, 30};
@@ -440,7 +372,7 @@ void Arena::Impl::spawnUpgrade(UpgradeKind kind, NE::Vector2 position)
     sounds.push_back(SoundId::Drop);
 }
 
-void Arena::Impl::collectUpgrade(UpgradeKind kind, NE::Vector2 position)
+void Arena::collectUpgrade(UpgradeKind kind, NE::Vector2 position)
 {
     sounds.push_back(SoundId::PowerUp);
     trauma = std::min(1.0F, trauma + 0.04F);
@@ -494,8 +426,8 @@ void Arena::Impl::collectUpgrade(UpgradeKind kind, NE::Vector2 position)
         break;
     }
     case UpgradeKind::Life:
-        if (lives < MaximumLives) {
-            ++lives;
+        if (remainingLives < MaximumLives) {
+            ++remainingLives;
         } else {
             totalScore += 500;
         }
@@ -505,7 +437,7 @@ void Arena::Impl::collectUpgrade(UpgradeKind kind, NE::Vector2 position)
     }
 }
 
-void Arena::Impl::processContacts()
+void Arena::processContacts()
 {
     if (paddle == nullptr || clearTimer >= 0) {
         return;
@@ -532,7 +464,7 @@ void Arena::Impl::processContacts()
     }
 }
 
-void Arena::Impl::removeMissedUpgrades()
+void Arena::removeMissedUpgrades()
 {
     for (NE::GameObject* object : scene.findByGroup("upgrade")) {
         if (object->transform().position.y > FieldBottom + 34) {
@@ -541,7 +473,7 @@ void Arena::Impl::removeMissedUpgrades()
     }
 }
 
-void Arena::Impl::damageBlock(BlockObject& block, bool direct)
+void Arena::damageBlock(BlockObject& block, bool direct)
 {
     const BlockKind kind = block.kind();
     const NE::Vector2 position = block.transform().position;
@@ -549,8 +481,8 @@ void Arena::Impl::damageBlock(BlockObject& block, bool direct)
     block.hit();
     int points = blockScore(kind);
     if (direct) {
-        combo = std::min(combo + 1, 9);
-        points *= combo;
+        hitCombo = std::min(hitCombo + 1, 9);
+        points *= hitCombo;
     }
     totalScore += points;
     effects.addPopup(position, points, color);
@@ -584,7 +516,7 @@ void Arena::Impl::damageBlock(BlockObject& block, bool direct)
     }
 }
 
-void Arena::Impl::resolveExplosions()
+void Arena::resolveExplosions()
 {
     // Очередь разрывает цепочку взрывов: новые взрывы добавляются в неё
     // во время обхода и обрабатываются следующими проходами.
@@ -602,7 +534,7 @@ void Arena::Impl::resolveExplosions()
     }
 }
 
-void Arena::Impl::loseLife()
+void Arena::loseLife()
 {
     if (result != LevelOutcome::Playing) {
         return;
@@ -610,7 +542,7 @@ void Arena::Impl::loseLife()
     if (clearTimer >= 0) {
         return;
     }
-    combo = 0;
+    hitCombo = 0;
     clearTimedEffects();
     sounds.push_back(SoundId::BallLost);
     trauma = std::min(1.0F, trauma + 0.55F);
@@ -619,9 +551,9 @@ void Arena::Impl::loseLife()
         scene.destroy(object->id());
     }
 
-    --lives;
-    if (lives <= 0) {
-        lives = 0;
+    --remainingLives;
+    if (remainingLives <= 0) {
+        remainingLives = 0;
         result = LevelOutcome::Lost;
         return;
     }
@@ -631,13 +563,13 @@ void Arena::Impl::loseLife()
     respawnBall();
 }
 
-void Arena::Impl::finalizeClear()
+void Arena::finalizeClear()
 {
     if (result != LevelOutcome::Playing) {
         return;
     }
-    clearBonus = 1000 + lives * 250;
-    totalScore += clearBonus;
+    completionBonus = 1000 + remainingLives * 250;
+    totalScore += completionBonus;
     clearTimer = -1;
     result = LevelOutcome::Cleared;
     clearTimedEffects();
@@ -646,7 +578,7 @@ void Arena::Impl::finalizeClear()
     }
 }
 
-void Arena::Impl::update(float deltaTime)
+void Arena::update(float deltaTime)
 {
     if (deltaTime <= 0 || result != LevelOutcome::Playing) {
         return;
@@ -682,7 +614,7 @@ void Arena::Impl::update(float deltaTime)
     launchRequested = false;
 }
 
-void Arena::Impl::draw(NE::Renderer2D& renderer) const
+void Arena::draw(NE::Renderer2D& renderer) const
 {
     NE::DrawOptions background;
     background.layer = 0;
@@ -698,108 +630,81 @@ void Arena::Impl::draw(NE::Renderer2D& renderer) const
     effects.draw(renderer);
 }
 
-Arena::Arena(const Assets& assets)
-    : impl(std::make_unique<Impl>(assets))
-{
-}
-
-Arena::~Arena() = default;
-
-void Arena::startLevel(const LevelData& level, int lives, int score, std::uint32_t seed)
-{
-    impl->start(level, lives, score, seed);
-}
-
-void Arena::update(float deltaTime)
-{
-    impl->update(deltaTime);
-}
-
 void Arena::setPointerTarget(float worldX, bool active)
 {
-    if (impl->paddle != nullptr) {
-        impl->paddle->setPointerTarget(worldX, active);
+    if (paddle != nullptr) {
+        paddle->setPointerTarget(worldX, active);
     }
 }
 
 void Arena::setKeyboardAxis(float axis)
 {
-    if (impl->paddle != nullptr) {
-        impl->paddle->setKeyboardAxis(axis);
+    if (paddle != nullptr) {
+        paddle->setKeyboardAxis(axis);
     }
 }
 
 void Arena::requestLaunch()
 {
-    impl->launchRequested = true;
-}
-
-void Arena::setTextureFilter(NeuexpEngine::TextureFilter filter)
-{
-    impl->setTextureFilter(filter);
-}
-
-void Arena::draw(NeuexpEngine::Renderer2D& renderer) const
-{
-    impl->draw(renderer);
+    launchRequested = true;
 }
 
 LevelOutcome Arena::outcome() const
 {
-    return impl->result;
+    return result;
 }
 
 const LevelData& Arena::level() const
 {
-    return impl->level;
+    return currentLevel;
 }
 
 int Arena::score() const
 {
-    return impl->totalScore;
+    return totalScore;
 }
 
 int Arena::levelScore() const
 {
-    return impl->totalScore - impl->levelStartScore;
+    return totalScore - levelStartScore;
 }
 
 int Arena::clearBonus() const
 {
-    return impl->clearBonus;
+    return completionBonus;
 }
 
 int Arena::lives() const
 {
-    return impl->lives;
+    return remainingLives;
 }
 
 int Arena::combo() const
 {
-    return impl->combo;
+    return hitCombo;
 }
 
 int Arena::blocksTotal() const
 {
-    return impl->totalBlocks;
+    return totalBlocks;
 }
 
 int Arena::blocksRemaining() const
 {
-    return impl->remainingBlocks;
+    return remainingBlocks;
 }
 
 float Arena::effectRemaining(UpgradeKind kind) const
 {
     switch (kind) {
     case UpgradeKind::Wide:
-        return impl->wideTimer;
+        return wideTimer;
     case UpgradeKind::Laser:
-        return impl->laserTimer;
+        return laserTimer;
     case UpgradeKind::Slow:
-        return impl->slowTimer;
+        return slowTimer;
     case UpgradeKind::Shield:
-        return impl->shieldTimer;
+        return shieldTimer;
     case UpgradeKind::Multiball:
     case UpgradeKind::Life:
     case UpgradeKind::Count:
@@ -810,7 +715,7 @@ float Arena::effectRemaining(UpgradeKind kind) const
 
 bool Arena::waitingForLaunch() const
 {
-    for (const Ball& ball : impl->balls) {
+    for (const Ball& ball : balls) {
         if (ball.attached) {
             return true;
         }
@@ -820,13 +725,11 @@ bool Arena::waitingForLaunch() const
 
 float Arena::shakeTrauma() const
 {
-    return impl->trauma;
+    return trauma;
 }
 
 std::vector<SoundId> Arena::takeSounds()
 {
-    std::vector<SoundId> result = std::move(impl->sounds);
-    impl->sounds.clear();
-    return result;
+    return std::exchange(sounds, {});
 }
 }

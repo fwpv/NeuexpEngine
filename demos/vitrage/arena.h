@@ -1,11 +1,15 @@
 #pragma once
 
+#include "arena_objects.h"
+#include "effects.h"
 #include "level.h"
 #include "resources.h"
+#include "scene/scene.h"
 #include "types.h"
 
 #include <cstdint>
-#include <memory>
+#include <deque>
+#include <random>
 #include <vector>
 
 namespace NeuexpEngine
@@ -21,7 +25,6 @@ class Arena
 {
 public:
     explicit Arena(const Assets& assets);
-    ~Arena();
     Arena(const Arena&) = delete;
     Arena& operator=(const Arena&) = delete;
 
@@ -56,7 +59,64 @@ public:
     std::vector<SoundId> takeSounds();
 
 private:
-    struct Impl;
-    std::unique_ptr<Impl> impl;
+    using BlockSnapshot = std::vector<NeuexpEngine::GameObject*>;
+
+    void updateTimers(float deltaTime);
+    bool bouncePaddle(Ball& ball);
+    void bounceBlocks(Ball& ball, const BlockSnapshot& blocks);
+    void bounceWalls(Ball& ball);
+    void updateBalls(float deltaTime, const BlockSnapshot& blocks);
+    void updateBullets(float deltaTime, const BlockSnapshot& blocks);
+    void processContacts();
+    void removeMissedUpgrades();
+    void collectUpgrade(UpgradeKind kind, NeuexpEngine::Vector2 position);
+    void spawnUpgrade(UpgradeKind kind, NeuexpEngine::Vector2 position);
+    UpgradeKind chooseUpgrade();
+    void damageBlock(BlockObject& block, bool direct);
+    void resolveExplosions();
+    void loseLife();
+    void finalizeClear();
+    void respawnBall();
+    void launchAttached();
+    void fireLaser();
+    float currentBallSpeed() const;
+    float randomUnit();
+    NeuexpEngine::Vector2 attachedBallPosition() const;
+    float paddleCenterX() const;
+    float paddleWidthValue() const;
+    void clearTimedEffects();
+
+    const Assets& assets;
+    NeuexpEngine::Scene scene;
+    PaddleObject* paddle = nullptr;
+    std::vector<Ball> balls;
+    std::vector<Bullet> bullets;
+    Effects effects;
+    std::vector<SoundId> sounds;
+    std::deque<NeuexpEngine::Vector2> pendingExplosions;
+
+    LevelData currentLevel;
+    LevelOutcome result = LevelOutcome::Playing;
+    int levelStartScore = 0;
+    int totalScore = 0;
+    int completionBonus = 0;
+    int remainingLives = StartingLives;
+    int totalBlocks = 0;
+    int remainingBlocks = 0;
+    int hitCombo = 0;
+
+    float elapsed = 0;
+    float trauma = 0;
+    float clearTimer = -1;
+    float wideTimer = 0;
+    float laserTimer = 0;
+    float laserCooldown = 0;
+    float slowTimer = 0;
+    float shieldTimer = 0;
+    float shieldSoundCooldown = 0;
+    bool launchRequested = false;
+
+    std::mt19937 rng{2026};
+    std::uniform_real_distribution<float> unit{0.0F, 1.0F};
 };
 }

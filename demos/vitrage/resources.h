@@ -39,6 +39,8 @@ struct Assets
     bool load(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::ResourceFiles& files,
         NeuexpEngine::ResourceError& error);
 
+    void setTextureFilter(NeuexpEngine::TextureFilter filter);
+
     NeuexpEngine::Texture backdrop;
     NeuexpEngine::Texture field;
 

@@ -121,4 +121,16 @@ bool Assets::load(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::Resour
         && renderer.loadFont(files, "font/fnt14.fnt", bodyFont, error)
         && renderer.loadFont(files, "font/fnt20.fnt", titleFont, error);
 }
+
+void Assets::setTextureFilter(NeuexpEngine::TextureFilter filter)
+{
+    for (BlockVisual& block : blocks) {
+        for (NeuexpEngine::Sprite& frame : block.frames) {
+            frame.filter = filter;
+        }
+    }
+    for (NeuexpEngine::Animation& upgrade : upgrades) {
+        upgrade.filter = filter;
+    }
+}
 }

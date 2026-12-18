@@ -57,7 +57,6 @@ bool Game::onStart(Platform::Error& error)
     }
 
     applyTextureFiltering(profile.settings.textureFiltering);
-    arena = std::make_unique<Arena>(assets);
     menu = std::make_unique<Menu>(assets, localization, profile, vsyncAvailable,
         profileWritable, makeCallbacks());
     menu->build();
@@ -194,17 +193,8 @@ void Game::applyTextureFiltering(bool enabled)
 {
     const NE::TextureFilter filter = enabled ? NE::TextureFilter::Linear : NE::TextureFilter::Nearest;
     overlay.setTextFilter(filter);
-    for (BlockVisual& block : assets.blocks) {
-        for (NE::Sprite& frame : block.frames) {
-            frame.filter = filter;
-        }
-    }
-    for (NE::Animation& upgrade : assets.upgrades) {
-        upgrade.filter = filter;
-    }
-    if (arena) {
-        arena->setTextureFilter(filter);
-    }
+    assets.setTextureFilter(filter);
+    arena.setTextureFilter(filter);
 }
 
 bool Game::previewLanguage(const std::string& code, std::string& error)
@@ -268,16 +258,16 @@ bool Game::onInput(const NE::FrameInfo& frame, Platform::Error& error)
                 NE::Vector2 worldPoint;
                 if (baseView.screenToWorld(NE::Vector2{static_cast<float>(event.x),
                         static_cast<float>(event.y)}, worldPoint)) {
-                    arena->setPointerTarget(worldPoint.x, true);
+                    arena.setPointerTarget(worldPoint.x, true);
                 } else {
-                    arena->setPointerTarget(0, false);
+                    arena.setPointerTarget(0, false);
                 }
             } else if (event.type == NE::EventType::MousePressed
                 && event.button == NE::MouseButton::Left) {
-                arena->requestLaunch();
+                arena.requestLaunch();
             } else if (event.type == NE::EventType::KeyPressed && !event.repeat
                 && (event.key == NE::Key::Space || event.key == NE::Key::Enter)) {
-                arena->requestLaunch();
+                arena.requestLaunch();
             }
         } else {
             menu->handle(event);
@@ -291,7 +281,7 @@ bool Game::onInput(const NE::FrameInfo& frame, Platform::Error& error)
         if (input.key(NE::Key::D).down || input.key(NE::Key::ArrowRight).down) {
             axis += 1;
         }
-        arena->setKeyboardAxis(axis);
+        arena.setKeyboardAxis(axis);
     }
     return true;
 }
@@ -301,11 +291,11 @@ bool Game::onUpdate(const NE::FrameInfo& frame, Platform::Error&)
     if (mode != Mode::Playing) {
         return true;
     }
-    arena->update(frame.deltaTime);
-    for (SoundId sound : arena->takeSounds()) {
+    arena.update(frame.deltaTime);
+    for (SoundId sound : arena.takeSounds()) {
         audio.play(sound);
     }
-    const LevelOutcome result = arena->outcome();
+    const LevelOutcome result = arena.outcome();
     if (result == LevelOutcome::Cleared) {
         finishLevelCleared();
     } else if (result == LevelOutcome::Lost) {
@@ -338,7 +328,7 @@ void Game::beginLevel(int level, int lives, int score)
     ++runCounter;
     const std::uint32_t seed = static_cast<std::uint32_t>(level) * 7919U
         + runCounter * 104729U;
-    arena->startLevel(*data, lives, score, seed);
+    arena.startLevel(*data, lives, score, seed);
     mode = Mode::Playing;
     setPaused(false);
 }
@@ -356,8 +346,8 @@ void Game::startNextLevel()
     if (mode != Mode::LevelClear || currentLevel >= LevelCount) {
         return;
     }
-    const int carriedLives = std::max(1, arena->lives());
-    const int carriedScore = arena->score();
+    const int carriedLives = std::max(1, arena.lives());
+    const int carriedScore = arena.score();
     beginLevel(currentLevel + 1, carriedLives, carriedScore);
 }
 
@@ -393,8 +383,8 @@ void Game::finishLevelCleared()
         return;
     }
     const int levelNumber = currentLevel;
-    const int levelScore = arena->levelScore();
-    const int clearBonus = arena->clearBonus();
+    const int levelScore = arena.levelScore();
+    const int clearBonus = arena.clearBonus();
     int& best = profile.progress.bestScores[static_cast<std::size_t>(levelNumber - 1)];
     const bool newRecord = levelScore > best;
     best = std::max(best, levelScore);
@@ -430,7 +420,7 @@ void Game::finishLevelLost()
         return;
     }
     LevelResultView view;
-    view.levelScore = arena->levelScore();
+    view.levelScore = arena.levelScore();
     view.bestScore = profile.progress.bestScores[static_cast<std::size_t>(currentLevel - 1)];
     menu->showGameOver(view, levelNameKey(currentLevel));
     mode = Mode::GameOver;
@@ -459,7 +449,7 @@ bool Game::onRender(const NE::FrameInfo& frame, Platform::Error& error)
             drawn = menu->draw(renderer, failure);
         }
     } else {
-        const float trauma = arena->shakeTrauma();
+        const float trauma = arena.shakeTrauma();
         if (mode == Mode::Playing && profile.settings.screenShake && trauma > 0) {
             NE::Camera2 cameraForFrame = camera;
             const float strength = trauma * trauma * 11.0F;
@@ -481,9 +471,9 @@ bool Game::onRender(const NE::FrameInfo& frame, Platform::Error& error)
         background.layer = -20;
         renderer.drawTexture(assets.backdrop, NE::Rect{-24, -16, ReferenceWidth + 48, ReferenceHeight + 32},
             background);
-        arena->draw(renderer);
+        arena.draw(renderer);
         const int best = profile.progress.bestScores[static_cast<std::size_t>(currentLevel - 1)];
-        drawn = overlay.drawHud(renderer, *arena, best, mode == Mode::Playing, realTime, failure);
+        drawn = overlay.drawHud(renderer, arena, best, mode == Mode::Playing, realTime, failure);
         if (drawn && mode != Mode::Playing) {
             overlay.drawShade(renderer, 0.52F);
             drawn = menu->draw(renderer, failure);
