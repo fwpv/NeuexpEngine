@@ -1,5 +1,6 @@
 #pragma once
 
+#include "arena_objects.h"
 #include "core/resources.h"
 #include "core/texture.h"
 #include "graphics/animation.h"
@@ -7,7 +8,6 @@
 #include "graphics/font.h"
 #include "graphics/sprite.h"
 #include "level.h"
-#include "upgrade.h"
 
 #include <array>
 #include <cstddef>

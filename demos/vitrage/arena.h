@@ -6,7 +6,6 @@
 #include "effects.h"
 #include "level.h"
 #include "scene/scene.h"
-#include "upgrade.h"
 
 #include <cstdint>
 #include <deque>

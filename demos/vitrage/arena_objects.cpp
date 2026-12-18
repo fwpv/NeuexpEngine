@@ -1,9 +1,9 @@
 #include "arena_objects.h"
+#include "assets.h"
 #include "field.h"
 #include "graphics/renderer.h"
 #include "level.h"
 #include "theme.h"
-#include "upgrade.h"
 
 #include <algorithm>
 #include <cmath>

@@ -129,7 +129,6 @@ add_executable(vitrage
     vitrage/game.cpp
     vitrage/arena.cpp
     vitrage/arena_objects.cpp
-    vitrage/arena_view.cpp
     vitrage/effects.cpp
     vitrage/hud.cpp
     vitrage/level.cpp
@@ -138,7 +137,6 @@ add_executable(vitrage
     vitrage/assets.cpp
     vitrage/audio.cpp
     vitrage/text.cpp
-    vitrage/widgets.cpp
 )
 if(WIN32)
     set_target_properties(vitrage PROPERTIES WIN32_EXECUTABLE TRUE)

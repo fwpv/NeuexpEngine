@@ -1,13 +1,13 @@
 #pragma once
 
 #include "arena.h"
+#include "arena_objects.h"
 #include "assets.h"
 #include "graphics/font.h"
 #include "graphics/renderer.h"
 #include "graphics/ui_view.h"
 #include "localization/localization.h"
 #include "text.h"
-#include "upgrade.h"
 
 #include <array>
 #include <string>

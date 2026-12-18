@@ -1,9 +1,9 @@
 #include "hud.h"
+#include "arena_objects.h"
 #include "field.h"
 #include "level.h"
 #include "text.h"
 #include "theme.h"
-#include "upgrade.h"
 
 #include <algorithm>
 #include <array>

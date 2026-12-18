@@ -1,6 +1,6 @@
 #include "assets.h"
+#include "arena_objects.h"
 #include "graphics/renderer.h"
-#include "upgrade.h"
 
 #include <array>
 #include <cstddef>
