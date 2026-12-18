@@ -65,7 +65,6 @@ bool Ball::bounce(const NE::GameObject& object, NE::Manifold& contact)
 BlockObject::BlockObject(BlockKind kind, const BlockVisual& art)
     : blockKind(kind)
     , frames(art.frames)
-    , glow(art.glow)
     , maximumHitPoints(blockHitPoints(kind))
     , hitPoints(maximumHitPoints)
 {
@@ -79,6 +78,21 @@ BlockObject::BlockObject(BlockKind kind, const BlockVisual& art)
     collision.layer = BlockLayer;
     collision.mask = 0;
     collider() = collision;
+}
+
+BlockKind BlockObject::kind() const
+{
+    return blockKind;
+}
+
+bool BlockObject::isAnchor() const
+{
+    return blockKind == BlockKind::Anchor;
+}
+
+bool BlockObject::destroyed() const
+{
+    return !isAnchor() && hitPoints == 0;
 }
 
 void BlockObject::hit()
@@ -105,14 +119,6 @@ void BlockObject::draw(NE::Renderer2D& renderer) const
 {
     const NE::Vector2 center = transform().position;
     const int stage = std::clamp(maximumHitPoints - hitPoints, 0, 2);
-    NE::DrawOptions glowOptions;
-    glowOptions.color = glow;
-    glowOptions.color.alpha = 0.08F + 0.18F * flash;
-    glowOptions.layer = drawLayer() - 1;
-    glowOptions.order = -1;
-    renderer.drawRectangle(NE::Rect{center.x - BlockWidth * 0.5F - 3, center.y - BlockHeight * 0.5F - 3,
-        BlockWidth + 6, BlockHeight + 6}, glowOptions);
-
     NE::DrawOptions options;
     options.transform = transform().toAffine();
     options.layer = drawLayer();
@@ -150,6 +156,26 @@ void PaddleObject::setWidth(float value)
     }
     width = value;
     collider().shape = NE::Box{NE::Vector2{}, NE::Size2{width, PaddleHeight}, 0};
+}
+
+float PaddleObject::velocityX() const
+{
+    return velocity;
+}
+
+float PaddleObject::widthValue() const
+{
+    return width;
+}
+
+void PaddleObject::setLaser(bool active)
+{
+    laser = active;
+}
+
+void PaddleObject::pulse()
+{
+    pulseStrength = 1;
 }
 
 void PaddleObject::update(float deltaTime)
@@ -255,6 +281,16 @@ void UpgradeObject::update(float deltaTime)
 {
     age += deltaTime;
     animation.update(deltaTime);
+}
+
+UpgradeKind UpgradeObject::kind() const
+{
+    return pickupKind;
+}
+
+void UpgradeObject::setFilter(NE::TextureFilter filter)
+{
+    animation.filter = filter;
 }
 
 void UpgradeObject::draw(NE::Renderer2D& renderer) const
