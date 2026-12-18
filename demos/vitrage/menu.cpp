@@ -46,15 +46,15 @@ std::shared_ptr<MenuPanel> makePanel(const std::shared_ptr<UI::Container>& frame
 }
 }
 
-Menu::Menu(const Assets& assets, const NE::Localization& localization, const Settings& settings,
+Menu::Menu(const Assets& assets, const NE::Localization& localization, const Profile& gameProfile,
     bool vsyncAvailable, bool profileWritable, MenuCallbacks callbacks)
     : assetStore(assets)
     , localizationRef(localization)
+    , profile(gameProfile)
     , callbackSet(std::move(callbacks))
     , vsyncSupported(vsyncAvailable)
     , canSaveProfile(profileWritable)
-    , appliedSettings(settings)
-    , draft(settings)
+    , draft(profile.settings)
 {
     assert(callbackSet.startCampaign);
     assert(callbackSet.startLevel);
@@ -189,7 +189,7 @@ void Menu::styleAll()
     resultStats->style() = softSmallLabelStyle;
     resultPrimary->style() = buttonStyle;
     resultSecondary->style() = buttonStyle;
-    applyTextFilter(appliedSettings.textureFiltering);
+    applyTextFilter(profile.settings.textureFiltering);
 }
 
 void Menu::buildMainScreen()
@@ -484,25 +484,6 @@ bool Menu::needsDim() const
     return gui.screen() != mainScreen;
 }
 
-void Menu::setProgress(const Progress& progressValue)
-{
-    progress = progressValue;
-    refreshMainText();
-    refreshLevelButtons();
-}
-
-void Menu::setProfileWritable(bool writable)
-{
-    canSaveProfile = writable;
-    refreshMainText();
-}
-
-void Menu::setAppliedSettings(const Settings& settings)
-{
-    appliedSettings = settings;
-    applyTextFilter(appliedSettings.textureFiltering);
-}
-
 void Menu::showMain()
 {
     refreshMainText();
@@ -570,7 +551,7 @@ void Menu::refreshMainText()
     exitButton->setText(localizationRef.text("menu.exit"));
     if (canSaveProfile) {
         progressLabel->setText(localizationRef.text("menu.progress") + ": "
-            + std::to_string(progress.unlockedLevel) + " / " + std::to_string(LevelCount));
+            + std::to_string(profile.progress.unlockedLevel) + " / " + std::to_string(LevelCount));
     } else {
         progressLabel->setText(localizationRef.text("menu.saveUnavailable"));
     }
@@ -581,12 +562,12 @@ void Menu::refreshLevelButtons()
     const std::string dash = "—";
     for (int index = 0; index < LevelCount; ++index) {
         const int level = index + 1;
-        const bool unlocked = level <= progress.unlockedLevel;
+        const bool unlocked = level <= profile.progress.unlockedLevel;
         const std::string number = twoDigits(level);
         std::string caption;
         if (unlocked) {
             const std::string name = localizationRef.text(levelNameKey(level));
-            const int best = progress.bestScores[static_cast<std::size_t>(index)];
+            const int best = profile.progress.bestScores[static_cast<std::size_t>(index)];
             caption = number + "  " + name + "\n" + localizationRef.text("levels.best") + ": "
                 + (best > 0 ? formatNumber(best) : dash);
         } else {
@@ -670,7 +651,7 @@ void Menu::refreshSettingsInfo()
 
 void Menu::resetSettingsDraft()
 {
-    draft = appliedSettings;
+    draft = profile.settings;
     if (!vsyncSupported) {
         draft.vsync = false;
     }
@@ -693,14 +674,14 @@ void Menu::openSettings()
 
 void Menu::cancelSettings()
 {
-    draft = appliedSettings;
+    resetSettingsDraft();
     std::string error;
-    if (!callbackSet.previewLanguage(appliedSettings.language, error)) {
+    if (!callbackSet.previewLanguage(draft.language, error)) {
         callbackSet.showMessage(error);
     }
-    callbackSet.previewVolume(appliedSettings.soundVolume);
-    callbackSet.previewTextureFiltering(appliedSettings.textureFiltering);
-    applyTextFilter(appliedSettings.textureFiltering);
+    callbackSet.previewVolume(draft.soundVolume);
+    callbackSet.previewTextureFiltering(draft.textureFiltering);
+    applyTextFilter(draft.textureFiltering);
     retranslate();
     gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
 }
@@ -714,14 +695,13 @@ void Menu::applySettings()
     if (!callbackSet.applySettings(draft, error)) {
         settingsNotice = error;
         resetSettingsDraft();
-        applyTextFilter(appliedSettings.textureFiltering);
+        applyTextFilter(draft.textureFiltering);
         retranslate();
         callbackSet.showMessage(error);
         return;
     }
-    appliedSettings = draft;
     settingsNotice.clear();
-    applyTextFilter(appliedSettings.textureFiltering);
+    applyTextFilter(profile.settings.textureFiltering);
     retranslate();
     gui.setScreen(settingsFromPause ? pauseScreen : mainScreen);
 }

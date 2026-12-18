@@ -128,6 +128,10 @@ add_executable(vitrage
     vitrage/main.cpp
     vitrage/game.cpp
     vitrage/arena.cpp
+    vitrage/arena_objects.cpp
+    vitrage/arena_view.cpp
+    vitrage/effects.cpp
+    vitrage/overlay.cpp
     vitrage/level.cpp
     vitrage/menu.cpp
     vitrage/profile.cpp

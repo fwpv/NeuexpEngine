@@ -9,6 +9,7 @@
 #include "level.h"
 #include "localization/localization.h"
 #include "menu.h"
+#include "overlay.h"
 #include "profile.h"
 #include "resources.h"
 
@@ -16,7 +17,6 @@
 #include <filesystem>
 #include <memory>
 #include <string>
-#include <string_view>
 
 namespace Vitrage
 {
@@ -46,7 +46,7 @@ private:
     bool loadResources(Platform::Error& error);
     bool updateViews(const NeuexpEngine::FrameInfo& frame, Platform::Error& error);
     bool applyVSync(bool enabled, std::string& error);
-    bool persistProfile(Profile& candidate, std::string& error);
+    bool persistProfile(const Profile& candidate, std::string& error);
     MenuCallbacks makeCallbacks();
     bool applySettings(const Settings& settings, std::string& error);
     bool previewLanguage(const std::string& code, std::string& error);
@@ -61,14 +61,6 @@ private:
     void resumeGame();
     void finishLevelCleared();
     void finishLevelLost();
-
-    bool drawMenuWorld(NeuexpEngine::Renderer2D& renderer, NeuexpEngine::ResourceError& error);
-    bool drawHud(NeuexpEngine::Renderer2D& renderer, NeuexpEngine::ResourceError& error);
-    bool drawText(NeuexpEngine::Renderer2D& renderer, const NeuexpEngine::BitmapFont& font,
-        std::string_view text, NeuexpEngine::Vector2 position, float scale, NeuexpEngine::Color color,
-        NeuexpEngine::TextAlignment alignment, float wrapWidth, int layer, float order,
-        NeuexpEngine::ResourceError& error, float lineSpacing = 0);
-    void drawShade(NeuexpEngine::Renderer2D& renderer, float alpha);
 
     Profile profile;
     std::filesystem::path profilePath;
@@ -89,12 +81,10 @@ private:
     int levelStartScore = 0;
     std::uint32_t runCounter = 0;
     bool vsyncAvailable = false;
-    bool textureFilteringEnabled = false;
-    double realTime = 0;
 
     NeuexpEngine::Camera2 camera;
     NeuexpEngine::CameraView baseView;
     NeuexpEngine::UiView hudView;
-    float uiScale = 1;
+    Overlay overlay{assets, localization, hudView};
 };
 }

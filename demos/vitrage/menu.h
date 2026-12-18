@@ -53,18 +53,13 @@ struct MenuCallbacks
 class Menu
 {
 public:
-    Menu(const Assets& assets, const NeuexpEngine::Localization& localization, const Settings& settings,
+    Menu(const Assets& assets, const NeuexpEngine::Localization& localization, const Profile& profile,
         bool vsyncAvailable, bool profileWritable, MenuCallbacks callbacks);
 
     void build();
     bool setViewport(const NeuexpEngine::Viewport& viewport, float scale);
     void handle(const NeuexpEngine::Event& event);
     bool draw(NeuexpEngine::Renderer2D& renderer, NeuexpEngine::ResourceError& error);
-
-    void setProgress(const Progress& progress);
-    void setProfileWritable(bool writable);
-    void setAppliedSettings(const Settings& settings);
-    void retranslate();
 
     void showMain();
     void showPause(const std::string& levelKey);
@@ -88,6 +83,7 @@ private:
     void buildPauseScreen();
     void buildResultScreen();
     void styleAll();
+    void retranslate();
     void applyTextFilter(bool enabled);
     void resetSettingsDraft();
     void openSettings();
@@ -105,6 +101,7 @@ private:
 
     const Assets& assetStore;
     const NeuexpEngine::Localization& localizationRef;
+    const Profile& profile;
     MenuCallbacks callbackSet;
     bool vsyncSupported = false;
     bool canSaveProfile = true;
@@ -169,9 +166,7 @@ private:
     std::vector<NeuexpEngine::Gui::Subscription> subs;
     std::vector<std::shared_ptr<NeuexpEngine::Gui::Element>> textElements;
 
-    Settings appliedSettings;
     Settings draft;
-    Progress progress;
     bool settingsFromPause = false;
     std::string settingsNotice;
     std::string pauseLevelKey;
