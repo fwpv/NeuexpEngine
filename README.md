@@ -123,12 +123,17 @@ if(WIN32)
 endif()
 target_link_libraries(my_game PRIVATE neuexpengine_entry_point neuexpengine)
 
-# Пример подключения ресурсов
-add_custom_command(TARGET my_game POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/assets"
-        "$<TARGET_FILE_DIR:my_game>/assets"
+# Копирование ресурсов рядом с исполняемым файлом игры
+set(game_assets_dir "${CMAKE_CURRENT_BINARY_DIR}/assets")
+if(CMAKE_CONFIGURATION_TYPES)
+    set(game_assets_dir "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/assets")
+endif()
+add_custom_target(my_game_assets
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets" "${game_assets_dir}"
+    VERBATIM
 )
+add_dependencies(my_game my_game_assets)
 ```
 
 В коде игры унаследуйте класс приложения от `NeuexpEngine::Application`
@@ -143,9 +148,9 @@ add_custom_command(TARGET my_game POST_BUILD
 CMake. При подключении движка как подпроекта они в сборку не входят.
 
 Если при инициализации `ResourceFiles` не указать другой каталог, загрузчик ищет
-ресурсы в `assets/` рядом с исполняемым файлом игры. Движок не копирует ресурсы
-при сборке. В примере выше их копирует проект игры с помощью `add_custom_command`
-на этапе `POST_BUILD`.
+ресурсы в `assets/` рядом с исполняемым файлом игры. В примере выше за копирование
+отвечает цель `my_game_assets` в проекте игры, а не движок. Она выполняется при
+каждой сборке `my_game`, даже если изменились только ресурсы.
 
 В Windows `neuexpengine_entry_point` определяет функцию `WinMain`, а не `main`.
 Чтобы собрать игру с этой точкой входа, укажите в CMake, что игра — оконное
