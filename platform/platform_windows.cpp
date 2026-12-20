@@ -686,7 +686,7 @@ bool initializeWindows(const WindowOptions& options, Error& error)
 
 void reportError(const Error& error, bool showDialog)
 {
-    std::string text = "OpenGLDemo: " + error.operation + ": " + error.message;
+    std::string text = "NeuexpEngine: " + error.operation + ": " + error.message;
     if (error.nativeCode) {
         text += " (code " + std::to_string(*error.nativeCode) + ")";
     }
@@ -698,10 +698,10 @@ void reportError(const Error& error, bool showDialog)
             std::wstring wideText(static_cast<std::size_t>(length), L'\0');
             if (MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, wideText.data(), length) != 0) {
                 // Диалог не требует созданного окна или контекста OpenGL.
-                if (MessageBoxW(nullptr, wideText.c_str(), L"OpenGLDemo - Error",
+                if (MessageBoxW(nullptr, wideText.c_str(), L"NeuexpEngine - Error",
                     MB_OK | MB_ICONERROR | MB_TASKMODAL) == 0) {
                     const DWORD code = GetLastError();
-                    std::cerr << "OpenGLDemo: MessageBoxW failed (code " << code << ").\n";
+                    std::cerr << "NeuexpEngine: MessageBoxW failed (code " << code << ").\n";
                 }
             }
         }
