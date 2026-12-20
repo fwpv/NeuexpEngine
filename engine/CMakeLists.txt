@@ -46,7 +46,8 @@ target_include_directories(neuexpengine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(neuexpengine SYSTEM PRIVATE
     "${PROJECT_SOURCE_DIR}/third_party/stb"
     "${PROJECT_SOURCE_DIR}/third_party/miniaudio")
-target_link_libraries(neuexpengine PRIVATE stb_image miniaudio project_warnings)
+target_link_libraries(neuexpengine PRIVATE neuexpengine_stb_image neuexpengine_miniaudio
+    neuexpengine_warnings)
 
 # Графический контекст и отрисовка используют OpenGL 1.1.
 if(WIN32)
@@ -62,4 +63,4 @@ endif()
 # Точка входа включается напрямую: MinGW запрашивает WinMain после просмотра архивов.
 add_library(neuexpengine_entry_point OBJECT app/entry_point.cpp)
 target_include_directories(neuexpengine_entry_point PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(neuexpengine_entry_point PRIVATE project_warnings)
+target_link_libraries(neuexpengine_entry_point PRIVATE neuexpengine_warnings)

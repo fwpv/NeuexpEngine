@@ -99,6 +99,55 @@ sudo apt install build-essential cmake libx11-dev libgl1-mesa-dev
 Для очистки результатов сборки используйте `./scripts/clean.sh` или
 `.\scripts\clean.bat`: скрипты можно запускать из любой папки.
 
+## Использование в другом проекте
+
+Движок подключается исходниками как CMake-подпроект. Репозиторий движка кладётся
+в каталог проекта игры, например `third_party/NeuexpEngine`; установка и `find_package`
+пока не поддерживаются.
+
+Корневой `CMakeLists.txt` игры:
+
+```cmake
+cmake_minimum_required(VERSION 3.16)
+project(MyGame LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_subdirectory(third_party/NeuexpEngine)
+
+add_executable(my_game src/main.cpp)
+if(WIN32)
+    set_target_properties(my_game PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+target_link_libraries(my_game PRIVATE neuexpengine_entry_point neuexpengine)
+
+# Пример подключения ресурсов
+add_custom_command(TARGET my_game POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        "$<TARGET_FILE_DIR:my_game>/assets"
+)
+```
+
+Игра реализует `int NeuexpEngine::applicationMain()` и наследует своё приложение
+от `NeuexpEngine::Application`; точка входа движка вызывает эту функцию. Заголовки
+подключаются от корня `engine/`, например `#include "app/application.h"`. Цели
+`neuexpengine` и `neuexpengine_entry_point` передают игре нужные зависимости
+и каталоги включения; пример приложения — `demos/vitrage/`.
+
+При подключении из другого проекта демо и тесты движка не собираются: они добавляются
+только тогда, когда репозиторий движка является корневым проектом.
+
+Ресурсы игры необходимо положить в каталог `assets/` рядом с исполняемым файлом.
+Загрузчик ресурсов ищет их там по умолчанию. Движок сам ничего не копирует.
+Скопировать ресурсы в каталог сборки должен CMake-проект игры.
+
+На Windows исполняемый файл игры должен быть оконным (`WIN32_EXECUTABLE TRUE`):
+без этого точка входа `WinMain` из `neuexpengine_entry_point` не совпадёт с ожидаемой
+точкой входа компоновщика.
+
 ## Исходники
 
 - `engine/` — код движка; собирается в одну библиотеку `neuexpengine`, отдельно лежит

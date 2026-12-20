@@ -1,5 +1,5 @@
 add_executable(renderer_test renderer_test.cpp)
-target_link_libraries(renderer_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(renderer_test PRIVATE neuexpengine neuexpengine_warnings)
 if(WIN32)
     target_compile_definitions(renderer_test PRIVATE NOMINMAX)
 endif()
@@ -10,7 +10,7 @@ foreach(mode primitives transforms views errors state sorting gradient ellipses 
 endforeach()
 
 add_executable(renderer_lifecycle_test renderer_lifecycle_test.cpp)
-target_link_libraries(renderer_lifecycle_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(renderer_lifecycle_test PRIVATE neuexpengine neuexpengine_warnings)
 if(WIN32)
     target_compile_definitions(renderer_lifecycle_test PRIVATE NOMINMAX)
 endif()
@@ -18,15 +18,15 @@ add_test(NAME renderer_lifecycle COMMAND renderer_lifecycle_test)
 set_tests_properties(renderer_lifecycle PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "display" RUN_SERIAL TRUE)
 
 add_executable(camera_test camera_test.cpp)
-target_link_libraries(camera_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(camera_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME camera COMMAND camera_test)
 
 add_executable(ui_test ui_test.cpp)
-target_link_libraries(ui_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(ui_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME ui COMMAND ui_test)
 
 add_executable(platform_dpi_test platform_dpi_test.cpp)
-target_link_libraries(platform_dpi_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(platform_dpi_test PRIVATE neuexpengine neuexpengine_warnings)
 if(WIN32)
     target_compile_definitions(platform_dpi_test PRIVATE NOMINMAX)
 else()
@@ -37,27 +37,27 @@ set_tests_properties(platform_dpi PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABE
 
 foreach(group math geometry transform polygon collision collision_query collider)
     add_executable(${group}_test ${group}_test.cpp)
-    target_link_libraries(${group}_test PRIVATE neuexpengine project_warnings)
+    target_link_libraries(${group}_test PRIVATE neuexpengine neuexpengine_warnings)
     add_test(NAME ${group} COMMAND ${group}_test)
 endforeach()
 
 add_executable(physics_test physics_test.cpp)
-target_link_libraries(physics_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(physics_test PRIVATE neuexpengine neuexpengine_warnings)
 foreach(mode manifold properties integration forces collisions restitution friction stack tallstack
     rotation sensors events deferred sync layers fast sleep fixedstep pose)
     add_test(NAME physics_${mode} COMMAND physics_test ${mode})
 endforeach()
 
 add_executable(sprite_test sprite_test.cpp)
-target_link_libraries(sprite_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(sprite_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME sprite COMMAND sprite_test)
 
 add_executable(scene_test scene_test.cpp)
-target_link_libraries(scene_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(scene_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME scene COMMAND scene_test)
 
 add_executable(scene_render_test scene_render_test.cpp)
-target_link_libraries(scene_render_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(scene_render_test PRIVATE neuexpengine neuexpengine_warnings)
 if(WIN32)
     target_compile_definitions(scene_render_test PRIVATE NOMINMAX)
 endif()
@@ -65,15 +65,15 @@ add_test(NAME scene_render COMMAND scene_render_test)
 set_tests_properties(scene_render PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "display" RUN_SERIAL TRUE)
 
 add_executable(event_dispatcher_test event_dispatcher_test.cpp)
-target_link_libraries(event_dispatcher_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(event_dispatcher_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME event_dispatcher COMMAND event_dispatcher_test)
 
 add_executable(input_state_test input_state_test.cpp)
-target_link_libraries(input_state_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(input_state_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME input_state COMMAND input_state_test)
 
 add_executable(platform_input_test platform_input_test.cpp)
-target_link_libraries(platform_input_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(platform_input_test PRIVATE neuexpengine neuexpengine_warnings)
 if(WIN32)
     target_compile_definitions(platform_input_test PRIVATE NOMINMAX)
 else()
@@ -90,21 +90,21 @@ if(UNIX AND NOT APPLE)
 endif()
 
 add_executable(stb_image_test stb_image_test.cpp)
-target_link_libraries(stb_image_test PRIVATE stb_image)
+target_link_libraries(stb_image_test PRIVATE neuexpengine_stb_image)
 target_include_directories(stb_image_test SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/stb")
 
 add_test(NAME stb_image_pixels COMMAND stb_image_test pixels
     "${TEST_ASSETS_DIR}/rgba_2x2.png")
 
 add_executable(miniaudio_test miniaudio_test.cpp)
-target_link_libraries(miniaudio_test PRIVATE miniaudio)
+target_link_libraries(miniaudio_test PRIVATE neuexpengine_miniaudio)
 target_include_directories(miniaudio_test SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/miniaudio")
 
 add_test(NAME miniaudio_samples COMMAND miniaudio_test samples
     "${TEST_ASSETS_DIR}/pcm_s16_stereo.wav")
 
 add_executable(audio_test audio_test.cpp)
-target_link_libraries(audio_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(audio_test PRIVATE neuexpengine neuexpengine_warnings)
 add_custom_command(TARGET audio_test POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${TEST_ASSETS_DIR}" "$<TARGET_FILE_DIR:audio_test>/assets")
 foreach(mode resources offline device playback instances)
@@ -116,7 +116,7 @@ set_tests_properties(audio_device audio_playback audio_instances PROPERTIES
 # Отказы miniaudio подменяются заглушками: звуковой модуль компилируется в тест
 # с принудительно включённым заголовком.
 add_executable(audio_errors_test audio_errors_test.cpp "${PROJECT_SOURCE_DIR}/engine/audio/audio.cpp")
-target_link_libraries(audio_errors_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(audio_errors_test PRIVATE neuexpengine neuexpengine_warnings)
 target_include_directories(audio_errors_test SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/miniaudio")
 add_custom_command(TARGET audio_errors_test POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${TEST_ASSETS_DIR}" "$<TARGET_FILE_DIR:audio_errors_test>/assets")
@@ -158,7 +158,7 @@ add_test(NAME platform_keyboard COMMAND platform_window_test keyboard)
 set_tests_properties(platform_window platform_window_minimize platform_keyboard PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS "display" RUN_SERIAL TRUE)
 
 add_executable(platform_rendering_test platform_rendering_test.cpp)
-target_link_libraries(platform_rendering_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(platform_rendering_test PRIVATE neuexpengine neuexpengine_warnings)
 if(WIN32)
     target_compile_definitions(platform_rendering_test PRIVATE NOMINMAX)
 endif()
@@ -176,15 +176,15 @@ set_tests_properties(platform_viewport PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30
 set(TEST_TARGETS stb_image_test miniaudio_test platform_cleanup_test platform_window_test platform_viewport_test)
 
 foreach(testTarget IN LISTS TEST_TARGETS)
-    target_link_libraries(${testTarget} PRIVATE project_warnings)
+    target_link_libraries(${testTarget} PRIVATE neuexpengine_warnings)
 endforeach()
 
 add_executable(frame_clock_test frame_clock_test.cpp)
-target_link_libraries(frame_clock_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(frame_clock_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME frame_clock COMMAND frame_clock_test)
 
 add_executable(fixed_step_clock_test fixed_step_clock_test.cpp)
-target_link_libraries(fixed_step_clock_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(fixed_step_clock_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME fixed_step_clock COMMAND fixed_step_clock_test)
 
 # Тестовая копия исходника заменяет только часы и ожидание, без привязки к ABI стандартной библиотеки.
@@ -210,7 +210,7 @@ add_executable(application_test application_test.cpp application_runtime.cpp
 # ищутся через дополнительный каталог включений.
 target_include_directories(application_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
     "${PROJECT_SOURCE_DIR}/engine/app")
-target_link_libraries(application_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(application_test PRIVATE neuexpengine neuexpengine_warnings)
 
 foreach(group lifecycle pause failures frame_rate_mode limiter statistics fixed_step fixed_step_change variable_step frame_rate)
     add_test(NAME application_${group} COMMAND application_test ${group})
@@ -218,13 +218,13 @@ foreach(group lifecycle pause failures frame_rate_mode limiter statistics fixed_
 endforeach()
 
 add_executable(resources_test resources_test.cpp)
-target_link_libraries(resources_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(resources_test PRIVATE neuexpengine neuexpengine_warnings)
 add_custom_command(TARGET resources_test POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${TEST_ASSETS_DIR}" "$<TARGET_FILE_DIR:resources_test>/assets")
 add_test(NAME resources COMMAND resources_test)
 
 add_executable(storage_test storage_test.cpp)
-target_link_libraries(storage_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(storage_test PRIVATE neuexpengine neuexpengine_warnings)
 if(WIN32)
     target_compile_definitions(storage_test PRIVATE NOMINMAX)
 endif()
@@ -234,7 +234,7 @@ endif()
 add_test(NAME storage COMMAND storage_test)
 
 add_executable(data_file_test data_file_test.cpp)
-target_link_libraries(data_file_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(data_file_test PRIVATE neuexpengine neuexpengine_warnings)
 if(MSVC)
     target_compile_options(data_file_test PRIVATE /utf-8)
 endif()
@@ -242,7 +242,7 @@ add_test(NAME data_file COMMAND data_file_test)
 set_tests_properties(data_file PROPERTIES RUN_SERIAL TRUE)
 
 add_executable(localization_test localization_test.cpp)
-target_link_libraries(localization_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(localization_test PRIVATE neuexpengine neuexpengine_warnings)
 if(MSVC)
     target_compile_options(localization_test PRIVATE /utf-8)
 endif()
@@ -250,7 +250,7 @@ add_test(NAME localization COMMAND localization_test)
 set_tests_properties(localization PROPERTIES RUN_SERIAL TRUE)
 
 add_executable(texture_test texture_test.cpp)
-target_link_libraries(texture_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(texture_test PRIVATE neuexpengine neuexpengine_warnings)
 if(WIN32)
     target_compile_definitions(texture_test PRIVATE NOMINMAX)
 endif()
@@ -263,7 +263,7 @@ foreach(mode pixels sampling integration resources sprites sprite_errors atlas a
 endforeach()
 
 add_executable(platform_validation_test platform_validation_test.cpp)
-target_link_libraries(platform_validation_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(platform_validation_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME platform_validation COMMAND platform_validation_test)
 
 if(MSVC)
@@ -271,14 +271,14 @@ if(MSVC)
 endif()
 
 add_executable(gui_test gui_test.cpp)
-target_link_libraries(gui_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(gui_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME gui_behavior COMMAND gui_test)
 if(MSVC)
     target_compile_options(gui_test PRIVATE /utf-8)
 endif()
 
 add_executable(gui_render_test gui_render_test.cpp)
-target_link_libraries(gui_render_test PRIVATE neuexpengine project_warnings)
+target_link_libraries(gui_render_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME gui_render COMMAND gui_render_test)
 set_tests_properties(gui_render PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "display" RUN_SERIAL TRUE)
 if(WIN32)
