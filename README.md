@@ -96,8 +96,7 @@ sudo apt install build-essential cmake libx11-dev libgl1-mesa-dev
 `.\scripts\build_and_run_tests.bat`: команда собирает движок с тестами и сразу
 прогоняет их.
 
-Для очистки результатов сборки используйте `./scripts/clean.sh` или
-`.\scripts\clean.bat`: скрипты можно запускать из любой папки.
+Для очистки результатов сборки удалите каталог `build`.
 
 ## Использование в другом проекте
 
