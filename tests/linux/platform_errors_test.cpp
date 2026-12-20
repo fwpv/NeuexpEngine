@@ -143,6 +143,7 @@ int main()
 {
     const char* display = std::getenv("DISPLAY");
     if (!display || !*display) {
+        std::cout << "Platform error tests require an X11 display.\n";
         return 77;
     }
     Platform::Error error;

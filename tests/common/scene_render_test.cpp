@@ -76,10 +76,13 @@ const Rect Red{0, 0, 1, 1};
 const Rect Green{1, 0, 1, 1};
 const Size2 Block{32, 32};
 
-void run()
+int run()
 {
     RenderTest::FramebufferApi api;
-    require(api.load(), "Pixel tests require FBO support");
+    if (!api.load()) {
+        std::cout << "Pixel tests require FBO support from the graphics driver.\n";
+        return 77;
+    }
     RenderTest::RenderTarget target(api, Size);
     target.initialize();
     Renderer2D renderer;
@@ -149,6 +152,7 @@ void run()
     require(pixel(20, 20) == std::array<unsigned char, 3>{0, 0, 0}, "Clear must stop drawing objects");
     require(texture.isValid(), "Texture must stay valid after clearing the scene");
     renderer.shutdown();
+    return 0;
 }
 }
 
@@ -157,6 +161,7 @@ int main()
 #ifndef _WIN32
     const auto display = std::getenv("DISPLAY");
     if (!display || !*display) {
+        std::cout << "Pixel tests require an X11 display.\n";
         return 77;
     }
 #endif
@@ -171,8 +176,7 @@ int main()
         return 1;
     }
     try {
-        run();
-        result = 0;
+        result = run();
     } catch (const std::exception& exception) {
         std::cerr << exception.what() << '\n';
     }

@@ -7,4 +7,4 @@ cmake -S . -B build/tests-only -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -D
 cmake --build build/tests-only -j 4
 
 cd -- build/tests-only
-ctest --output-on-failure
+ctest --verbose

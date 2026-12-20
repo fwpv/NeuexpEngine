@@ -86,10 +86,13 @@ void borders(Renderer2D& renderer)
         }
     }
 }
-void run()
+int run()
 {
     RenderTest::FramebufferApi api;
-    require(api.load(), "Pixel tests require FBO support");
+    if (!api.load()) {
+        std::cout << "Pixel tests require FBO support from the graphics driver.\n";
+        return 77;
+    }
     RenderTest::RenderTarget target(api, Size);
     target.initialize();
     Renderer2D renderer;
@@ -242,13 +245,17 @@ void run()
         && pixel(11, 6)[0] > 80 && pixel(11, 6)[0] < 150, "Linear text filter ignored");
     borders(renderer);
     renderer.shutdown();
+    return 0;
 }
 }
 int main()
 {
 #ifndef _WIN32
     const auto display = std::getenv("DISPLAY");
-    if (!display || !*display) { return 77; }
+    if (!display || !*display) {
+        std::cout << "Pixel tests require an X11 display.\n";
+        return 77;
+    }
 #endif
     int result = 1;
     Platform::Error failure;
@@ -261,8 +268,7 @@ int main()
         return 1;
     }
     try {
-        run();
-        result = 0;
+        result = run();
     } catch (const std::exception& exception) {
         std::cerr << exception.what() << '\n';
     }
