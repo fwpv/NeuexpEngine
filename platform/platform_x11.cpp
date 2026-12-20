@@ -292,7 +292,7 @@ int connectionLost(Display*)
     // После ошибки ввода-вывода Xlib запрещает продолжать работу с соединением.
     // _Exit не запускает очистку или деструкторы, которые могли бы снова вызвать Xlib.
     const int systemError = errno;
-    std::cerr << "OpenGLDemo: X11 connection lost (system error " << systemError << "). Cannot continue.\n";
+    std::cerr << "NeuexpEngine: X11 connection lost (system error " << systemError << "). Cannot continue.\n";
     std::cerr.flush();
     std::_Exit(EXIT_FAILURE);
 }
@@ -659,7 +659,7 @@ bool initializeX11(const WindowOptions& options, Error& error)
 
 void reportError(const Error& error, bool)
 {
-    std::cerr << "OpenGLDemo: " << error.operation << ": " << error.message;
+    std::cerr << "NeuexpEngine: " << error.operation << ": " << error.message;
     if (error.nativeCode) {
         std::cerr << " (code " << *error.nativeCode << ')';
     }
