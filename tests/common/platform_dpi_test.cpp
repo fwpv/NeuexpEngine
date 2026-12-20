@@ -350,6 +350,7 @@ int main()
 {
 #ifndef _WIN32
     if (!std::getenv("DISPLAY") || !*std::getenv("DISPLAY")) {
+        std::cout << "DPI tests require an X11 display.\n";
         return 77;
     }
 #endif

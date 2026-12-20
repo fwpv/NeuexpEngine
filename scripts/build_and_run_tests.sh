@@ -8,3 +8,5 @@ cmake --build build/tests-only -j 4
 
 cd -- build/tests-only
 ctest --output-on-failure
+# Если нужно вывести дополнительную информацию о выполнении тестов
+# ctest --verbose

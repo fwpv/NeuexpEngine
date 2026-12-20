@@ -12,4 +12,6 @@ if errorlevel 1 exit /b %errorlevel%
 cd /d "build\tests-only"
 if errorlevel 1 exit /b %errorlevel%
 ctest --output-on-failure
+REM Если нужно вывести дополнительную информацию о выполнении тестов
+REM ctest --verbose
 exit /b %errorlevel%

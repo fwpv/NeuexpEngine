@@ -1169,7 +1169,10 @@ void textRendering(Renderer2D& renderer, const ResourceFiles& files)
 int main(int argc, char** argv)
 {
 #ifndef _WIN32
-    if (!std::getenv("DISPLAY") || !*std::getenv("DISPLAY")) { return 77; }
+    if (!std::getenv("DISPLAY") || !*std::getenv("DISPLAY")) {
+        std::cout << "Texture tests require an X11 display.\n";
+        return 77;
+    }
 #endif
     int result = 1;
     Renderer2D renderer;

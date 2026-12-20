@@ -133,6 +133,7 @@ int main()
 {
     const char* displayName = std::getenv("DISPLAY");
     if (!displayName || *displayName == '\0') {
+        std::cout << "Locale tests require an X11 display.\n";
         return 77;
     }
     Platform::Error error;

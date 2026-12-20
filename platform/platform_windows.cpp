@@ -526,7 +526,8 @@ LRESULT CALLBACK windowProcedure(HWND handle, UINT message, WPARAM wParam, LPARA
             closeRequested = true;
             currentWindowState = {};
         }
-        PostQuitMessage(0);
+        // Цикл платформы завершается по closeRequested. PostQuitMessage оставил бы
+        // WM_QUIT, который модальные диалоги после shutdown принимают за завершение.
         return 0;
     }
 
@@ -563,7 +564,7 @@ bool initializeWindows(const WindowOptions& options, Error& error)
     if (!updateMinimumTrackSize(96, error)) {
         return false;
     }
-    // shutdown может оставить WM_QUIT от уничтоженного окна в очереди текущего потока.
+    // В очереди может остаться WM_QUIT от внешнего кода; он не должен завершить новое окно.
     MSG oldQuit;
     while (PeekMessageW(&oldQuit, nullptr, WM_QUIT, WM_QUIT, PM_REMOVE)) {
     }
@@ -810,7 +811,7 @@ bool processEvents(Error& error)
     MSG message;
     while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
         if (message.message == WM_QUIT) {
-            // WM_QUIT от уничтоженного предыдущего окна не должен завершать новое.
+            // Внешний WM_QUIT при существующем окне не должен завершать игровой цикл.
             if (window != nullptr) {
                 continue;
             }
