@@ -9,6 +9,7 @@ add_library(neuexpengine STATIC
     core/resources.cpp
     core/image.cpp
     core/texture.cpp
+    core/version.cpp
     app/events.cpp
     app/frame_clock.cpp
     app/fixed_step_clock.cpp

@@ -21,6 +21,10 @@ add_executable(camera_test camera_test.cpp)
 target_link_libraries(camera_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME camera COMMAND camera_test)
 
+add_executable(version_test version_test.cpp)
+target_link_libraries(version_test PRIVATE neuexpengine neuexpengine_warnings)
+add_test(NAME version COMMAND version_test)
+
 add_executable(ui_test ui_test.cpp)
 target_link_libraries(ui_test PRIVATE neuexpengine neuexpengine_warnings)
 add_test(NAME ui COMMAND ui_test)
