@@ -2,7 +2,6 @@
 
 #include "level.h"
 
-
 #include <array>
 #include <filesystem>
 #include <string>

@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iterator>
 #include <memory>
 #include <string>
 #include <utility>
@@ -15,7 +14,6 @@ namespace NeuexpEngine
 {
 namespace
 {
-// Декодер освобождается на всех путях выхода, включая исключения выделения памяти.
 struct DecoderGuard
 {
     ma_decoder& decoder;
@@ -72,83 +70,6 @@ bool decodeWav(const std::vector<std::uint8_t>& bytes, const std::string& name,
 }
 }
 
-struct AudioEngine
-{
-    ma_engine engine{};
-    // Номер запуска: экземпляры прошлых запусков не обращаются к устройству.
-    std::uint64_t generation = 0;
-    bool started = false;
-};
-
-struct SoundInstance::Impl
-{
-    explicit Impl(std::shared_ptr<AudioEngine> engine)
-        : engine(std::move(engine))
-    {
-    }
-
-    std::shared_ptr<AudioEngine> engine;
-    std::shared_ptr<const SoundData> data;
-    ma_audio_buffer_ref buffer{};
-    ma_sound sound{};
-    std::uint64_t generation = 0;
-    bool created = false;
-    bool paused = false;
-
-    bool open(const SoundResource& resource, ResourceError& error);
-    // Экземпляр действует, только если создан и относится к текущему запуску системы.
-    bool active() const;
-    void close();
-
-    ~Impl()
-    {
-        close();
-    }
-};
-
-bool SoundInstance::Impl::open(const SoundResource& resource, ResourceError& error)
-{
-    if (!engine->started) {
-        error = {ResourceErrorCode::InvalidState, "The audio system is not started."};
-        return false;
-    }
-    data = resource.data();
-    if (!data) {
-        error = {ResourceErrorCode::InvalidState, "The sound resource is not loaded."};
-        return false;
-    }
-    if (ma_audio_buffer_ref_init(ma_format_f32, data->channelCount, data->samples.data(),
-            data->samples.size() / data->channelCount, &buffer) != MA_SUCCESS) {
-        error = {ResourceErrorCode::Io, "Cannot create the sound data source."};
-        return false;
-    }
-    // В этой версии miniaudio частота дискретизации задаётся только полем структуры.
-    buffer.sampleRate = data->sampleRate;
-    if (ma_sound_init_from_data_source(&engine->engine, &buffer,
-            MA_SOUND_FLAG_NO_PITCH | MA_SOUND_FLAG_NO_SPATIALIZATION, nullptr, &sound) != MA_SUCCESS) {
-        error = {ResourceErrorCode::Io, "Cannot create the sound instance."};
-        return false;
-    }
-    generation = engine->generation;
-    created = true;
-    error = {};
-    return true;
-}
-
-bool SoundInstance::Impl::active() const
-{
-    return created && engine->started && engine->generation == generation;
-}
-
-void SoundInstance::Impl::close()
-{
-    // После остановки системы звук уже отключён от графа и не освобождается.
-    if (active()) {
-        ma_sound_uninit(&sound);
-    }
-    ma_audio_buffer_ref_uninit(&buffer);
-}
-
 bool SoundResource::load(const ResourceFiles& files, const std::string& name, ResourceError& error,
     const ResourceLimits& limits)
 {
@@ -190,78 +111,102 @@ const std::shared_ptr<const SoundData>& SoundResource::data() const
     return soundData;
 }
 
-SoundInstance::SoundInstance() = default;
-
-SoundInstance::SoundInstance(std::shared_ptr<AudioEngine> engine, const SoundResource& resource, ResourceError& error)
-    : impl(std::make_unique<Impl>(std::move(engine)))
+struct AudioEngine
 {
-    impl->open(resource, error);
-}
+    AudioEngine() = default;
+    AudioEngine(const AudioEngine&) = delete;
+    AudioEngine& operator=(const AudioEngine&) = delete;
 
+    ~AudioEngine()
+    {
+        if (initialized) {
+            ma_engine_uninit(&handle);
+        }
+    }
+
+    ma_engine handle{};
+    bool initialized = false;
+    bool running = false;
+};
+
+struct SoundInstance::Impl
+{
+    Impl() = default;
+    Impl(const Impl&) = delete;
+    Impl& operator=(const Impl&) = delete;
+
+    ~Impl()
+    {
+        if (initialized) {
+            ma_sound_uninit(&sound);
+            ma_audio_buffer_ref_uninit(&buffer);
+        }
+    }
+
+    // miniaudio требует, чтобы движок и отсчёты жили дольше звука.
+    std::shared_ptr<AudioEngine> engine;
+    std::shared_ptr<const SoundData> data;
+    ma_audio_buffer_ref buffer{};
+    ma_sound sound{};
+    bool initialized = false;
+    bool paused = false;
+};
+
+SoundInstance::SoundInstance() = default;
 SoundInstance::~SoundInstance() = default;
-
 SoundInstance::SoundInstance(SoundInstance&& other) noexcept = default;
-
 SoundInstance& SoundInstance::operator=(SoundInstance&& other) noexcept = default;
 
 bool SoundInstance::active() const
 {
-    return impl && impl->active();
+    return impl && impl->engine->running;
 }
 
 void SoundInstance::play()
 {
-    if (!active()) {
-        return;
+    if (active()) {
+        impl->paused = false;
+        ma_sound_start(&impl->sound);
     }
-    impl->paused = false;
-    ma_sound_start(&impl->sound);
 }
 
 void SoundInstance::restart()
 {
-    if (!active()) {
-        return;
+    if (active()) {
+        ma_sound_seek_to_pcm_frame(&impl->sound, 0);
+        play();
     }
-    impl->paused = false;
-    ma_sound_seek_to_pcm_frame(&impl->sound, 0);
-    ma_sound_start(&impl->sound);
 }
 
 void SoundInstance::pause()
 {
-    if (!active() || impl->paused || !ma_sound_is_playing(&impl->sound)) {
-        return;
+    if (isPlaying()) {
+        ma_sound_stop(&impl->sound);
+        impl->paused = true;
     }
-    ma_sound_stop(&impl->sound);
-    impl->paused = true;
 }
 
 void SoundInstance::resume()
 {
-    if (!active() || !impl->paused) {
-        return;
+    if (isPaused()) {
+        play();
     }
-    impl->paused = false;
-    ma_sound_start(&impl->sound);
 }
 
 void SoundInstance::stop()
 {
-    if (!active()) {
-        return;
+    if (active()) {
+        impl->paused = false;
+        ma_sound_stop(&impl->sound);
+        ma_sound_seek_to_pcm_frame(&impl->sound, 0);
     }
-    impl->paused = false;
-    ma_sound_stop(&impl->sound);
-    ma_sound_seek_to_pcm_frame(&impl->sound, 0);
 }
 
 void SoundInstance::setLooping(bool looping)
 {
-    if (!active()) {
-        return;
+    if (active()) {
+        ma_sound_set_looping(&impl->sound, looping ? MA_TRUE : MA_FALSE);
     }
-    ma_sound_set_looping(&impl->sound, looping ? MA_TRUE : MA_FALSE);
 }
 
 bool SoundInstance::isLooping() const
@@ -271,10 +216,9 @@ bool SoundInstance::isLooping() const
 
 void SoundInstance::setVolume(float volume)
 {
-    if (!active()) {
-        return;
+    if (active()) {
+        ma_sound_set_volume(&impl->sound, volume);
     }
-    ma_sound_set_volume(&impl->sound, volume);
 }
 
 float SoundInstance::volume() const
@@ -301,10 +245,7 @@ std::uint64_t SoundInstance::positionInFrames() const
     return position;
 }
 
-AudioSystem::AudioSystem()
-    : engine(std::make_shared<AudioEngine>())
-{
-}
+AudioSystem::AudioSystem() = default;
 
 AudioSystem::~AudioSystem()
 {
@@ -313,69 +254,93 @@ AudioSystem::~AudioSystem()
 
 bool AudioSystem::start(ResourceError& error)
 {
-    if (engine->started) {
-        error = {};
+    error = {};
+    if (engine) {
         return true;
     }
-    engine->generation += 1;
-    if (ma_engine_init(nullptr, &engine->engine) != MA_SUCCESS) {
+    auto created = std::make_shared<AudioEngine>();
+    if (ma_engine_init(nullptr, &created->handle) != MA_SUCCESS) {
         error = {ResourceErrorCode::Io, "The audio playback device is unavailable."};
         return false;
     }
-    engine->started = true;
-    ma_engine_set_volume(&engine->engine, master);
-    error = {};
+    created->initialized = true;
+    created->running = true;
+    engine = std::move(created);
+    ma_engine_set_volume(&engine->handle, master);
     return true;
 }
 
 bool AudioSystem::available() const
 {
-    return engine->started;
+    return engine != nullptr;
 }
 
 bool AudioSystem::deviceInfo(AudioDeviceInfo& result) const
 {
-    if (!engine->started) {
+    if (!engine) {
         return false;
     }
-    ma_device* device = ma_engine_get_device(&engine->engine);
+    ma_device* device = ma_engine_get_device(&engine->handle);
     result.backend = ma_get_backend_name(ma_device_get_context(device)->backend);
-    result.sampleRate = ma_engine_get_sample_rate(&engine->engine);
-    result.channelCount = ma_engine_get_channels(&engine->engine);
+    result.sampleRate = ma_engine_get_sample_rate(&engine->handle);
+    result.channelCount = ma_engine_get_channels(&engine->handle);
     return true;
 }
 
 void AudioSystem::setMasterVolume(float volume)
 {
     master = volume;
-    if (engine->started) {
-        ma_engine_set_volume(&engine->engine, volume);
+    if (engine) {
+        ma_engine_set_volume(&engine->handle, volume);
     }
 }
 
 float AudioSystem::masterVolume() const
 {
-    return engine->started ? ma_engine_get_volume(&engine->engine) : master;
+    return master;
 }
 
 void AudioSystem::shutdown()
 {
-    if (!engine->started) {
+    if (!engine) {
         return;
     }
-    engine->started = false;
-    engine->generation += 1;
-    ma_engine_uninit(&engine->engine);
     oneShots.clear();
+    engine->running = false;
+    // Устройство замолкает сразу, даже если движок ещё удерживают экземпляры.
+    ma_engine_stop(&engine->handle);
+    engine.reset();
 }
 
 bool AudioSystem::createInstance(const SoundResource& resource, SoundInstance& result, ResourceError& error)
 {
-    SoundInstance created(engine, resource, error);
-    if (error.code != ResourceErrorCode::None) {
+    if (!engine) {
+        error = {ResourceErrorCode::InvalidState, "The audio system is not started."};
         return false;
     }
-    result = std::move(created);
+    if (!resource.loaded()) {
+        error = {ResourceErrorCode::InvalidState, "The sound resource is not loaded."};
+        return false;
+    }
+    auto created = std::make_unique<SoundInstance::Impl>();
+    created->engine = engine;
+    created->data = resource.data();
+    if (ma_audio_buffer_ref_init(ma_format_f32, resource.channelCount(), created->data->samples.data(),
+            resource.frameCount(), &created->buffer) != MA_SUCCESS) {
+        error = {ResourceErrorCode::Io, "Cannot create the sound data source."};
+        return false;
+    }
+    // В этой версии miniaudio частота дискретизации задаётся только полем структуры.
+    created->buffer.sampleRate = resource.sampleRate();
+    if (ma_sound_init_from_data_source(&engine->handle, &created->buffer,
+            MA_SOUND_FLAG_NO_PITCH | MA_SOUND_FLAG_NO_SPATIALIZATION, nullptr, &created->sound) != MA_SUCCESS) {
+        ma_audio_buffer_ref_uninit(&created->buffer);
+        error = {ResourceErrorCode::Io, "Cannot create the sound instance."};
+        return false;
+    }
+    created->initialized = true;
+    result.impl = std::move(created);
+    error = {};
     return true;
 }
 
@@ -394,11 +359,9 @@ bool AudioSystem::play(const SoundResource& resource, ResourceError& error, floa
 
 std::size_t AudioSystem::update()
 {
-    const auto finished = [](const SoundInstance& instance) { return !instance.isPlaying(); };
-    const auto first = std::remove_if(oneShots.begin(), oneShots.end(), finished);
-    const auto kept = static_cast<std::size_t>(std::distance(oneShots.begin(), first));
-    const std::size_t released = oneShots.size() - kept;
-    oneShots.erase(first, oneShots.end());
-    return released;
+    const std::size_t before = oneShots.size();
+    oneShots.erase(std::remove_if(oneShots.begin(), oneShots.end(),
+        [](const SoundInstance& instance) { return !instance.isPlaying(); }), oneShots.end());
+    return before - oneShots.size();
 }
 }

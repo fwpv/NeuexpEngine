@@ -15,6 +15,8 @@ enum class ResourceErrorCode
     Io,
     InvalidImage,
     InvalidSound,
+    // Содержимое файла данных, например уровня игры, не соответствует формату.
+    InvalidData,
     LimitExceeded,
     InvalidState,
     Graphics

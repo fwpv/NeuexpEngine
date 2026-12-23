@@ -174,9 +174,6 @@ void Menu::styleAll()
     UI::Style softLabelStyle = labelStyle;
     softLabelStyle.foreground = TextSoft;
 
-    UI::Style softSmallLabelStyle = softLabelStyle;
-    softSmallLabelStyle.font = assetStore.bodyFont;
-
     UI::Style accentLabelStyle = labelStyle;
     accentLabelStyle.foreground = Accent;
 
@@ -191,7 +188,6 @@ void Menu::styleAll()
     smallButtonStyle.images = assetStore.skin.smallButton;
 
     UI::Style levelButtonStyle = buttonStyle;
-    levelButtonStyle.font = assetStore.bodyFont;
     levelButtonStyle.padding = 4;
 
     UI::Style checkboxStyle = labelStyle;
@@ -210,7 +206,7 @@ void Menu::styleAll()
     resultPanel->style() = panelStyle;
 
     mainHeading->style() = accentLabelStyle;
-    progressLabel->style() = softSmallLabelStyle;
+    progressLabel->style() = softLabelStyle;
     playButton->style() = buttonStyle;
     levelsButton->style() = buttonStyle;
     mainSettingsButton->style() = buttonStyle;
@@ -235,7 +231,7 @@ void Menu::styleAll()
     vsyncCheck->style() = checkboxStyle;
     shakeCheck->style() = checkboxStyle;
     textureCheck->style() = checkboxStyle;
-    settingsInfo->style() = softSmallLabelStyle;
+    settingsInfo->style() = softLabelStyle;
 
     pauseTitle->style() = titleStyle;
     pauseSubtitle->style() = softLabelStyle;
@@ -246,7 +242,7 @@ void Menu::styleAll()
 
     resultTitle->style() = titleStyle;
     resultSubtitle->style() = accentLabelStyle;
-    resultStats->style() = softSmallLabelStyle;
+    resultStats->style() = softLabelStyle;
     resultPrimary->style() = buttonStyle;
     resultSecondary->style() = buttonStyle;
     applyTextFilter(profile.settings.textureFiltering);
