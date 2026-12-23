@@ -14,7 +14,6 @@ namespace NeuexpEngine
 {
 namespace
 {
-// Декодер освобождается на всех путях выхода, включая исключения выделения памяти.
 struct DecoderGuard
 {
     ma_decoder& decoder;
@@ -112,7 +111,6 @@ const std::shared_ptr<const SoundData>& SoundResource::data() const
     return soundData;
 }
 
-// Движок освобождается вместе с последним владельцем: системой или экземпляром звука.
 struct AudioEngine
 {
     AudioEngine() = default;
@@ -128,7 +126,6 @@ struct AudioEngine
 
     ma_engine handle{};
     bool initialized = false;
-    // Сбрасывается в shutdown: оставшиеся экземпляры больше ничего не делают.
     bool running = false;
 };
 

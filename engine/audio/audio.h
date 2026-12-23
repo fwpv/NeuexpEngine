@@ -11,8 +11,6 @@
 namespace NeuexpEngine
 {
 class SoundInstance;
-
-// Тип определён в audio.cpp: вне звукового модуля его нельзя создать или использовать.
 struct AudioEngine;
 
 // Чередующиеся 32-битные отсчёты в диапазоне [-1, 1]: channelCount отсчётов на кадр.
@@ -23,23 +21,19 @@ struct SoundData
     std::uint32_t channelCount = 0;
 };
 
-// Копии ресурса разделяют одни и те же данные, поэтому экземпляры воспроизведения
-// не зависят от времени жизни ресурса.
+// Копии ресурса разделяют одни и те же данные.
 class SoundResource
 {
 public:
-    // Декодирует WAV в 32-битные отсчёты с частотой и числом каналов файла.
-    // При отказе ресурс не меняется, error заменяется.
+    // Поддерживается только WAV. При отказе ресурс не меняется.
     bool load(const ResourceFiles& files, const std::string& name, ResourceError& error,
         const ResourceLimits& limits = {});
 
     bool loaded() const;
-    // Частота дискретизации, число каналов и число кадров (отсчётов одного канала);
-    // ноль у незагруженного ресурса.
+    // У незагруженного ресурса — нули и nullptr.
     std::uint32_t sampleRate() const;
     std::uint32_t channelCount() const;
     std::uint64_t frameCount() const;
-    // Данные ресурса; nullptr у незагруженного ресурса.
     const std::shared_ptr<const SoundData>& data() const;
 
 private:
@@ -53,8 +47,7 @@ struct AudioDeviceInfo
     std::uint32_t channelCount = 0;
 };
 
-// Независимый экземпляр воспроизведения одного ресурса. Владеет своим звуком и
-// удерживает данные ресурса и движок, поэтому его можно уничтожать в любом порядке.
+// Удерживает данные ресурса и движок, поэтому может пережить и ресурс, и систему.
 // Пустой экземпляр и экземпляр остановленной системы ничего не делают.
 class SoundInstance
 {
@@ -69,8 +62,7 @@ public:
     // play запускает с текущей позиции (доигранный звук — сначала), restart — с начала.
     void play();
     void restart();
-    // Пауза сохраняет позицию, resume продолжает с неё. Пауза неиграющего звука
-    // ничего не меняет.
+    // pause действует только на играющий звук, resume — только на приостановленный.
     void pause();
     void resume();
     // Остановка с возвратом в начало.
@@ -95,7 +87,6 @@ private:
     std::unique_ptr<Impl> impl;
 };
 
-// Микширование, согласование частоты и числа каналов выполняет miniaudio.
 class AudioSystem
 {
 public:
@@ -104,24 +95,23 @@ public:
     AudioSystem(const AudioSystem&) = delete;
     AudioSystem& operator=(const AudioSystem&) = delete;
 
-    // Устройство по умолчанию. Повторный запуск без остановки ничего не меняет.
-    // Недоступное устройство — ошибка Io; вызовы остаются безопасными, но звука не будет.
+    // Повторный запуск без остановки ничего не меняет. Если устройство недоступно,
+    // возвращает ошибку Io; остальные вызовы остаются безопасными.
     bool start(ResourceError& error);
     bool available() const;
-    // false, если устройство не открыто.
     bool deviceInfo(AudioDeviceInfo& result) const;
     // 0 — тишина, 1 — номинальная громкость, больше 1 — усиление.
     void setMasterVolume(float volume);
     float masterVolume() const;
-    // Экземпляры, созданные до остановки, перестают звучать и больше ничего не делают.
-    // Память и устройство освобождаются, когда уничтожен последний из них.
+    // Звук прекращается сразу, а память и устройство освобождаются вместе
+    // с последним экземпляром.
     void shutdown();
 
     // При отказе result не меняется.
     bool createInstance(const SoundResource& resource, SoundInstance& result, ResourceError& error);
-    // Одноразовое воспроизведение: система создаёт экземпляр и освобождает по окончании.
+    // Одноразовый звук: после окончания его освобождает update().
     bool play(const SoundResource& resource, ResourceError& error, float volume = 1.0F);
-    // Освобождает доигравшие одноразовые звуки и возвращает их число; вызывается раз в кадр.
+    // Вызывается раз в кадр; возвращает число освобождённых звуков.
     std::size_t update();
 
 private:
