@@ -133,6 +133,17 @@ int main()
         AudioSystem system;
         check(system.start(error), error);
         system.setMasterVolume(0.0F);
+        const std::size_t engineAllocations = AudioLifetimeTest::allocationCount();
+        {
+            SoundInstance temporary;
+            check(system.createInstance(sound, temporary, error), error);
+            require(AudioLifetimeTest::allocationCount() > engineAllocations,
+                "The system created an instance without allocating a sound node.");
+            temporary.play();
+        }
+        require(AudioLifetimeTest::allocationCount() == engineAllocations,
+            "Destroying an instance did not release its sound node.");
+
         SoundInstance survivor;
         SoundInstance second;
         check(system.createInstance(sound, survivor, error), error);
