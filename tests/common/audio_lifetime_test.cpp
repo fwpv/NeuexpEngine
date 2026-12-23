@@ -144,6 +144,13 @@ int main()
         require(AudioLifetimeTest::allocationCount() == engineAllocations,
             "Destroying an instance did not release its sound node.");
 
+        // Без внешних экземпляров остановка сразу освобождает всё.
+        check(system.play(sound, error), error);
+        system.shutdown();
+        checkNoLeaks("After stopping the system without instances");
+
+        check(system.start(error), error);
+        system.setMasterVolume(0.0F);
         SoundInstance survivor;
         SoundInstance second;
         check(system.createInstance(sound, survivor, error), error);
@@ -156,10 +163,9 @@ int main()
         system.shutdown();
         require(!system.available() && !survivor.isPlaying() && !second.isPlaying(),
             "Stopping the system did not deactivate its instances.");
-        checkNoLeaks("After stopping the system");
 
-        survivor = SoundInstance{};
         second = SoundInstance{};
+        survivor = SoundInstance{};
         checkNoLeaks("After destroying the stopped instances");
 
         check(system.start(error), error);
@@ -167,10 +173,15 @@ int main()
         SoundInstance restarted;
         check(system.createInstance(sound, restarted, error), error);
         restarted.play();
+        system.shutdown();
+
+        // Экземпляр прошлого запуска переживает новый запуск и остаётся неактивным.
+        check(system.start(error), error);
+        system.setMasterVolume(0.0F);
+        restarted.play();
+        require(!restarted.isPlaying(), "An instance of the previous run started playing.");
         check(system.play(sound, error), error);
         system.shutdown();
-        checkNoLeaks("After stopping the restarted system");
-
         restarted = SoundInstance{};
         checkNoLeaks("After destroying the last instance");
         return 0;

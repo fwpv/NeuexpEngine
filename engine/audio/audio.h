@@ -14,7 +14,6 @@ class SoundInstance;
 
 // Тип определён в audio.cpp: вне звукового модуля его нельзя создать или использовать.
 struct AudioEngine;
-struct SoundVoice;
 
 // Чередующиеся 32-битные отсчёты в диапазоне [-1, 1]: channelCount отсчётов на кадр.
 struct SoundData
@@ -54,9 +53,9 @@ struct AudioDeviceInfo
     std::uint32_t channelCount = 0;
 };
 
-// Перемещаемое представление звука, созданного AudioSystem. Сами звуковые узлы
-// принадлежат системе: экземпляр освобождает свой звук при уничтожении, а после
-// остановки системы или её уничтожения остаётся пустым и ничего не делает.
+// Независимый экземпляр воспроизведения одного ресурса. Владеет своим звуком и
+// удерживает данные ресурса и движок, поэтому его можно уничтожать в любом порядке.
+// Пустой экземпляр и экземпляр остановленной системы ничего не делают.
 class SoundInstance
 {
 public:
@@ -90,12 +89,10 @@ public:
 private:
     friend class AudioSystem;
 
-    SoundInstance(std::shared_ptr<AudioEngine> owner, std::uint64_t id);
-    void release();
-    SoundVoice* voice() const;
+    struct Impl;
+    bool active() const;
 
-    std::shared_ptr<AudioEngine> engine;
-    std::uint64_t voiceId = 0;
+    std::unique_ptr<Impl> impl;
 };
 
 // Микширование, согласование частоты и числа каналов выполняет miniaudio.
@@ -116,8 +113,8 @@ public:
     // 0 — тишина, 1 — номинальная громкость, больше 1 — усиление.
     void setMasterVolume(float volume);
     float masterVolume() const;
-    // Освобождает все звуки до остановки miniaudio. Экземпляры, созданные до
-    // остановки, перестают звучать и больше ничего не делают.
+    // Экземпляры, созданные до остановки, перестают звучать и больше ничего не делают.
+    // Память и устройство освобождаются, когда уничтожен последний из них.
     void shutdown();
 
     // При отказе result не меняется.
@@ -129,6 +126,7 @@ public:
 
 private:
     std::shared_ptr<AudioEngine> engine;
+    std::vector<SoundInstance> oneShots;
     float master = 1.0F;
 };
 }

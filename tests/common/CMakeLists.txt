@@ -134,7 +134,7 @@ add_test(NAME audio_errors COMMAND audio_errors_test)
 set_tests_properties(audio_errors PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
 
 # Отдельная реализация miniaudio направляет аллокации в счётчик теста:
-# audio_lifetime проверяет, что shutdown освобождает все звуковые узлы.
+# audio_lifetime проверяет, что звуки и движок освобождаются вместе с владельцами.
 add_library(audio_lifetime_miniaudio STATIC audio_leak_miniaudio.cpp)
 target_include_directories(audio_lifetime_miniaudio SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/miniaudio")
 if(UNIX AND NOT APPLE)
@@ -149,6 +149,8 @@ else()
     target_compile_options(audio_lifetime_test PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/audio_lifetime_override.h")
 endif()
 target_link_libraries(audio_lifetime_test PRIVATE audio_lifetime_miniaudio neuexpengine neuexpengine_warnings)
+add_custom_command(TARGET audio_lifetime_test POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${TEST_ASSETS_DIR}" "$<TARGET_FILE_DIR:audio_lifetime_test>/assets")
 add_test(NAME audio_lifetime COMMAND audio_lifetime_test)
 set_tests_properties(audio_lifetime PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
 
