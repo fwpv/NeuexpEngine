@@ -82,6 +82,11 @@ TextureAxis::TextureAxis(int imageSize, int storageSize, float start, float span
     if (nearestRegion || (wrap == TextureWrap::Repeat && imageSize == storageSize)) {
         segments[0] = {0, 1, start / storage, start / storage + (span / storage) * repeats};
     } else if (wrap == TextureWrap::Clamp) {
+        if (span <= 0) {
+            // Пустая область задаёт один крайний тексель: делить на нулевую ширину нельзя.
+            segments[0] = {0, 1, start / storage, start / storage};
+            return;
+        }
         // GL_CLAMP в 1.1 смешивает край с рамкой; ограничиваем UV центрами крайних текселей.
         const float halfPixel = std::min(0.5F, span / 2);
         const float minimum = start + halfPixel;

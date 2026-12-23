@@ -37,6 +37,9 @@ Context::~Context()
 bool Context::setViewport(const Viewport& area, float newScale)
 {
     UiError error;
+    // Курсор хранится в UI-координатах, поэтому при переносе viewport пересчитывается
+    // из экранной точки, в которой он был при старом viewport.
+    const Vector2 screen = view.uiToScreen(cursor);
     if (!std::isfinite(newScale) || newScale <= 0 || !UiCanvas{}.createView(area, view, error)) {
         viewportValid = false;
         cancel();
@@ -44,7 +47,11 @@ bool Context::setViewport(const Viewport& area, float newScale)
     }
     scale = newScale;
     viewportValid = true;
+    if (hasCursor) {
+        hasCursor = view.screenToUi(screen, cursor);
+    }
     rebuild();
+    updateHover();
     reconcile();
     return true;
 }
@@ -132,13 +139,14 @@ void Context::rebuild()
     entries.clear();
     if (!viewportValid) { return; }
     const Rect area{0, 0, view.size.width, view.size.height};
+    modalShown = overlay && overlay->visible();
     append(page, area, area, scale, true, false);
     append(overlay, area, area, scale, true, true);
 }
 bool Context::available(const std::shared_ptr<Element>& element) const
 {
     return element && std::any_of(entries.begin(), entries.end(), [&](const Entry& entry) {
-        return entry.element == element && entry.enabled && (!overlay || entry.modal)
+        return entry.element == element && entry.enabled && (!modalShown || entry.modal)
             && entry.clip.size.width > 0 && entry.clip.size.height > 0;
     });
 }
@@ -153,7 +161,7 @@ std::shared_ptr<Element> Context::hit() const
 {
     if (!hasCursor) { return {}; }
     for (auto entry = entries.rbegin(); entry != entries.rend(); ++entry) {
-        if ((!overlay || entry->modal) && containsPointer(entry->clip, cursor)
+        if ((!modalShown || entry->modal) && containsPointer(entry->clip, cursor)
             && entry->element->pointerPolicy() == PointerPolicy::Block) {
             return entry->element;
         }
@@ -194,21 +202,23 @@ bool Context::handle(const NeuexpEngine::Event& event)
     if (event.type == NeuexpEngine::EventType::MouseLeft) {
         hasCursor = false;
         updateHover();
-        return static_cast<bool>(capture) || static_cast<bool>(overlay);
+        return static_cast<bool>(capture) || modalShown;
     }
     const bool mouse = event.type == NeuexpEngine::EventType::MouseMoved || event.type == NeuexpEngine::EventType::MousePressed
         || event.type == NeuexpEngine::EventType::MouseReleased || event.type == NeuexpEngine::EventType::MouseWheel
         || event.type == NeuexpEngine::EventType::MouseEntered;
     if (!mouse) { return false; }
+    if (event.canceled) {
+        // Отмена при потере фокуса не двигает курсор и не возвращает наведение.
+        const bool consumed = static_cast<bool>(capture) || modalShown;
+        cancel();
+        return consumed;
+    }
     cursor = view.screenToUiTransform.transformPoint(Vector2{static_cast<float>(event.x), static_cast<float>(event.y)});
     hasCursor = viewportValid;
     updateHover();
     auto target = hit();
-    const bool consumed = static_cast<bool>(target) || static_cast<bool>(capture) || static_cast<bool>(overlay);
-    if (event.canceled) {
-        cancel();
-        return consumed;
-    }
+    const bool consumed = static_cast<bool>(target) || static_cast<bool>(capture) || modalShown;
     if (event.type == NeuexpEngine::EventType::MouseWheel) {
         for (Element* ancestor = target.get(); ancestor; ancestor = ancestor->parent) {
             const auto container = dynamic_cast<Container*>(ancestor);

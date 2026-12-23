@@ -225,6 +225,10 @@ bool TextLayout::build(const BitmapFont& font, std::string_view text, ResourceEr
             for (std::size_t space = spacesBegin; space < wordBegin; ++space) {
                 const float advance = glyphFor(32).advance * options.scale;
                 if (options.width > 0 && x > 0 && x + advance > options.width) {
+                    if (wordBegin == index) {
+                        // Пробелы в конце строки без следующего слова переносятся без них.
+                        break;
+                    }
                     finishLine();
                 }
                 x += advance;

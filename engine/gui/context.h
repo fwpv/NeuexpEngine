@@ -56,5 +56,7 @@ private:
     Vector2 cursor;
     bool hasCursor = false;
     bool viewportValid = false;
+    // Видимый модальный экран: только он блокирует страницу и поглощает ввод.
+    bool modalShown = false;
 };
 }
