@@ -3,6 +3,7 @@
 #include "core/resources.h"
 
 #undef ma_engine_init
+#undef ma_engine_uninit
 #include <miniaudio.h>
 
 #include <cstddef>
@@ -91,7 +92,32 @@ extern "C" ma_result neuexp_audio_lifetime_engine_init(const ma_engine_config* r
     if (config.sampleRate == 0) {
         config.sampleRate = 48000;
     }
-    return ma_engine_init(&config, engine);
+    ma_resource_manager_config resourceManagerConfig = ma_resource_manager_config_init();
+    resourceManagerConfig.decodedFormat = ma_format_f32;
+    resourceManagerConfig.decodedSampleRate = config.sampleRate;
+    resourceManagerConfig.jobThreadCount = 0;
+    resourceManagerConfig.flags |= MA_RESOURCE_MANAGER_FLAG_NO_THREADING;
+    auto* resourceManager = new ma_resource_manager;
+    ma_result result = ma_resource_manager_init(&resourceManagerConfig, resourceManager);
+    if (result != MA_SUCCESS) {
+        delete resourceManager;
+        return result;
+    }
+    config.pResourceManager = resourceManager;
+    result = ma_engine_init(&config, engine);
+    if (result != MA_SUCCESS) {
+        ma_resource_manager_uninit(resourceManager);
+        delete resourceManager;
+    }
+    return result;
+}
+
+extern "C" void neuexp_audio_lifetime_engine_uninit(ma_engine* engine)
+{
+    ma_resource_manager* resourceManager = ma_engine_get_resource_manager(engine);
+    ma_engine_uninit(engine);
+    ma_resource_manager_uninit(resourceManager);
+    delete resourceManager;
 }
 
 namespace
