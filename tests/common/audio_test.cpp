@@ -253,13 +253,16 @@ int checkPlayback()
     lowTone.restart();
     highTone.restart();
     require(waitFor([&lowTone] { return lowTone.positionInFrames() > 0; }), "A restarted sound does not advance.");
+    lowTone.setLooping(true);
+    highTone.setLooping(true);
     lowTone.pause();
     require(lowTone.isPaused() && !lowTone.isPlaying(), "Pause did not stop the sound.");
     const std::uint64_t pausedAt = lowTone.positionInFrames();
     const std::uint64_t highAt = highTone.positionInFrames();
-    std::this_thread::sleep_for(std::chrono::milliseconds(400));
+    require(waitFor([&highTone, highAt] { return highTone.positionInFrames() != highAt; }),
+        "Pausing one sound stopped another.");
     require(lowTone.positionInFrames() == pausedAt, "A paused sound kept playing.");
-    require(highTone.isPlaying() && highTone.positionInFrames() > highAt, "Pausing one sound stopped another.");
+    require(highTone.isPlaying(), "Pausing one sound stopped another.");
 
     lowTone.resume();
     require(!lowTone.isPaused() && lowTone.isPlaying() && lowTone.positionInFrames() >= pausedAt,
@@ -267,6 +270,8 @@ int checkPlayback()
     require(waitFor([&lowTone, pausedAt] { return lowTone.positionInFrames() > pausedAt; }),
         "A resumed sound does not advance.");
 
+    lowTone.setLooping(false);
+    highTone.setLooping(false);
     lowTone.stop();
     highTone.stop();
     require(!lowTone.isPlaying() && !highTone.isPlaying() && lowTone.positionInFrames() == 0
@@ -285,6 +290,8 @@ void checkIndependence(SoundInstance& first, SoundInstance& second)
 {
     require(!first.isPlaying() && !first.isPaused() && !first.isLooping() && first.volume() == 1.0F
         && first.positionInFrames() == 0, "A new instance is not idle.");
+    first.setLooping(true);
+    second.setLooping(true);
     first.play();
     second.play();
     require(waitFor([&first, &second] { return first.positionInFrames() > 0 && second.positionInFrames() > 0; }),
@@ -292,9 +299,12 @@ void checkIndependence(SoundInstance& first, SoundInstance& second)
     first.pause();
     const std::uint64_t firstAt = first.positionInFrames();
     const std::uint64_t secondAt = second.positionInFrames();
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    require(waitFor([&second, secondAt] { return second.positionInFrames() != secondAt; }),
+        "Pausing one instance stopped another.");
     require(first.isPaused() && first.positionInFrames() == firstAt, "A paused instance kept playing.");
-    require(second.isPlaying() && second.positionInFrames() > secondAt, "Pausing one instance stopped another.");
+    require(second.isPlaying(), "Pausing one instance stopped another.");
+    first.setLooping(false);
+    second.setLooping(false);
     first.stop();
     second.stop();
 }
