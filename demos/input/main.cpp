@@ -113,12 +113,10 @@ private:
             constexpr float LabelPixel = 1;
             constexpr float LabelHeight = 7 * LabelPixel;
             const Color LabelColor{0.92F, 0.95F, 1};
-            const Color DarkLabelColor{0.05F, 0.06F, 0.08F};
             for (std::size_t index = 1; index < pressedUntil.size(); ++index) {
                 const auto state = input.key(static_cast<NeuexpEngine::Key>(index));
                 const float x = GridLeft + static_cast<float>((index - 1) % Columns) * CellStep;
                 const float y = 20.0f + static_cast<float>((index - 1) / Columns) * CellStep;
-                const bool flashing = releasedUntil[index] > now || pressedUntil[index] > now;
                 if (releasedUntil[index] > now) {
                     drawing.drawRectangle(NeuexpEngine::Rect{x, y, CellSize, CellSize}, Color{1, 0.5F, 0.1F});
                 } else if (pressedUntil[index] > now) {
@@ -127,7 +125,7 @@ private:
                     drawing.drawRectangle(NeuexpEngine::Rect{x, y, CellSize, CellSize}, state.down ? Color{0.15F, 0.25F, 1} : Color{0.15F, 0.25F, 0.35F});
                 }
                 drawing.drawDebugText(KeyLabels[index], NeuexpEngine::Vector2{x + CellSize / 2, y + (CellSize - LabelHeight) / 2},
-                    flashing ? DarkLabelColor : LabelColor, LabelPixel, NeuexpEngine::TextAlignment::Center);
+                    LabelColor, LabelPixel, NeuexpEngine::TextAlignment::Center);
             }
             for (int index = 1; index < static_cast<int>(NeuexpEngine::MouseButton::Count); ++index) {
                 const auto state = input.button(static_cast<NeuexpEngine::MouseButton>(index));
@@ -137,7 +135,7 @@ private:
                 const float y = 420.0f;
                 drawing.drawRectangle(NeuexpEngine::Rect{x, y, CellSize, CellSize}, color);
                 drawing.drawDebugText(MouseButtonLabels[static_cast<std::size_t>(index)], NeuexpEngine::Vector2{x + CellSize / 2, y + (CellSize - LabelHeight) / 2},
-                    state.pressed || state.released ? DarkLabelColor : LabelColor, LabelPixel, NeuexpEngine::TextAlignment::Center);
+                    LabelColor, LabelPixel, NeuexpEngine::TextAlignment::Center);
             }
             constexpr float CursorSize = 8;
             drawing.drawRectangle(NeuexpEngine::Rect{static_cast<float>(mouse.x) - CursorSize / 2, static_cast<float>(mouse.y) - CursorSize / 2,
