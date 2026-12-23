@@ -91,6 +91,7 @@ public:
 
 private:
     struct Impl;
+    friend struct AudioEngine;
     bool active() const;
     std::unique_ptr<Impl> impl;
 };

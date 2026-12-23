@@ -78,6 +78,8 @@ struct AudioEngine
     // Номер запуска: экземпляры прошлых запусков не обращаются к устройству.
     std::uint64_t generation = 0;
     bool started = false;
+    // Созданные экземпляры нужно освободить до ma_engine_uninit, пока движок ещё жив.
+    std::vector<SoundInstance::Impl*> instances;
 };
 
 struct SoundInstance::Impl
@@ -92,7 +94,9 @@ struct SoundInstance::Impl
     ma_audio_buffer_ref buffer{};
     ma_sound sound{};
     std::uint64_t generation = 0;
-    bool created = false;
+    bool bufferReady = false;
+    bool soundReady = false;
+    bool registered = false;
     bool paused = false;
 
     bool open(const SoundResource& resource, ResourceError& error);
@@ -122,6 +126,7 @@ bool SoundInstance::Impl::open(const SoundResource& resource, ResourceError& err
         error = {ResourceErrorCode::Io, "Cannot create the sound data source."};
         return false;
     }
+    bufferReady = true;
     // В этой версии miniaudio частота дискретизации задаётся только полем структуры.
     buffer.sampleRate = data->sampleRate;
     if (ma_sound_init_from_data_source(&engine->engine, &buffer,
@@ -130,23 +135,38 @@ bool SoundInstance::Impl::open(const SoundResource& resource, ResourceError& err
         return false;
     }
     generation = engine->generation;
-    created = true;
+    soundReady = true;
+    engine->instances.push_back(this);
+    registered = true;
     error = {};
     return true;
 }
 
 bool SoundInstance::Impl::active() const
 {
-    return created && engine->started && engine->generation == generation;
+    return soundReady && engine->started && engine->generation == generation;
 }
 
 void SoundInstance::Impl::close()
 {
-    // После остановки системы звук уже отключён от графа и не освобождается.
-    if (active()) {
+    // Звуковые узлы освобождаются, пока ma_engine ещё существует. После остановки
+    // системы они уже освобождены, поэтому повторный вызов close ничего не делает.
+    if (soundReady && engine->generation == generation) {
         ma_sound_uninit(&sound);
     }
-    ma_audio_buffer_ref_uninit(&buffer);
+    soundReady = false;
+    if (bufferReady) {
+        ma_audio_buffer_ref_uninit(&buffer);
+        bufferReady = false;
+    }
+    if (registered) {
+        std::vector<Impl*>& instances = engine->instances;
+        const auto found = std::find(instances.begin(), instances.end(), this);
+        if (found != instances.end()) {
+            instances.erase(found);
+        }
+        registered = false;
+    }
 }
 
 bool SoundResource::load(const ResourceFiles& files, const std::string& name, ResourceError& error,
@@ -364,9 +384,12 @@ void AudioSystem::shutdown()
         return;
     }
     engine->started = false;
+    while (!engine->instances.empty()) {
+        engine->instances.back()->close();
+    }
+    oneShots.clear();
     engine->generation += 1;
     ma_engine_uninit(&engine->engine);
-    oneShots.clear();
 }
 
 bool AudioSystem::createInstance(const SoundResource& resource, SoundInstance& result, ResourceError& error)
