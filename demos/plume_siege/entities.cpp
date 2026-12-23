@@ -74,13 +74,13 @@ bool LevelSpec::load(const NeuexpEngine::ResourceFiles& files, const std::string
         row >> keyword;
         if (keyword == "slingshot") {
             if (!(row >> parsed.slingshotAnchor.x >> parsed.slingshotAnchor.y)) {
-                error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
+                error = {NeuexpEngine::ResourceErrorCode::InvalidData,
                     "Invalid slingshot entry at line " + std::to_string(lineNumber)};
                 return false;
             }
         } else if (keyword == "ground_y") {
             if (!(row >> parsed.groundY)) {
-                error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
+                error = {NeuexpEngine::ResourceErrorCode::InvalidData,
                     "Invalid ground_y entry at line " + std::to_string(lineNumber)};
                 return false;
             }
@@ -92,7 +92,7 @@ bool LevelSpec::load(const NeuexpEngine::ResourceFiles& files, const std::string
                 } else if (token == "hammer") {
                     parsed.birds.push_back(BirdKind::Hammer);
                 } else {
-                    error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
+                    error = {NeuexpEngine::ResourceErrorCode::InvalidData,
                         "Unknown bird kind '" + token + "' at line " + std::to_string(lineNumber)};
                     return false;
                 }
@@ -102,7 +102,7 @@ bool LevelSpec::load(const NeuexpEngine::ResourceFiles& files, const std::string
             BlockSpec block;
             if (!(row >> matName >> block.position.x >> block.position.y
                     >> block.size.width >> block.size.height >> block.angleDegrees)) {
-                error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
+                error = {NeuexpEngine::ResourceErrorCode::InvalidData,
                     "Invalid block entry at line " + std::to_string(lineNumber)};
                 return false;
             }
@@ -115,7 +115,7 @@ bool LevelSpec::load(const NeuexpEngine::ResourceFiles& files, const std::string
             } else if (matName == "crate") {
                 block.material = BlockMaterial::Crate;
             } else {
-                error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
+                error = {NeuexpEngine::ResourceErrorCode::InvalidData,
                     "Unknown block material '" + matName + "' at line " + std::to_string(lineNumber)};
                 return false;
             }
@@ -123,19 +123,19 @@ bool LevelSpec::load(const NeuexpEngine::ResourceFiles& files, const std::string
         } else if (keyword == "target") {
             TargetSpec target;
             if (!(row >> target.position.x >> target.position.y >> target.radius)) {
-                error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
+                error = {NeuexpEngine::ResourceErrorCode::InvalidData,
                     "Invalid target entry at line " + std::to_string(lineNumber)};
                 return false;
             }
             parsed.targets.push_back(target);
         } else {
-            error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
+            error = {NeuexpEngine::ResourceErrorCode::InvalidData,
                 "Unknown keyword '" + keyword + "' at line " + std::to_string(lineNumber)};
             return false;
         }
     }
     if (parsed.birds.empty() || parsed.blocks.empty() || parsed.targets.empty()) {
-        error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
+        error = {NeuexpEngine::ResourceErrorCode::InvalidData,
             "Level must define birds, blocks and targets."};
         return false;
     }

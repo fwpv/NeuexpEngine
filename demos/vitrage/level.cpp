@@ -120,7 +120,7 @@ bool LevelSet::parse(std::string_view text, NeuexpEngine::ResourceError& error)
     std::vector<LevelData> loaded;
     std::size_t index = 0;
     auto fail = [&error](const std::string& message) {
-        error = {NeuexpEngine::ResourceErrorCode::InvalidImage, message};
+        error = {NeuexpEngine::ResourceErrorCode::InvalidData, message};
         return false;
     };
 

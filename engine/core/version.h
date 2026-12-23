@@ -18,7 +18,7 @@ struct Version
     std::uint64_t major = 0;
     std::uint64_t minor = 0;
     std::uint64_t subversion = 0;
-    std::string suffix;
+    std::string suffix = "development";
 
     // Запись major.minor.subversion_suffix.
     std::string toString() const;

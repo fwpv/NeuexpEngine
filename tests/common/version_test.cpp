@@ -52,6 +52,7 @@ void checkSuffixOwnership()
 
 void checkFormatting()
 {
+    require(Version{}.toString() == "0.0.0_development", "Default version has no suffix.");
     require(Version{0, 0, 0, "release"}.toString() == "0.0.0_release",
         "Release version was formatted incorrectly.");
     require(Version{12, 345, 67890, "development"}.toString() == "12.345.67890_development",

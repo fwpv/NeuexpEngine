@@ -90,7 +90,7 @@ bool Level::load(const NeuexpEngine::ResourceFiles& files, const std::string& na
         }
     }
     if (!spawnFound || !goalFound) {
-        error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
+        error = {NeuexpEngine::ResourceErrorCode::InvalidData,
             std::string("Level requires 'P' and 'F': ") + name};
         return false;
     }
@@ -120,23 +120,23 @@ bool Level::readRows(const std::string& name, const std::string& text, std::vect
         rows.pop_back();
     }
     if (rows.empty()) {
-        error = {NeuexpEngine::ResourceErrorCode::InvalidImage, "Level is empty: " + name};
+        error = {NeuexpEngine::ResourceErrorCode::InvalidData, "Level is empty: " + name};
         return false;
     }
     const std::size_t width = rows.front().size();
     if (width == 0) {
-        error = {NeuexpEngine::ResourceErrorCode::InvalidImage, "Level has empty rows: " + name};
+        error = {NeuexpEngine::ResourceErrorCode::InvalidData, "Level has empty rows: " + name};
         return false;
     }
     for (std::size_t row = 0; row < rows.size(); ++row) {
         if (rows[row].size() != width) {
-            error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
+            error = {NeuexpEngine::ResourceErrorCode::InvalidData,
                 "Level rows have different width at row " + std::to_string(row)};
             return false;
         }
         for (std::size_t column = 0; column < width; ++column) {
             if (!isKnownChar(rows[row][column])) {
-                error = {NeuexpEngine::ResourceErrorCode::InvalidImage,
+                error = {NeuexpEngine::ResourceErrorCode::InvalidData,
                     "Unknown level symbol at " + std::to_string(column) + "," + std::to_string(row)};
                 return false;
             }
