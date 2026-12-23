@@ -164,6 +164,9 @@ void Scene::update(float deltaTime)
             subjects.push_back(objects[index].get());
         }
     }
+    // Объект, удалённый более поздним обработчиком, в шаг физики уже не попадает.
+    subjects.erase(std::remove_if(subjects.begin(), subjects.end(),
+        [](const GameObject* object) { return object->removalPending; }), subjects.end());
     // Физика шагает после обновления по снимку живых объектов: добавленные
     // во время обновления объекты в этот шаг не входят.
     if (deltaTime > 0) {

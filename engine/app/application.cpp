@@ -42,6 +42,11 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
         return false;
     }
     started = true;
+    // Опции применяются до onStart(), чтобы сеттеры из него не затирались.
+    targetFramesPerSecond = options.targetFramesPerSecond;
+    fixedStepTime = options.fixedStepTime;
+    maxFixedSteps = options.maxFixedSteps;
+    fixedStepDirty = false;
     bool success = false;
     bool startAttempted = false;
     try {
@@ -91,10 +96,6 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
 bool Application::runFrames(const ApplicationOptions& options, Platform::Error& error)
 {
     const auto start = Clock::now();
-    targetFramesPerSecond = options.targetFramesPerSecond;
-    fixedStepTime = options.fixedStepTime;
-    maxFixedSteps = options.maxFixedSteps;
-    fixedStepDirty = false;
     std::optional<FixedStepClock> fixedClock;
     const auto resetFixedClock = [&] {
         if (fixedStepTime > 0) {

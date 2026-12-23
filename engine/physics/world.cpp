@@ -722,8 +722,8 @@ void PhysicsWorld::integratePositions(float deltaTime)
         }
         const float travel = length((endPosition[first] - startPosition[first])
             - (endPosition[second] - startPosition[second]));
-        const float extent = std::max(2.0F, 0.5F * (minimalWidth(bodies[first].shape)
-            + minimalWidth(bodies[second].shape)));
+        const float extent = 0.5F * (minimalWidth(bodies[first].shape)
+            + minimalWidth(bodies[second].shape));
         const int samples = static_cast<int>(std::min(96.0F, std::max(1.0F, std::ceil(travel / extent))));
         float previous = 0;
         float found = 1;
@@ -777,8 +777,12 @@ void PhysicsWorld::integratePositions(float deltaTime)
         Vector2 bestNormal;
         for (std::size_t first = 0; first < count; ++first) {
             GameObject& firstObject = *bodies[first].object;
-            if (firstObject.body().type != BodyType::Dynamic || firstObject.body().sleeping
-                || stopped[first] || firstObject.collider().trigger) {
+            // Кинематическое тело ищет только подвижные цели: статику оно не толкает,
+            // а спящее динамическое тело без него осталось бы незамеченным.
+            const bool searches = firstObject.body().type == BodyType::Dynamic
+                ? !firstObject.body().sleeping
+                : firstObject.body().type == BodyType::Kinematic;
+            if (!searches || stopped[first] || firstObject.collider().trigger) {
                 continue;
             }
             for (std::size_t second = 0; second < count; ++second) {
@@ -786,7 +790,9 @@ void PhysicsWorld::integratePositions(float deltaTime)
                     continue;
                 }
                 GameObject& secondObject = *bodies[second].object;
-                if (secondObject.collider().trigger) {
+                if (secondObject.collider().trigger
+                    || (firstObject.body().type == BodyType::Kinematic
+                        && secondObject.body().type != BodyType::Dynamic)) {
                     continue;
                 }
                 if (!layersMatch(firstObject.collider().layer, firstObject.collider().mask,

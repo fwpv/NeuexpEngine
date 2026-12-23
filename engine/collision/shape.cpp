@@ -115,8 +115,11 @@ CollisionShape transformedShape(const CollisionShape& shape, const Transform2& t
         return Box{center, size, transform.rotation};
     }
     const Box& box = shape.box();
+    // Отражение по одной оси меняет направление обхода углов на противоположное.
+    const float rotation = transform.scale.x * transform.scale.y < 0
+        ? transform.rotation - box.rotation
+        : transform.rotation + box.rotation;
     return Box{affine.transformPoint(box.center),
-        Size2{box.size.width * scaleX, box.size.height * scaleY},
-        transform.rotation + box.rotation};
+        Size2{box.size.width * scaleX, box.size.height * scaleY}, rotation};
 }
 }

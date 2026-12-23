@@ -341,9 +341,11 @@ bool DataFile::save(const std::filesystem::path& path, StorageError& error) cons
 
     std::filesystem::rename(temporary, path, code);
     if (code) {
-        std::filesystem::remove(temporary, code);
+        const std::string reason = code.message();
+        std::error_code ignored;
+        std::filesystem::remove(temporary, ignored);
         error = {StorageErrorCode::Io,
-            "Cannot replace the data file " + path.u8string() + ": " + code.message()};
+            "Cannot replace the data file " + path.u8string() + ": " + reason};
         return false;
     }
     error = {};
