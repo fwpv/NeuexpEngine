@@ -38,6 +38,16 @@ add_library(neuexpengine_stb_image STATIC EXCLUDE_FROM_ALL
 add_library(neuexpengine_miniaudio STATIC EXCLUDE_FROM_ALL
     third_party/miniaudio/miniaudio_impl.cpp
 )
+# Используются только декодирование WAV и воспроизведение через движок miniaudio.
+target_compile_definitions(neuexpengine_miniaudio PUBLIC
+    MA_NO_ENCODING
+    MA_NO_FLAC
+    MA_NO_MP3
+    MA_NO_VORBIS
+    MA_NO_GENERATION
+    MA_NO_RESOURCE_MANAGER
+    MA_NO_CUSTOM
+)
 
 target_include_directories(neuexpengine_stb_image SYSTEM PRIVATE third_party/stb)
 target_include_directories(neuexpengine_miniaudio SYSTEM PRIVATE third_party/miniaudio)
