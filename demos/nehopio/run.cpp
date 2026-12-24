@@ -392,6 +392,11 @@ void Run::resolveEnemyContacts()
     const bool landsOnEnemies = playerValue.verticalVelocity() > 0;
     const float playerCenter = playerBox.position.y + playerBox.size.height / 2;
     for (auto& enemy : enemyList) {
+        // Пока персонаж мигает после урона, контакты с врагами не действуют:
+        // иначе удар врагом снизу позволял бы раздавить его на обратном падении.
+        if (playerValue.invulnerable()) {
+            break;
+        }
         if (enemy.falling) {
             continue;
         }
@@ -412,7 +417,7 @@ void Run::resolveEnemyContacts()
             playerValue.bounce();
             soundList.push_back(Sound::Stomp);
             scoreValue += 200;
-        } else if (!playerValue.invulnerable()) {
+        } else {
             // Урон не останавливает игру: персонаж мигает на месте и продолжает движение.
             damage();
         }
