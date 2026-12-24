@@ -3,6 +3,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -106,6 +107,46 @@ void writeFile(const std::filesystem::path& path, const std::vector<std::uint8_t
     require(output.good(), "Cannot write the test file.");
 }
 
+std::vector<std::uint8_t> pcm16Wav(std::uint16_t channelCount)
+{
+    constexpr std::uint32_t sampleRate = 48000;
+    constexpr std::uint16_t bitsPerSample = 16;
+    constexpr std::uint32_t frameCount = 4;
+    const std::uint32_t blockAlign = static_cast<std::uint32_t>(channelCount) * bitsPerSample / 8;
+    const std::uint32_t dataSize = frameCount * blockAlign;
+    std::vector<std::uint8_t> bytes(44 + dataSize, 0);
+    const auto put16 = [&bytes](std::size_t offset, std::uint16_t value) {
+        bytes[offset] = static_cast<std::uint8_t>(value);
+        bytes[offset + 1] = static_cast<std::uint8_t>(value >> 8);
+    };
+    const auto put32 = [&bytes](std::size_t offset, std::uint32_t value) {
+        bytes[offset] = static_cast<std::uint8_t>(value);
+        bytes[offset + 1] = static_cast<std::uint8_t>(value >> 8);
+        bytes[offset + 2] = static_cast<std::uint8_t>(value >> 16);
+        bytes[offset + 3] = static_cast<std::uint8_t>(value >> 24);
+    };
+    const auto putText = [&bytes](std::size_t offset, const char* text) {
+        for (std::size_t i = 0; i < 4; ++i) {
+            bytes[offset + i] = static_cast<std::uint8_t>(text[i]);
+        }
+    };
+
+    putText(0, "RIFF");
+    put32(4, 36 + dataSize);
+    putText(8, "WAVE");
+    putText(12, "fmt ");
+    put32(16, 16);
+    put16(20, 1);
+    put16(22, channelCount);
+    put32(24, sampleRate);
+    put32(28, sampleRate * blockAlign);
+    put16(32, static_cast<std::uint16_t>(blockAlign));
+    put16(34, bitsPerSample);
+    putText(36, "data");
+    put32(40, dataSize);
+    return bytes;
+}
+
 float maxAmplitude(const std::vector<float>& samples)
 {
     float amplitude = 0.0F;
@@ -160,6 +201,20 @@ void checkResources()
     require(!failed.load(assets, "empty.wav", error) && error.code == ResourceErrorCode::InvalidSound
         && !failed.loaded(), "Empty file accepted.");
     std::filesystem::remove(assets.root() / "empty.wav");
+
+    SoundResource wide;
+    writeFile(assets.root() / "channels_254.wav", pcm16Wav(254));
+    check(wide.load(assets, "channels_254.wav", error), error);
+    require(wide.channelCount() == 254 && wide.frameCount() == 4, "WAV at the channel limit was not decoded.");
+    std::filesystem::remove(assets.root() / "channels_254.wav");
+    writeFile(assets.root() / "channels_255.wav", pcm16Wav(255));
+    require(!failed.load(assets, "channels_255.wav", error) && error.code == ResourceErrorCode::InvalidSound
+        && !failed.loaded(), "WAV with 255 channels was accepted.");
+    std::filesystem::remove(assets.root() / "channels_255.wav");
+    writeFile(assets.root() / "channels_256.wav", pcm16Wav(256));
+    require(!failed.load(assets, "channels_256.wav", error) && error.code == ResourceErrorCode::InvalidSound
+        && !failed.loaded(), "WAV with 256 channels was accepted.");
+    std::filesystem::remove(assets.root() / "channels_256.wav");
 
     ResourceLimits limits;
     limits.fileBytes = 59;
