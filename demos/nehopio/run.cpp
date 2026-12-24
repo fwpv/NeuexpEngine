@@ -95,7 +95,7 @@ void Run::respawn()
     // Маленьким персонаж бывает только на последней жизни: с запасом жизней
     // после гибели он снова в большой форме.
     if (lifeCount > 1) {
-        playerValue.grow();
+        playerValue.grow(levelValue);
     }
     state = Phase::Playing;
 }
@@ -360,7 +360,7 @@ void Run::collectItems()
             continue;
         }
         item.collected = true;
-        playerValue.grow();
+        playerValue.grow(levelValue);
         ++lifeCount;
         scoreValue += 1000;
         soundList.push_back(Sound::PowerUp);
