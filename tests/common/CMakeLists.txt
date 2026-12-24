@@ -120,7 +120,7 @@ set_tests_properties(audio_device audio_playback audio_instances PROPERTIES
 # Отказы miniaudio подменяются заглушками: звуковой модуль компилируется в тест
 # с принудительно включённым заголовком.
 add_executable(audio_errors_test audio_errors_test.cpp "${PROJECT_SOURCE_DIR}/engine/audio/audio.cpp")
-target_link_libraries(audio_errors_test PRIVATE neuexpengine neuexpengine_warnings)
+target_link_libraries(audio_errors_test PRIVATE neuexpengine neuexpengine_miniaudio neuexpengine_warnings)
 target_include_directories(audio_errors_test SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/miniaudio")
 add_custom_command(TARGET audio_errors_test POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${TEST_ASSETS_DIR}" "$<TARGET_FILE_DIR:audio_errors_test>/assets")
