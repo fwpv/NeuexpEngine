@@ -48,6 +48,10 @@ target_compile_definitions(neuexpengine_miniaudio PUBLIC
     MA_NO_RESOURCE_MANAGER
     MA_NO_CUSTOM
 )
+# dr_wav по умолчанию принимает до 256 каналов, а декодер miniaudio — до 254.
+# Ограничение не даёт 255–256 каналам дойти до ошибки пост-инициализации, после
+# которой miniaudio освобождает бэкенд повторно.
+target_compile_definitions(neuexpengine_miniaudio PRIVATE MA_DR_WAV_MAX_CHANNELS=254)
 
 target_include_directories(neuexpengine_stb_image SYSTEM PRIVATE third_party/stb)
 target_include_directories(neuexpengine_miniaudio SYSTEM PRIVATE third_party/miniaudio)
