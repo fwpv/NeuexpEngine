@@ -72,13 +72,15 @@ bool waitFor(const std::function<bool()>& condition)
     return true;
 }
 
-bool advancesAtRate(const SoundInstance& instance, std::uint32_t sampleRate)
+// Зацикленный звук в окне измерения может перейти через начало.
+bool advancesAtRate(const SoundInstance& instance, std::uint32_t sampleRate, std::uint64_t frameCount)
 {
     const auto begin = std::chrono::steady_clock::now();
     const std::uint64_t start = instance.positionInFrames();
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
-    const double advanced = static_cast<double>(instance.positionInFrames() - start);
+    const std::uint64_t end = instance.positionInFrames();
+    const double advanced = static_cast<double>(end >= start ? end - start : frameCount - start + end);
     return advanced > seconds * sampleRate * 0.5 && advanced < seconds * sampleRate * 1.5;
 }
 
@@ -290,11 +292,21 @@ int checkPlayback()
     check(system.createInstance(low, lowTone, error), error);
     check(system.createInstance(high, highTone, error), error);
 
+    lowTone.setLooping(true);
+    highTone.setLooping(true);
     lowTone.play();
     highTone.play();
     require(lowTone.isPlaying() && highTone.isPlaying(), "Instances did not start.");
-    require(advancesAtRate(lowTone, 22050) && advancesAtRate(highTone, 44100),
+    // Устройство может начать выдавать звук с задержкой, поэтому измерение
+    // начинается после первого продвижения.
+    require(waitFor([&lowTone, &highTone] {
+        return lowTone.positionInFrames() > 0 && highTone.positionInFrames() > 0;
+    }), "Instances did not start playing.");
+    require(advancesAtRate(lowTone, 22050, low.frameCount())
+        && advancesAtRate(highTone, 44100, high.frameCount()),
         "Playback rate does not match the sound sample rate.");
+    lowTone.setLooping(false);
+    highTone.setLooping(false);
 
     lowTone.restart();
     highTone.restart();
