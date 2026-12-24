@@ -132,17 +132,33 @@ float Player::bodyHeight() const
     return bigFlag ? BigHeight : Height;
 }
 
-bool Player::grow()
+bool Player::grow(const Level& level)
 {
     if (bigFlag) {
         return false;
     }
-    bigFlag = true;
-    positionValue.y -= BigHeight - Height;
-    // Кадр новой формы ставится сразу: иначе до следующего обновления
-    // он рисуется со старым положением, и персонаж мигает в стороне.
-    updatePresentation(0);
-    return true;
+    const int maxUpShift = static_cast<int>(BigHeight - Height);
+    const int maxLeftShift = static_cast<int>(BigWidth - Width);
+    // Новая форма должна содержать прежнее тело, поэтому перебираем её сдвиги
+    // вверх и влево: сначала рост вверх, затем ниже; в пределах каждого — от
+    // расширения вправо к сдвигу влево. Шаг в пиксель достаточен для сетки плиток.
+    for (int upShift = maxUpShift; upShift >= 0; --upShift) {
+        for (int leftShift = 0; leftShift <= maxLeftShift; ++leftShift) {
+            const NeuexpEngine::Vector2 candidate{positionValue.x - static_cast<float>(leftShift),
+                positionValue.y - static_cast<float>(upShift)};
+            if (level.overlapsSolid(NeuexpEngine::Rect{candidate, NeuexpEngine::Size2{BigWidth, BigHeight}})) {
+                continue;
+            }
+            bigFlag = true;
+            positionValue = candidate;
+            // Кадр новой формы ставится сразу: иначе до следующего обновления
+            // он рисуется со старым положением, и персонаж мигает в стороне.
+            updatePresentation(0);
+            return true;
+        }
+    }
+    // Свободного направления не нашлось: тело остаётся прежнего размера.
+    return false;
 }
 
 void Player::shrink()
