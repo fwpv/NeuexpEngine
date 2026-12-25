@@ -615,8 +615,9 @@ void lockStateFailure(NativeInput& native)
 
 void mouse(NativeInput& native)
 {
+    // На Windows TrackMouseEvent следит за реальным курсором и может прислать
+    // WM_MOUSELEAVE между кадрами; серия движений должна уложиться в один кадр.
     native.motion(10, 20);
-    native.frame();
     native.motion(30, 40);
     native.motion(25, 50);
     native.frame();
