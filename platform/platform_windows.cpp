@@ -53,6 +53,8 @@ bool initialized = false;
 WindowState currentWindowState;
 bool viewportNeedsUpdate = false;
 std::array<bool, static_cast<std::size_t>(Key::Count)> heldKeys = {};
+bool capsLockEnabled = false;
+bool numLockEnabled = false;
 unsigned int heldMouseButtons = 0;
 bool mouseInside = false;
 std::uint32_t highSurrogate = 0;
@@ -219,6 +221,21 @@ NeuexpEngine::Modifiers readModifiers()
         (GetKeyState(VK_CAPITAL) & 1) != 0, (GetKeyState(VK_NUMLOCK) & 1) != 0};
 }
 
+// Сравниваем состояние Windows, а не число нажатий: автоповтор не меняет блокировку.
+void publishLockChanges(const NeuexpEngine::Modifiers& modifiers)
+{
+    if (capsLockEnabled == modifiers.capsLock && numLockEnabled == modifiers.numLock) {
+        return;
+    }
+    capsLockEnabled = modifiers.capsLock;
+    numLockEnabled = modifiers.numLock;
+    NeuexpEngine::Event changed;
+    changed.type = NeuexpEngine::EventType::LockStateChanged;
+    changed.modifiers.capsLock = capsLockEnabled;
+    changed.modifiers.numLock = numLockEnabled;
+    Detail::queueEvent(changed);
+}
+
 void changeFocus(bool focused)
 {
     if (currentWindowState.focused == focused) {
@@ -237,6 +254,9 @@ void changeFocus(bool focused)
     }
     event.modifiers = readModifiers();
     Detail::queueEvent(event);
+    if (focused) {
+        publishLockChanges(event.modifiers);
+    }
 }
 
 Key translateKey(WPARAM virtualKey, LPARAM data)
@@ -286,6 +306,7 @@ bool handleInput(HWND handle, UINT message, WPARAM wParam, LPARAM lParam)
             heldKeys[static_cast<std::size_t>(event.key)] = down;
             event.modifiers = readModifiers();
             Detail::queueEvent(event);
+            publishLockChanges(event.modifiers);
         }
         // Системные сочетания, включая Alt+F4, должны пройти DefWindowProc.
         return message == WM_KEYDOWN || message == WM_KEYUP;
@@ -552,6 +573,9 @@ bool initializeWindows(const WindowOptions& options, Error& error)
     windowOptions = options;
     Detail::resetInput();
     currentWindowState = {};
+    const auto modifiers = readModifiers();
+    capsLockEnabled = modifiers.capsLock;
+    numLockEnabled = modifiers.numLock;
     if (!enableDpiAwareness(error)) {
         return false;
     }
@@ -824,6 +848,11 @@ bool processEvents(Error& error)
 
         TranslateMessage(&message);
         DispatchMessageW(&message);
+    }
+
+    // Состояние очереди потока может измениться и без клавиатурного сообщения окну.
+    if (window && currentWindowState.focused) {
+        publishLockChanges(readModifiers());
     }
 
     // Область вывода занимает клиентскую область; матрицы игрового мира не меняются.
