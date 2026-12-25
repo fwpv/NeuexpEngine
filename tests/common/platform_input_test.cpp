@@ -771,7 +771,53 @@ void text(NativeInput& native)
     require(Platform::input().text().empty(), "Text did not expire.");
 }
 
-#ifndef _WIN32
+#ifdef _WIN32
+void lockStates(NativeInput& native)
+{
+    // SetKeyboardState меняет только таблицу потока теста, не системные индикаторы.
+    BYTE keys[256] = {};
+    require(GetKeyboardState(keys) != FALSE, "Could not read keyboard state.");
+    const auto toggle = [&](int key) {
+        keys[key] ^= 1;
+        require(SetKeyboardState(keys) != FALSE, "Could not change thread keyboard state.");
+    };
+    const auto checkChange = [&]() {
+        const auto& events = Platform::events();
+        require(std::count_if(events.begin(), events.end(), [](const auto& event) {
+            return event.type == EventType::LockStateChanged;
+        }) == 1, "Expected exactly one lock change.");
+        const auto& changed = findEvent(EventType::LockStateChanged)->modifiers;
+        const auto& current = Platform::input().modifiers();
+        require(changed.capsLock == ((keys[VK_CAPITAL] & 1) != 0)
+            && changed.numLock == ((keys[VK_NUMLOCK] & 1) != 0)
+            && current.capsLock == changed.capsLock && current.numLock == changed.numLock,
+            "Lock notification and input snapshot must match Windows.");
+    };
+
+    toggle(VK_CAPITAL);
+    native.key(VK_CAPITAL, true);
+    native.frame();
+    checkChange();
+    native.key(VK_CAPITAL, true, true);
+    native.key(VK_CAPITAL, false);
+    native.frame();
+    require(!findEvent(EventType::LockStateChanged), "Repeat or release duplicated a lock event.");
+
+    toggle(VK_NUMLOCK);
+    native.frame();
+    checkChange();
+    native.focus(false);
+    toggle(VK_CAPITAL);
+    toggle(VK_NUMLOCK);
+    native.frame();
+    require(!findEvent(EventType::LockStateChanged), "Unfocused window published lock changes.");
+    native.focus(true);
+    native.frame();
+    checkChange();
+    native.frame();
+    require(!findEvent(EventType::LockStateChanged), "Unchanged locks produced another notification.");
+}
+#else
 void lockStates(NativeInput& native)
 {
     const auto notify = [&](unsigned int modifiers) {
@@ -940,8 +986,8 @@ int main(int argc, char** argv)
                 "Could not restore test title.");
 #endif
             keyboard(native);
-#ifndef _WIN32
             lockStates(native);
+#ifndef _WIN32
             lockStateFailure(native);
 #endif
             mouse(native);
