@@ -779,6 +779,55 @@ void testFastMovement()
         "Kinematic body must push instead of passing through a dynamic body.");
 }
 
+void testFastRotation()
+{
+    // Центр полосы неподвижен, а препятствие пересекается только в середине шага.
+    TestWorld bar;
+    bar.physics().gravity = {};
+    const ObjectId barId = bar.addBox(Vector2{}, Size2{200, 10});
+    bar.body(barId).body().angularVelocity = 30;
+    bar.addBox(rotated(Vector2{60, 0}, 0.25F), Size2{8, 8}, BodyType::Static);
+    bar.step();
+    require(closeTo(bar.body(barId).transform().rotation, 0.0934F, 0.002F),
+        "Rotating bar missed the first contact with a small box.");
+    bar.step();
+    require(countPhase(bar.events(), ContactPhase::Begin) == 1, "Missing rotating bar contact.");
+
+    // При небольшом переносе вдоль нормали добавка после удара не должна
+    // позволить полосе закончить поворот за препятствием.
+    TestWorld moving;
+    moving.physics().gravity = {};
+    const ObjectId movingId = moving.addBox(Vector2{}, Size2{200, 10});
+    moving.body(movingId).body().angularVelocity = 30;
+    moving.body(movingId).body().velocity = {0, 2};
+    moving.addBox(rotated(Vector2{60, 0}, 0.25F), Size2{8, 8}, BodyType::Static);
+    moving.step();
+    moving.step();
+    require(countPhase(moving.events(), ContactPhase::Begin) == 1, "Moving bar rotated past contact.");
+
+    // Круг вне габаритов обеих крайних поз квадрата, но на пути его угла.
+    TestWorld square;
+    square.physics().gravity = {};
+    const ObjectId squareId = square.addBox(Vector2{}, Size2{20, 20});
+    square.body(squareId).body().angularVelocity = Pi / (2 * StepTime);
+    square.addCircle(Vector2{13, 0}, 1, BodyType::Static);
+    square.step();
+    require(closeTo(square.body(squareId).transform().rotation, std::acos(11.0F / 13), 0.001F),
+        "Rotating square missed a circle outside both endpoint bounds.");
+    square.step();
+    require(countPhase(square.events(), ContactPhase::Begin) == 1, "Missing square corner contact.");
+
+    // Смещённый круг описывает дугу вокруг начала объекта в обратном направлении.
+    TestWorld orbit;
+    orbit.physics().gravity = {};
+    orbit.addCircle(Vector2{0, -40}, 2, BodyType::Static);
+    const ObjectId orbitId = orbit.addShape(Circle{Vector2{40, 0}, 2}, Vector2{}, 0, BodyType::Dynamic);
+    orbit.body(orbitId).body().angularVelocity = -Pi / StepTime;
+    orbit.step();
+    require(closeTo(orbit.body(orbitId).transform().rotation, -Pi / 2 + 2 * std::asin(0.05F), 0.001F),
+        "Offset circle missed an obstacle on its arc.");
+}
+
 void testTallStack()
 {
     TestWorld world;
@@ -1024,6 +1073,7 @@ int main(int argumentCount, char** arguments)
             testLayers();
         } else if (group == "fast") {
             testFastMovement();
+            testFastRotation();
         } else if (group == "tallstack") {
             testTallStack();
         } else if (group == "sleep") {

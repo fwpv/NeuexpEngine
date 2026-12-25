@@ -33,6 +33,7 @@ constexpr float WarmStartTolerance = 4.0F;
 // Небольшое проникновение в точке удара: контакт получается устойчивым, как у обычного
 // решателя, а на экране такая глубина незаметна.
 constexpr float ImpactMargin = 0.2F;
+constexpr float MaximumSweepSamples = 96.0F;
 
 Vector2 velocityAtPoint(Vector2 linearVelocity, float angularVelocity, Vector2 arm)
 {
@@ -49,8 +50,21 @@ CollisionShape shapeAtPose(const GameObject& object, Vector2 position, float ang
     return object.collider().worldShape(pose);
 }
 
-// Охватывающий прямоугольник всего пути перемещения формы.
-Rect pathBounds(const CollisionShape& start, const CollisionShape& end)
+// У круга вращение меняет только положение центра. У прямоугольника берём
+// самую далёкую вершину относительно оси объекта, а не центра коллайдера.
+float rotationRadius(const CollisionShape& shape, Vector2 pivot)
+{
+    if (shape.kind() == CollisionShape::Kind::Circle) {
+        return distance(shape.circle().center, pivot);
+    }
+    float radius = 0;
+    for (const Vector2 corner : boxOf(shape).corners()) {
+        radius = std::max(radius, distance(corner, pivot));
+    }
+    return radius;
+}
+
+Rect pathBounds(const CollisionShape& start, const CollisionShape& end, float padding)
 {
     const Rect startBounds = bounds(start);
     const Rect endBounds = bounds(end);
@@ -60,7 +74,7 @@ Rect pathBounds(const CollisionShape& start, const CollisionShape& end)
         endBounds.position.x + endBounds.size.width);
     const float bottom = std::max(startBounds.position.y + startBounds.size.height,
         endBounds.position.y + endBounds.size.height);
-    return Rect{left, top, right - left, bottom - top};
+    return Rect{left - padding, top - padding, right - left + 2 * padding, bottom - top + 2 * padding};
 }
 
 // Минимальная ширина формы: по ней выбирается шаг выборки пути при поиске удара.
@@ -689,6 +703,7 @@ void PhysicsWorld::integratePositions(float deltaTime)
     std::vector<bool> stopped(count, false);
     std::vector<CollisionShape> startShape(count);
     std::vector<Rect> path(count);
+    std::vector<float> angularTravel(count);
     for (std::size_t index = 0; index < count; ++index) {
         Body& entry = bodies[index];
         GameObject& object = *entry.object;
@@ -702,8 +717,17 @@ void PhysicsWorld::integratePositions(float deltaTime)
         }
         // Формы и пути нужны и у статических тел: они цели непрерывной проверки.
         startShape[index] = shapeAtPose(object, startPosition[index], startAngle[index]);
+        const float angle = std::fabs(endAngle[index] - startAngle[index]);
+        float padding = 0;
+        if (angle > 0) {
+            const float radius = rotationRadius(startShape[index], startPosition[index]);
+            angularTravel[index] = radius * angle;
+            // Перенос линеен, а отклонение дуги от хорды не больше R * угол² / 8
+            // (оценка ошибки линейной интерполяции) и не больше диаметра.
+            padding = std::min(angularTravel[index] * angle / 8, 2 * radius);
+        }
         path[index] = pathBounds(startShape[index],
-            shapeAtPose(object, endPosition[index], endAngle[index]));
+            shapeAtPose(object, endPosition[index], endAngle[index]), padding);
     }
     // Поза тела на долю шага: остановленное в точке удара тело стоит на месте.
     const auto poseAt = [&](std::size_t index, float fraction) -> std::pair<Vector2, float> {
@@ -722,9 +746,13 @@ void PhysicsWorld::integratePositions(float deltaTime)
         }
         const float travel = length((endPosition[first] - startPosition[first])
             - (endPosition[second] - startPosition[second]));
-        const float extent = 0.5F * (minimalWidth(bodies[first].shape)
-            + minimalWidth(bodies[second].shape));
-        const int samples = static_cast<int>(std::min(96.0F, std::max(1.0F, std::ceil(travel / extent))));
+        const float firstWidth = minimalWidth(bodies[first].shape);
+        const float secondWidth = minimalWidth(bodies[second].shape);
+        const float arc = angularTravel[first] + angularTravel[second];
+        // Угол большой формы может задеть гораздо меньшую цель на коротком участке дуги.
+        const float extent = arc > 0 ? std::min(firstWidth, secondWidth) : 0.5F * (firstWidth + secondWidth);
+        const float steps = extent > 0 ? std::ceil((travel + arc) / extent) : MaximumSweepSamples;
+        const int samples = static_cast<int>(std::clamp(steps, 1.0F, MaximumSweepSamples));
         float previous = 0;
         float found = 1;
         bool hit = false;
@@ -827,7 +855,10 @@ void PhysicsWorld::integratePositions(float deltaTime)
         const float approach = -dot(relative, bestNormal);
         float fraction = bestFraction;
         if (approach > 1) {
-            fraction = std::min(1.0F, fraction + ImpactMargin / (approach * deltaTime));
+            // При медленном переносе быстрый поворот за время добавки может
+            // вывести тело из контакта. Ограничиваем добавку с учётом обеих дуг.
+            const float motion = approach * deltaTime + angularTravel[bestFirst] + angularTravel[bestSecond];
+            fraction = std::min(1.0F, fraction + ImpactMargin / motion);
         }
         for (const std::size_t index : {bestFirst, bestSecond}) {
             if (stopped[index]) {
@@ -841,6 +872,7 @@ void PhysicsWorld::integratePositions(float deltaTime)
             startAngle[index] = pose.second;
             endPosition[index] = pose.first;
             endAngle[index] = pose.second;
+            angularTravel[index] = 0;
             stopped[index] = true;
         }
     }
