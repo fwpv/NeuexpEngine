@@ -50,16 +50,17 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
     bool success = false;
     bool startAttempted = false;
     try {
-        if (!Platform::initialize(options.window, error)) {
-            return false;
-        }
-        success = applyFrameRateMode(options.frameRateMode, true, error);
-        if (success) {
-            startAttempted = true;
-            success = onStart(error);
-        }
-        if (success) {
-            success = runFrames(options, error);
+        // Отказ initialize() не завершает run(): Platform::shutdown() ниже повторяет
+        // автоматическую очистку запуска, если она не удалась.
+        if (Platform::initialize(options.window, error)) {
+            success = applyFrameRateMode(options.frameRateMode, true, error);
+            if (success) {
+                startAttempted = true;
+                success = onStart(error);
+            }
+            if (success) {
+                success = runFrames(options, error);
+            }
         }
     } catch (const std::exception& exception) {
         error = Platform::Error{"Application::run", exception.what(), std::nullopt};

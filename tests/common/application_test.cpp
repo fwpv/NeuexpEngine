@@ -519,7 +519,31 @@ void testFailures()
     runtime.initializeFails = true;
     ProbeApplication startup;
     require(!startup.run(options(), error), "Platform startup failure was ignored.");
-    requireCalls(std::vector<std::string>{"initialize"});
+    requireCalls(std::vector<std::string>{"initialize", "shutdown"});
+    require(error.operation == "initialize" && error.nativeCode == 11,
+        "Startup failure lost its diagnostic.");
+    require(runtime.reportedErrors.empty(),
+        "Successful cleanup after a startup failure reported an error.");
+
+    // Application повторяет shutdown(), если автоматическая очистка запуска не удалась.
+    for (bool retrySucceeds : {false, true}) {
+        ApplicationTest::reset();
+        runtime.initializeFails = true;
+        runtime.shutdownFails = !retrySucceeds;
+        ProbeApplication cleanup;
+        const bool restarted = cleanup.run(options(), error);
+        require(!restarted, "Startup failure with failed cleanup was reported as success.");
+        requireCalls(std::vector<std::string>{"initialize", "shutdown"});
+        require(error.operation == "initialize" && error.message == "Injected startup failure.",
+            "Cleanup error replaced the startup failure.");
+        if (retrySucceeds) {
+            require(runtime.reportedErrors.empty(),
+                "Successful shutdown retry after a startup failure reported an error.");
+        } else {
+            require(runtime.reportedErrors.size() == 1 && runtime.reportedErrors[0].operation == "shutdown",
+                "Repeated cleanup failure was not reported.");
+        }
+    }
 
     for (double limit : {-1.0, std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()}) {
         ApplicationTest::reset();
