@@ -148,6 +148,14 @@ void mouse()
     event.type = EventType::MouseLeft;
     input.handleEvent(event);
     require(!input.mouse().inside, "Mouse leave was lost.");
+    event.type = EventType::MouseEntered;
+    event.x = 200;
+    event.y = 150;
+    input.handleEvent(event);
+    event.type = EventType::MouseMoved;
+    input.handleEvent(event);
+    require(input.mouse().deltaX == 0 && input.mouse().deltaY == 0,
+        "Mouse re-entry retained the previous motion baseline.");
     for (const auto button : { MouseButton::Unknown, MouseButton::Count, static_cast<MouseButton>(-1) }) {
         event.type = EventType::MousePressed;
         event.button = button;

@@ -32,6 +32,7 @@ bool commitArmed = false;
 bool filterNextKey = false;
 bool legacyRepeat = false;
 bool failLockState = false;
+int ungrabPointerCalls = 0;
 
 // Поиск затрагивает чужие окна: они могут исчезнуть после XQueryTree.
 // Подмена обработчика действует только во время поиска и только для BadWindow
@@ -76,6 +77,27 @@ extern "C" Status __real_XkbGetState(Display*, unsigned int, XkbStatePtr);
 extern "C" Status __wrap_XkbGetState(Display* display, unsigned int device, XkbStatePtr state)
 {
     return failLockState ? BadAlloc : __real_XkbGetState(display, device, state);
+}
+
+// Моделируем переназначения без изменения раскладки рабочего стола.
+extern "C" unsigned int __real_XkbKeysymToModifiers(Display*, KeySym);
+extern "C" unsigned int __wrap_XkbKeysymToModifiers(Display* display, KeySym symbol)
+{
+    switch (symbol) {
+        case XK_Alt_L: case XK_Alt_R: return Mod1Mask;
+        case XK_Meta_L: return Mod1Mask | Mod4Mask;
+        case XK_Meta_R: return Mod3Mask;
+        case XK_Mode_switch: return Mod5Mask;
+        case XK_ISO_Level3_Shift: case XK_Super_L: case XK_Super_R: return 0;
+        default: return __real_XkbKeysymToModifiers(display, symbol);
+    }
+}
+
+extern "C" int __real_XUngrabPointer(Display*, Time);
+extern "C" int __wrap_XUngrabPointer(Display* display, Time time)
+{
+    ++ungrabPointerCalls;
+    return __real_XUngrabPointer(display, time);
 }
 // Уведомления XKB поступают в тестовое окно без изменения блокировок рабочего стола.
 extern "C" int __real_XNextEvent(Display*, XEvent*);
@@ -324,12 +346,13 @@ struct NativeInput
         require(XSendEvent(display, window, False, mask, &event) != 0, "XSendEvent failed.");
     }
 
-    void key(unsigned int symbol, bool down, bool = false)
+    void key(unsigned int symbol, bool down, bool = false, unsigned int state = 0)
     {
         XEvent event = {};
         event.xkey.type = down ? KeyPress : KeyRelease;
         event.xkey.keycode = XKeysymToKeycode(display, symbol);
         require(event.xkey.keycode != 0, "Requested key is absent in the test keyboard mapping.");
+        event.xkey.state = state;
         event.xkey.root = DefaultRootWindow(display);
         event.xkey.same_screen = True;
         // Разные времена отличают короткое нажатие от старой пары autorepeat.
@@ -623,8 +646,14 @@ void mouse(NativeInput& native)
     require(mouse.wheelX == 0 && mouse.wheelY == 0 && mouse.deltaX == 0, "Mouse deltas survived a frame.");
     native.button(MouseButton::Left, true);
     native.frame();
+#ifndef _WIN32
+    const int ungrabCallsBeforeFocusLoss = ungrabPointerCalls;
+#endif
     native.focus(false);
     native.frame();
+#ifndef _WIN32
+    require(ungrabPointerCalls > ungrabCallsBeforeFocusLoss, "Focus loss did not release the X11 pointer grab.");
+#endif
     require(!Platform::input().button(MouseButton::Left).down
         && Platform::input().button(MouseButton::Left).released, "Focus loss left a mouse button held.");
     native.focus(true);
@@ -689,6 +718,25 @@ void mouse(NativeInput& native)
     require(!mouse.inside && findEvent(EventType::MouseLeft), "Mouse leave after pointer release was lost.");
 #endif
 }
+
+#ifndef _WIN32
+void remappedModifiers(NativeInput& native)
+{
+    const auto check = [&](unsigned int mask, bool alt, bool super) {
+        native.key(XK_a, true, false, mask);
+        native.frame();
+        const auto* press = findEvent(EventType::KeyPressed, Key::A);
+        require(press && press->modifiers.alt == alt && press->modifiers.super == super,
+            "Incorrect Alt/Super state on an ordinary key after XKB remapping.");
+        native.key(XK_a, false);
+        native.frame();
+    };
+    check(Mod1Mask, true, false);
+    check(Mod4Mask, false, true);
+    check(Mod3Mask, false, true);
+    check(Mod5Mask, true, false);
+}
+#endif
 
 void text(NativeInput& native)
 {
@@ -986,6 +1034,9 @@ int main(int argc, char** argv)
                 "Could not restore test title.");
 #endif
             keyboard(native);
+#ifndef _WIN32
+            remappedModifiers(native);
+#endif
             lockStates(native);
 #ifndef _WIN32
             lockStateFailure(native);

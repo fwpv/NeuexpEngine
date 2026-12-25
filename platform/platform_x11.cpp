@@ -88,6 +88,9 @@ bool changeFocus(bool focused, Error& error)
             return false;
         }
         lockedModifiers = state.locked_mods;
+    } else {
+        // Отмена кнопок в InputState не снимает неявный захват X11 после ButtonPress.
+        XUngrabPointer(display, CurrentTime);
     }
     currentWindowState.focused = focused;
     if (inputContext) {
@@ -155,8 +158,11 @@ bool readPhysicalKeys(Error& error)
     }
     numLockMask = XkbKeysymToModifiers(display, XK_Num_Lock);
     altMask = XkbKeysymToModifiers(display, XK_Alt_L) | XkbKeysymToModifiers(display, XK_Alt_R)
-        | XkbKeysymToModifiers(display, XK_ISO_Level3_Shift);
-    superMask = XkbKeysymToModifiers(display, XK_Super_L) | XkbKeysymToModifiers(display, XK_Super_R);
+        | XkbKeysymToModifiers(display, XK_ISO_Level3_Shift) | XkbKeysymToModifiers(display, XK_Mode_switch);
+    // В обычной раскладке Meta может быть вторым символом Alt на той же маске.
+    const unsigned int metaMask = XkbKeysymToModifiers(display, XK_Meta_L) | XkbKeysymToModifiers(display, XK_Meta_R);
+    superMask = XkbKeysymToModifiers(display, XK_Super_L) | XkbKeysymToModifiers(display, XK_Super_R)
+        | (metaMask & ~altMask);
     return true;
 }
 

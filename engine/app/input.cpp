@@ -263,7 +263,7 @@ void InputState::handleEvent(Event event)
             mouseState.deltaX += event.deltaX;
             mouseState.deltaY += event.deltaY;
         }
-        if (event.type == EventType::MouseMoved || !hasMousePosition) {
+        if (event.type == EventType::MouseMoved || event.type == EventType::MouseEntered || !hasMousePosition) {
             motionX = event.x;
             motionY = event.y;
         }
