@@ -474,20 +474,21 @@ void PlumeSiegeApplication::restartMatch()
 
 void PlumeSiegeApplication::cycleFrameRateMode()
 {
-    NE::FrameRateMode next = NE::FrameRateMode::VSync;
-    switch (frameRateMode()) {
-    case NE::FrameRateMode::VSync:
-        next = NE::FrameRateMode::Limit;
-        break;
-    case NE::FrameRateMode::Limit:
-        next = NE::FrameRateMode::Unlimited;
-        break;
-    case NE::FrameRateMode::Unlimited:
-        next = NE::FrameRateMode::VSync;
-        break;
-    }
+    const NE::FrameRateMode current = frameRateMode();
     Platform::Error rateError;
-    if (!setFrameRateMode(next, rateError)) {
+    bool success;
+    if (current == NE::FrameRateMode::VSync) {
+        success = setFrameRateMode(NE::FrameRateMode::Limit, rateError);
+    } else if (current == NE::FrameRateMode::Limit && frameRateLimit() > 0) {
+        // Если драйвер не даёт выключить VSync, снимаем только программный предел.
+        success = setFrameRateMode(NE::FrameRateMode::Unlimited, rateError)
+            || setTargetFramesPerSecond(0, rateError);
+    } else {
+        // При недоступном VSync движок вернётся в Limit с восстановленным пределом.
+        success = setTargetFramesPerSecond(SoftwareFrameLimit, rateError)
+            && setFrameRateMode(NE::FrameRateMode::VSync, rateError);
+    }
+    if (!success) {
         Platform::reportError(rateError, false);
         return;
     }
@@ -516,9 +517,16 @@ bool PlumeSiegeApplication::refreshTitle(const NE::FrameInfo& frame, Platform::E
         return true;
     }
     const int rate = PhysicsRates[physicsStepIndex];
-    const std::string physics = rate == 0 ? "VAR" : std::to_string(rate);
+    std::string physics = "VAR";
+    if (rate != 0) {
+        physics = std::to_string(rate);
+    }
+    const char* mode = frameRateModeName(frameRateMode());
+    if (frameRateMode() == NE::FrameRateMode::Limit && frameRateLimit() == 0) {
+        mode = "UNLIM";
+    }
     const std::string title = std::string(WindowTitle) + " | " + std::to_string(displayedFps)
-        + " FPS | " + frameRateModeName(frameRateMode()) + " | PHYS " + physics;
+        + " FPS | " + mode + " | PHYS " + physics;
     if (!Platform::setWindowTitle(title, error)) {
         return false;
     }
