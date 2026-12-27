@@ -636,7 +636,20 @@ void mouse(NativeInput& native)
         native.frame();
         const auto state = Platform::input().button(button);
         require(state.pressed && state.released && !state.down, "Native mouse button transitions were lost.");
-        require(Platform::input().mouse().x == -15, "Outside mouse coordinates were clamped or unsigned.");
+        const auto* release = findEvent(EventType::MouseReleased);
+        require(release && release->button == button && !release->canceled && release->x == -15 && release->y == 500,
+            "Mouse release outside the window lost its button or signed coordinates.");
+
+        // После снятия захвата MouseEntered или MouseMoved может сообщить реальную позицию курсора.
+        const auto* lastPosition = release;
+        for (const auto& event : Platform::events()) {
+            if (event.type == EventType::MouseReleased || event.type == EventType::MouseEntered
+                || event.type == EventType::MouseMoved) {
+                lastPosition = &event;
+            }
+        }
+        require(mouse.x == lastPosition->x && mouse.y == lastPosition->y,
+            "Mouse snapshot does not match the last position after release.");
     }
     native.wheel(false, 2);
     native.wheel(false, -1);
