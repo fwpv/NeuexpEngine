@@ -149,7 +149,6 @@ std::size_t Scene::count() const
 
 void Scene::update(float deltaTime)
 {
-    releaseRemoved();
     // Объекты, добавленные во время обновления, начинают обновляться следующим вызовом,
     // поэтому проход ограничен числом объектов на его начало.
     const std::size_t scheduled = objects.size();

@@ -12,7 +12,7 @@ enum class FrameRateMode
     // Ждать вертикальную синхронизацию; если платформа её не поддерживает, режим
     // переходит в Limit с текущим программным пределом.
     VSync,
-    // VSync выключен, кадр ждёт targetFramesPerSecond.
+    // Программный предел действует, даже если платформа не может отключить VSync.
     Limit,
     // VSync выключен, программного ожидания нет.
     Unlimited
@@ -90,6 +90,7 @@ public:
     // Переключает политику частоты кадров: VSync, программный предел или без ожидания.
     // Если VSync недоступен, режим становится Limit; фактическое значение возвращает
     // frameRateMode(). Вызов из onInput() применяется к текущему кадру.
+    // Если выключить VSync не удалось, Unlimited отклоняется без смены режима.
     bool setFrameRateMode(FrameRateMode mode, Platform::Error& error);
     FrameRateMode frameRateMode() const;
     // Сообщает, доступна ли вертикальная синхронизация, не меняя режим кадров;
@@ -106,15 +107,12 @@ public:
 
 private:
     bool runFrames(const ApplicationOptions& options, Platform::Error& error);
-    bool applyFrameRateMode(FrameRateMode mode, bool forceDisable, Platform::Error& error);
-    bool setVSync(bool enabled, Platform::Error& error);
     bool rendererResult(const char* operation, bool success, RenderError error, Platform::Error& result) const;
 
     Renderer2D graphics;
     bool paused = false;
     bool exitRequested = false;
     bool started = false;
-    bool verticalSyncEnabled = false;
     double targetFramesPerSecond = 120.0;
     float fixedStepTime = 0;
     int maxFixedSteps = 5;

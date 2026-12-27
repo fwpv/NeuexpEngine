@@ -53,7 +53,7 @@ bool Application::run(const ApplicationOptions& options, Platform::Error& error)
         // Отказ initialize() не завершает run(): Platform::shutdown() ниже повторяет
         // автоматическую очистку запуска, если она не удалась.
         if (Platform::initialize(options.window, error)) {
-            success = applyFrameRateMode(options.frameRateMode, true, error);
+            success = setFrameRateMode(options.frameRateMode, error);
             if (success) {
                 startAttempted = true;
                 success = onStart(error);
@@ -260,20 +260,6 @@ bool Application::isPaused() const
     return paused;
 }
 
-bool Application::setVSync(bool enabled, Platform::Error& error)
-{
-    if (!Platform::setVSync(enabled, error)) {
-        return false;
-    }
-    verticalSyncEnabled = enabled;
-    return true;
-}
-
-bool Application::setFrameRateMode(FrameRateMode mode, Platform::Error& error)
-{
-    return applyFrameRateMode(mode, false, error);
-}
-
 FrameRateMode Application::frameRateMode() const
 {
     return frameRateModeValue;
@@ -284,26 +270,15 @@ bool Application::queryVSyncSupport(bool& supported, Platform::Error& error) con
     return Platform::queryVSyncSupport(supported, error);
 }
 
-bool Application::applyFrameRateMode(FrameRateMode mode, bool forceDisable, Platform::Error& error)
+bool Application::setFrameRateMode(FrameRateMode mode, Platform::Error& error)
 {
-    if (mode == FrameRateMode::VSync) {
-        if (setVSync(true, error)) {
-            frameRateModeValue = FrameRateMode::VSync;
-            return true;
-        }
-        // VSync недоступен: работаем программным пределом.
-        error = {};
-        frameRateModeValue = FrameRateMode::Limit;
-        return true;
-    }
-    if (forceDisable || verticalSyncEnabled) {
-        Platform::Error disableError;
-        const bool disabled = setVSync(false, disableError);
-        // Предел работает и с включённым VSync: он лишь дополнительно ограничивает кадр.
-        if (!disabled && mode == FrameRateMode::Unlimited) {
-            error = disableError;
+    if (!Platform::setVSync(mode == FrameRateMode::VSync, error)) {
+        if (mode == FrameRateMode::Unlimited) {
             return false;
         }
+        // Программный предел работает при любом состоянии VSync.
+        error = {};
+        mode = FrameRateMode::Limit;
     }
     frameRateModeValue = mode;
     return true;

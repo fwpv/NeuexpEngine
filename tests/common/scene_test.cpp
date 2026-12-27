@@ -174,8 +174,8 @@ void testDeferredRemoval()
     require(journal == secondPass, "Removal must not free memory before update.");
     journal.clear();
     scene.update(0.1F);
-    const std::vector<std::string> removalPass{"destroy first", "update second"};
-    require(journal == removalPass, "Object removed between frames must be freed by the next update.");
+    const std::vector<std::string> removalPass{"update second", "destroy first"};
+    require(journal == removalPass, "Object removed between frames must be freed at the end of the next update.");
 }
 
 void testCreationDuringUpdate()

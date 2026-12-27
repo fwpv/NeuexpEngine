@@ -647,7 +647,15 @@ void testFrameRateModes()
     runtime.vsync = true;
     runtime.vsyncDisableSupported = false;
     ProbeApplication softwareLimit;
-    finishOnSecondInput(softwareLimit);
+    softwareLimit.inputAction = [](auto& current, const auto&) {
+        if (runtime.polls == 1) {
+            Platform::Error error;
+            require(!current.setFrameRateMode(FrameRateMode::Unlimited, error) && error.operation == "setVSync",
+                "Runtime Unlimited ignored failure to disable VSync.");
+        } else {
+            current.requestExit();
+        }
+    };
     config.frameRateMode = FrameRateMode::Limit;
     config.targetFramesPerSecond = 20;
     require(softwareLimit.run(config, failure) && softwareLimit.frameRateMode() == FrameRateMode::Limit,

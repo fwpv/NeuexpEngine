@@ -660,11 +660,25 @@ void mouse(NativeInput& native)
     native.focus(true);
     native.frame();
 #ifdef _WIN32
+    native.motion(23, 42);
     native.button(MouseButton::Left, true);
     native.frame();
-    require(GetCapture() == native.window, "Drag did not capture the pointer.");
+    require(GetCapture() == native.window && mouse.inside, "Drag did not capture the pointer inside the window.");
+    native.motion(-30, -30);
+    native.send(WM_MOUSELEAVE);
+    native.frame();
+    require(mouse.inside && mouse.x == -30 && mouse.y == -30 && !findEvent(EventType::MouseLeft),
+        "Captured motion outside the window caused a false mouse leave.");
+    native.motion(23, 42);
+    native.frame();
+    require(mouse.inside && !findEvent(EventType::MouseEntered), "Captured motion caused a false mouse entry.");
     ReleaseCapture();
     native.frame();
+    POINT cursor;
+    RECT client;
+    require(GetCursorPos(&cursor) && ScreenToClient(native.window, &cursor) && GetClientRect(native.window, &client),
+        "Could not check the cursor position after capture.");
+    require(mouse.inside == (PtInRect(&client, cursor) != FALSE), "Capture loss left stale mouse presence.");
     require(findEvent(EventType::MouseCaptureLost) && !Platform::input().button(MouseButton::Left).down,
         "Capture loss did not cancel drag.");
     native.send(WM_MOUSEWHEEL, MAKEWPARAM(0, 30), 0);
