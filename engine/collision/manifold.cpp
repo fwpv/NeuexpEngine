@@ -130,14 +130,14 @@ bool circleBox(const Circle& circle, const Box& box, ContactManifold& result)
     return true;
 }
 
-// Отсечение отрезка плоскостью: keepGreater оставляет точки normal * x >= offset.
-int clipSegment(const std::array<Vector2, 2>& points, Vector2 normal, float offset, bool keepGreater,
+// Отсечение отрезка плоскостью: остаются точки normal * x >= offset.
+int clipSegment(const std::array<Vector2, 2>& points, Vector2 normal, float offset,
     std::array<Vector2, 2>& result)
 {
     const float first = dot(normal, points[0]) - offset;
     const float second = dot(normal, points[1]) - offset;
-    const bool firstInside = keepGreater ? first >= 0 : first <= 0;
-    const bool secondInside = keepGreater ? second >= 0 : second <= 0;
+    const bool firstInside = first >= 0;
+    const bool secondInside = second >= 0;
     int count = 0;
     if (firstInside) {
         result[static_cast<std::size_t>(count)] = points[0];
@@ -229,7 +229,7 @@ bool boxes(const Box& first, const Box& second, ContactManifold& result)
     const Vector2 tangent = normalized(referenceEnd - referenceBegin);
     std::array<Vector2, 2> clipped;
     const int clippedCount = clipSegment(
-        incidentFacePoints, tangent, dot(tangent, referenceBegin), true, clipped);
+        incidentFacePoints, tangent, dot(tangent, referenceBegin), clipped);
     std::array<Vector2, 2> facePoints = {};
     int faceCount = 0;
     const float endProjection = dot(tangent, referenceEnd);
