@@ -212,18 +212,6 @@ void handleInput(XEvent& native, bool filtered)
         event.modifiers = readModifiers(native.xkey.state);
         // state содержит модификаторы до события; переход применяется отдельно.
         const bool down = native.type == KeyPress;
-        if (event.key == Key::LeftShift || event.key == Key::RightShift) {
-            event.modifiers.shift = down;
-        }
-        if (event.key == Key::LeftControl || event.key == Key::RightControl) {
-            event.modifiers.control = down;
-        }
-        if (event.key == Key::LeftAlt || event.key == Key::RightAlt) {
-            event.modifiers.alt = down;
-        }
-        if (event.key == Key::LeftSuper || event.key == Key::RightSuper) {
-            event.modifiers.super = down;
-        }
         Detail::queueEvent(event);
         if (down && !filtered) {
             readText(native.xkey);
