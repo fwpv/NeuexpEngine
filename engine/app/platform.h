@@ -77,7 +77,7 @@ bool queryVSyncSupport(bool& supported, Error& error);
 
 // Меняет интервал обмена буферов: true — один период развёртки, false — без синхронизации.
 // При отсутствии поддержки возвращает false с ошибкой; режим не меняется.
-// В приложении NeuexpEngine::Application следует вызывать его setVSync, который также
+// В приложении NeuexpEngine::Application следует вызывать его setFrameRateMode, который также
 // согласует программный ограничитель FPS с выбранным режимом.
 bool setVSync(bool enabled, Error& error);
 

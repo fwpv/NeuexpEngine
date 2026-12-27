@@ -293,6 +293,24 @@ void queueText(std::uint32_t code)
     Detail::queueEvent(event);
 }
 
+void updateMouseInside(HWND handle, NeuexpEngine::Event& event)
+{
+    const bool inside = event.x >= 0 && event.y >= 0
+        && event.x < currentWindowState.width && event.y < currentWindowState.height;
+    if (inside != mouseInside) {
+        mouseInside = inside;
+        event.type = inside ? NeuexpEngine::EventType::MouseEntered : NeuexpEngine::EventType::MouseLeft;
+        Detail::queueEvent(event);
+    }
+    if (inside) {
+        // TME_LEAVE одноразовый, в том числе при выходе во время захвата.
+        TRACKMOUSEEVENT tracking = {sizeof(TRACKMOUSEEVENT), TME_LEAVE, handle, 0};
+        if (!TrackMouseEvent(&tracking)) {
+            recordInputError("TrackMouseEvent", "Could not track the mouse leaving the window.", GetLastError());
+        }
+    }
+}
+
 bool handleInput(HWND handle, UINT message, WPARAM wParam, LPARAM lParam)
 {
     using NeuexpEngine::EventType;
@@ -353,10 +371,25 @@ bool handleInput(HWND handle, UINT message, WPARAM wParam, LPARAM lParam)
         if (message == WM_CANCELMODE && GetCapture() == handle && !ReleaseCapture()) {
             recordInputError("ReleaseCapture", "Could not release mouse capture.", GetLastError());
         }
+        // WM_CAPTURECHANGED приходит и при ReleaseCapture(), и при потере захвата.
+        if (message == WM_CAPTURECHANGED && GetCapture() != handle) {
+            POINT position;
+            if (!GetCursorPos(&position)) {
+                recordInputError("GetCursorPos", "Could not read the cursor position after capture.", GetLastError());
+            } else if (!ScreenToClient(handle, &position)) {
+                recordInputError("ScreenToClient", "Could not convert the cursor position after capture.");
+            } else {
+                NeuexpEngine::Event event;
+                event.x = position.x;
+                event.y = position.y;
+                event.modifiers = readModifiers();
+                updateMouseInside(handle, event);
+            }
+        }
         return false;
     }
     if (message == WM_MOUSELEAVE) {
-        if (mouseInside) {
+        if (mouseInside && GetCapture() != handle) {
             mouseInside = false;
             Detail::queueEvent(EventType::MouseLeft);
         }
@@ -367,19 +400,8 @@ bool handleInput(HWND handle, UINT message, WPARAM wParam, LPARAM lParam)
     event.y = static_cast<short>(HIWORD(lParam));
     event.modifiers = readModifiers();
     if (message == WM_MOUSEMOVE) {
-        const bool inside = event.x >= 0 && event.y >= 0
-            && event.x < currentWindowState.width && event.y < currentWindowState.height;
-        if (inside != mouseInside) {
-            mouseInside = inside;
-            event.type = inside ? EventType::MouseEntered : EventType::MouseLeft;
-            Detail::queueEvent(event);
-        }
-        if (inside) {
-            // Уведомление TME_LEAVE одноразовое; запрос повторяется после входа.
-            TRACKMOUSEEVENT tracking = {sizeof(TRACKMOUSEEVENT), TME_LEAVE, handle, 0};
-            if (!TrackMouseEvent(&tracking)) {
-                recordInputError("TrackMouseEvent", "Could not track the mouse leaving the window.", GetLastError());
-            }
+        if (GetCapture() != handle) {
+            updateMouseInside(handle, event);
         }
         event.type = EventType::MouseMoved;
     } else if (message == WM_MOUSEWHEEL || message == WM_MOUSEHWHEEL) {

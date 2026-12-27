@@ -142,20 +142,22 @@ private:
 
     void cycleFrameRateMode()
     {
-        NeuexpEngine::FrameRateMode next = NeuexpEngine::FrameRateMode::VSync;
-        switch (frameRateMode()) {
-        case NeuexpEngine::FrameRateMode::VSync:
-            next = NeuexpEngine::FrameRateMode::Limit;
-            break;
-        case NeuexpEngine::FrameRateMode::Limit:
-            next = NeuexpEngine::FrameRateMode::Unlimited;
-            break;
-        case NeuexpEngine::FrameRateMode::Unlimited:
-            next = NeuexpEngine::FrameRateMode::VSync;
-            break;
-        }
+        using NeuexpEngine::FrameRateMode;
+        const FrameRateMode current = frameRateMode();
         Platform::Error rateError;
-        if (!setFrameRateMode(next, rateError)) {
+        bool success;
+        if (current == FrameRateMode::VSync) {
+            success = setFrameRateMode(FrameRateMode::Limit, rateError);
+        } else if (current == FrameRateMode::Limit && frameRateLimit() > 0) {
+            // Если драйвер не даёт выключить VSync, снимаем только программный предел.
+            success = setFrameRateMode(FrameRateMode::Unlimited, rateError)
+                || setTargetFramesPerSecond(0, rateError);
+        } else {
+            // При недоступном VSync движок вернётся в Limit с восстановленным пределом.
+            success = setTargetFramesPerSecond(SoftwareFrameLimit, rateError)
+                && setFrameRateMode(FrameRateMode::VSync, rateError);
+        }
+        if (!success) {
             Platform::reportError(rateError, false);
             return;
         }
@@ -184,9 +186,16 @@ private:
             return true;
         }
         const int rate = PhysicsRates[physicsStepIndex];
-        const std::string physics = rate == 0 ? "VAR" : std::to_string(rate);
+        std::string physics = "VAR";
+        if (rate != 0) {
+            physics = std::to_string(rate);
+        }
+        const char* mode = frameRateModeName(frameRateMode());
+        if (frameRateMode() == NeuexpEngine::FrameRateMode::Limit && frameRateLimit() == 0) {
+            mode = "UNLIM";
+        }
         const std::string title = std::string(WindowTitle) + " | " + std::to_string(displayedFps)
-            + " FPS | " + frameRateModeName(frameRateMode()) + " | PHYS " + physics;
+            + " FPS | " + mode + " | PHYS " + physics;
         if (!Platform::setWindowTitle(title, error)) {
             return false;
         }

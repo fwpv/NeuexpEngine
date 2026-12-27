@@ -19,7 +19,8 @@ enum class ResourceErrorCode
     InvalidData,
     LimitExceeded,
     InvalidState,
-    Graphics
+    Graphics,
+    InvalidLayoutOptions
 };
 
 struct ResourceError

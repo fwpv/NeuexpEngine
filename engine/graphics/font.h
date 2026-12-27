@@ -66,6 +66,7 @@ class TextLayout
 {
 public:
     // Перестраивает раскладку; при ошибке прежнее содержимое сохраняется.
+    // Коды ошибок те же, что у BitmapFont::layout().
     bool build(const BitmapFont& font, std::string_view text, ResourceError& error,
         const TextLayoutOptions& options = {});
     bool isValid() const;
@@ -98,6 +99,8 @@ public:
     // длинные слова делятся по символам. Пробелы на автоматическом переносе удаляются.
     // Ошибочный UTF-8 заменяется U+FFFD, отсутствующие глифы — заданным fallback.
     // Не более 65536 байт UTF-8 на блок. Ошибка оставляет result неизменным.
+    // InvalidLayoutOptions — неверные параметры, LimitExceeded — превышение
+    // лимита текста или переполнение размеров, InvalidState — шрифт не загружен.
     // Раскладка владеет текстурой независимо от времени жизни BitmapFont.
     bool layout(std::string_view text, TextLayout& result, ResourceError& error,
         const TextLayoutOptions& options = {}) const;

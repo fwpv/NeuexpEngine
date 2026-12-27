@@ -12,7 +12,7 @@ namespace NeuexpEngine
 {
 namespace
 {
-bool fail(ResourceError& error, const std::string& message)
+bool invalidFont(ResourceError& error, const std::string& message)
 {
     error = {ResourceErrorCode::InvalidImage, message};
     return false;
@@ -76,12 +76,12 @@ bool Detail::parseFont(const std::string& description, FontData& result, Resourc
         }
         std::string extra;
         if (!valid || (fields >> extra)) {
-            return fail(error, "Invalid font record at line " + std::to_string(number));
+            return invalidFont(error, "Invalid font record at line " + std::to_string(number));
         }
     }
     if (!header || !height || !fallback || parsed.image.empty() || parsed.glyphs.count(parsed.fallback) == 0
         || parsed.glyphs.count(32) == 0) {
-        return fail(error, "Font requires texture, lineHeight, fallback glyph and space glyph.");
+        return invalidFont(error, "Font requires texture, lineHeight, fallback glyph and space glyph.");
     }
     result = std::move(parsed);
     error = {};
@@ -102,7 +102,7 @@ bool BitmapFont::load(const Texture& texture, const std::string& description, Re
         const auto& area = entry.second.area;
         if (static_cast<double>(area.position.x) + area.size.width > texture.width()
             || static_cast<double>(area.position.y) + area.size.height > texture.height()) {
-            return fail(error, "Glyph lies outside font texture: " + std::to_string(entry.first));
+            return invalidFont(error, "Glyph lies outside font texture: " + std::to_string(entry.first));
         }
     }
     parsed->texture = texture;
@@ -154,7 +154,8 @@ bool TextLayout::build(const BitmapFont& font, std::string_view text, ResourceEr
         || options.lineSpacing < 0
         || (options.alignment != TextAlignment::Left && options.alignment != TextAlignment::Center
             && options.alignment != TextAlignment::Right)) {
-        return fail(error, "Invalid text layout options.");
+        error = {ResourceErrorCode::InvalidLayoutOptions, "Invalid text layout options."};
+        return false;
     }
     // Ограничивает объём двух подготовленных массивов геометрии и время размещения.
     if (text.size() > 65536) {
@@ -286,7 +287,8 @@ bool TextLayout::build(const BitmapFont& font, std::string_view text, ResourceEr
     if (!std::isfinite(placed->size.width) || !std::isfinite(placed->size.height)
         || !std::isfinite(placed->inkBounds.position.x) || !std::isfinite(placed->inkBounds.position.y)
         || !std::isfinite(placed->inkBounds.size.width) || !std::isfinite(placed->inkBounds.size.height)) {
-        return fail(error, "Text dimensions overflow.");
+        error = {ResourceErrorCode::LimitExceeded, "Text dimensions overflow."};
+        return false;
     }
     Detail::prepareTextGeometry(*placed);
     data = std::move(placed);

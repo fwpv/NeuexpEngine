@@ -955,7 +955,16 @@ void fontChecks(Renderer2D& renderer, const ResourceFiles& files)
     require(text.texture().isValid(), "Layout lost its atlas.");
     const auto previous = text.size();
     options.scale = 0;
-    require(!font.layout("A", text, error, options) && text.size() == previous, "Invalid layout changed output.");
+    require(!font.layout("A", text, error, options) && error.code == ResourceErrorCode::InvalidLayoutOptions
+        && text.size() == previous, "Invalid scale changed output or returned the wrong error.");
+    options = {};
+    options.alignment = static_cast<TextAlignment>(99);
+    require(!text.build(font, "A", error, options) && error.code == ResourceErrorCode::InvalidLayoutOptions
+        && text.size() == previous, "Invalid alignment changed output or returned the wrong error.");
+    options = {};
+    options.scale = std::numeric_limits<float>::max();
+    require(!font.layout("A", text, error, options) && error.code == ResourceErrorCode::LimitExceeded
+        && text.size() == previous, "Text dimension overflow changed output or returned the wrong error.");
     require(!font.layout(std::string(65537, 'A'), text, error) && error.code == ResourceErrorCode::LimitExceeded,
         "Text size limit ignored.");
     Texture texture = create(renderer, Image{1, 1, {255, 255, 255, 255}});
@@ -964,7 +973,8 @@ void fontChecks(Renderer2D& renderer, const ResourceFiles& files)
     for (const auto& invalid : {valid + "glyph 63 0 0 1 1 0 0 2\n", valid + "unknown 1\n",
             valid + "glyph 65 1 0 1 1 0 0 2\n", valid + "glyph 55296 0 0 1 1 0 0 2\n",
             std::string("bitmap_font 2\n"), valid + "lineHeight 8\n"}) {
-        require(!font.load(texture, invalid, error) && font.find(65), "Invalid font replaced old resource.");
+        require(!font.load(texture, invalid, error) && error.code == ResourceErrorCode::InvalidImage
+            && font.find(65), "Invalid font replaced old resource or returned the wrong error.");
     }
     font = {};
     require(text.isValid(), "Layout lost texture with font destruction.");
