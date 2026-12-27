@@ -129,6 +129,13 @@ extern "C" XIM __wrap_XOpenIM(Display* display, XrmDatabase database, char* name
     return failure == Failure::FallbackModifiers ? nullptr : __real_XOpenIM(display, database, name, className);
 }
 
+// Тест проверяет восстановление локали, а не показ окна. Менеджер окон не должен
+// асинхронно обрабатывать жизненный цикл окна между быстрыми initialize/shutdown.
+extern "C" int __wrap_XMapWindow(Display*, Window)
+{
+    return 1;
+}
+
 int main()
 {
     const char* displayName = std::getenv("DISPLAY");

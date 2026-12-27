@@ -18,7 +18,8 @@ elseif(UNIX AND NOT APPLE)
     add_executable(platform_locale_errors_test linux_locale_errors_test.cpp)
     target_link_libraries(platform_locale_errors_test PRIVATE neuexpengine neuexpengine_warnings)
     target_link_options(platform_locale_errors_test PRIVATE
-        "-Wl,--wrap=setlocale" "-Wl,--wrap=XSetLocaleModifiers" "-Wl,--wrap=XOpenIM")
+        "-Wl,--wrap=setlocale" "-Wl,--wrap=XSetLocaleModifiers" "-Wl,--wrap=XOpenIM"
+        "-Wl,--wrap=XMapWindow")
     add_test(NAME platform_locale_errors COMMAND platform_locale_errors_test)
     add_test(NAME platform_locale_errors_modifiers COMMAND platform_locale_errors_test)
     set_tests_properties(platform_locale_errors_modifiers PROPERTIES ENVIRONMENT "XMODIFIERS=@im=none")
