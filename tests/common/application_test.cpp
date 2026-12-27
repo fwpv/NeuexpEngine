@@ -663,6 +663,28 @@ void testFrameRateModes()
     require(runtime.vsync && runtime.waits == 1, "Software limit did not survive enabled VSync.");
 
     ApplicationTest::reset();
+    runtime.vsyncSupported = false;
+    ProbeApplication softwareOnly;
+    softwareOnly.inputAction = [](auto& current, const auto&) {
+        Platform::Error error;
+        if (runtime.polls == 1) {
+            require(current.frameRateMode() == FrameRateMode::Limit && current.frameRateLimit() == 20,
+                "VSync fallback lost the configured limit.");
+            require(!current.setFrameRateMode(FrameRateMode::Unlimited, error)
+                && current.setTargetFramesPerSecond(0, error), "Could not remove the software limit.");
+        } else if (runtime.polls == 2) {
+            require(current.frameRateLimit() == 0 && runtime.waits == 0, "Zero limit still waited.");
+            require(current.setTargetFramesPerSecond(20, error)
+                && current.setFrameRateMode(FrameRateMode::VSync, error), "Could not restore the limit.");
+        } else {
+            current.requestExit();
+        }
+    };
+    config.frameRateMode = FrameRateMode::VSync;
+    require(softwareOnly.run(config, failure) && softwareOnly.frameRateMode() == FrameRateMode::Limit
+        && softwareOnly.frameRateLimit() == 20 && runtime.waits == 1, "Software limit did not resume.");
+
+    ApplicationTest::reset();
     runtime.vsync = true;
     runtime.vsyncDisableSupported = false;
     ProbeApplication noUnlimited;

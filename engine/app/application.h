@@ -99,6 +99,8 @@ public:
     bool queryVSyncSupport(bool& supported, Platform::Error& error) const;
     // Меняет программный предел FPS для режима Limit; ноль отключает ограничение.
     bool setTargetFramesPerSecond(double framesPerSecond, Platform::Error& error);
+    // Настроенный программный предел, независимо от текущего режима кадров.
+    double frameRateLimit() const { return targetFramesPerSecond; }
     // Меняет фиксированный шаг во время run(); ноль включает переменный dT.
     // Вызов из onInput применяется к текущему кадру, из onUpdate — к следующему.
     bool setFixedStepTime(float seconds, Platform::Error& error);
