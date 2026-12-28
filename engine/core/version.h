@@ -27,7 +27,7 @@ struct Version
 // Файл версии движка: текущая версия движка.
 inline const Version& engineVersion()
 {
-    static const Version version{1, 0, 0, "development"};
+    static const Version version{1, 0, 0, "release"};
     return version;
 }
 }
